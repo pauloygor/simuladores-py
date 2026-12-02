@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transistor como chave</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+
+/* Uma cena por circuito: NPN no GND, PNP no positivo, MOSFET/IGBT e teste com o multímetro.
+   Cada componente abre os próprios ajustes ao ser clicado; resolve*() calcula, desenho e textos só leem o resultado. */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#8c8c8c;--line:#e4e4e4;--hot:#ff3d00;
+  --ft:'Instrument Serif',Georgia,'Times New Roman',serif;--fm:'DM Mono',ui-monospace,Menlo,Consolas,monospace}
+html.fosforo{color-scheme:dark;--bg:#020a04;--ink:#2fdc62;--mute:#1c9447;--line:#0f5a28;--hot:#c9ffd8;--ft:VT323,ui-monospace,monospace;--fm:VT323,ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--fm);display:flex;flex-direction:column;overflow:hidden}
+html.fosforo body{text-shadow:0 0 7px rgba(60,255,120,.55)}
+button,input,select{font:inherit;color:inherit;background:none}
+select{background:var(--bg)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between;padding:14px 20px 6px}
+h1{font:400 1.75rem/1 var(--ft);margin:0;letter-spacing:-.01em}
+html.fosforo h1{font-size:2rem;letter-spacing:.04em}
+.ctl{display:flex;gap:10px;align-items:center}
+.rb{width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);cursor:pointer;font-size:1.05rem;line-height:1;padding:0}
+.rb:hover,.rb[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+html.fosforo .rb{border-radius:0;font-size:1.4rem}
+.lk{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.lk:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .ctl{font-size:1.3rem}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,440px);overflow:hidden;border-top:1px solid var(--line)}
+.stage{min-width:0;min-height:0;position:relative}
+#cir{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+html.fosforo .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+.hint{position:absolute;left:20px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:.82rem;color:var(--mute);z-index:2}
+.hint button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.hint button:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .hint{font-size:1.15rem}
+footer{display:flex;flex-direction:column;gap:14px;padding:12px 20px 18px;border-left:1px solid var(--line);overflow-y:auto;min-height:0}
+.ctx{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:.84rem;line-height:1.42;color:var(--mute)}
+.ctx summary{cursor:pointer;color:var(--ink);font-weight:500;list-style:none}.ctx summary::-webkit-details-marker{display:none}.ctx summary::before{content:'+ ';color:var(--mute)}.ctx details[open] summary::before{content:'− '}.ctx details[open] summary{margin-bottom:4px}
+html.fosforo .ctx{font-size:1.18rem;line-height:1.1}
+.cap{min-width:0;padding-top:6px}
+.cap h2{font:400 2.1rem/1.05 var(--ft);margin:0;letter-spacing:-.015em}
+.cap p{font:italic 400 1.2rem/1.25 var(--ft);margin:4px 0 0;max-width:46ch;text-wrap:pretty}
+html.fosforo .cap h2{font-size:2.4rem;letter-spacing:.03em}html.fosforo .cap p{font-style:normal;font-size:1.4rem;line-height:1.05}
+#av{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;max-width:52ch;font-size:.85rem;line-height:1.35}
+#av li{padding-left:14px;position:relative;color:var(--mute)}
+#av li::before{content:"";position:absolute;left:0;top:.5em;width:6px;height:6px;background:currentColor}
+#av li.q{color:var(--hot)}
+html.fosforo #av{font-size:1.2rem;line-height:1.05}
+.gbox{min-width:0;border-top:1px solid var(--line);padding-top:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;font-size:.92rem}
+.tabs button{border:0;border-bottom:1px solid transparent;padding:2px 0;cursor:pointer;color:var(--mute)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+html.fosforo .tabs{font-size:1.3rem}
+#gleg{font:italic 400 1.02rem/1.25 var(--ft);color:var(--mute);margin:6px 0 2px;min-height:2.5em}
+html.fosforo #gleg{font-style:normal;font-size:1.2rem;line-height:1.05}
+#gr{display:block;width:100%;cursor:zoom-in}
+.gtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+html.fosforo .gtop .lk{font-size:1.3rem}
+#zoom{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:16px 22px 14px}
+#zoom[hidden]{display:none}
+.zh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#zoom .tabs{font-size:1.05rem}html.fosforo #zoom .tabs{font-size:1.45rem}
+#zleg{font:italic 400 1.25rem/1.3 var(--ft);color:var(--mute);margin:8px 0 4px;max-width:80ch}
+html.fosforo #zleg{font-style:normal;font-size:1.45rem;line-height:1.05}
+.zc{flex:1;min-height:0;position:relative}
+#zg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+html.fosforo #zoom .zc::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}
+/* ajustes do componente */
+.pop{position:fixed;z-index:8;background:var(--bg);border:1px solid var(--ink);padding:12px 16px 14px;width:310px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+html.fosforo .pop{border-radius:0;box-shadow:0 0 0 1px var(--line),0 0 24px rgba(47,220,98,.15)}
+.pop[hidden]{display:none}
+.pop .ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.pop h3{font:400 1.55rem/1.05 var(--ft);margin:0}
+html.fosforo .pop h3{font-size:1.8rem}
+.pop small{display:block;color:var(--mute);font-size:.78rem;margin-bottom:4px}
+html.fosforo .pop small{font-size:1.1rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.row>span:first-child{color:var(--mute);white-space:nowrap}
+html.fosforo .row{font-size:1.25rem}
+.seg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:flex-end}
+.seg button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.seg button:hover{color:var(--ink);border-color:var(--ink)}
+.seg button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+.row select{border:0;border-bottom:1px solid var(--ink);padding:2px 0;text-align:right;border-radius:0;max-width:190px}
+.stp{display:flex;align-items:center;gap:8px}
+.stp button{border:1px solid var(--line);width:26px;height:24px;padding:0;cursor:pointer;line-height:1}
+.stp button:hover:not(:disabled){border-color:var(--ink)}
+.stp button:disabled{opacity:.3;cursor:default}
+.stp b{font-weight:400;min-width:4.6em;text-align:center}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--hot)}
+.row .val{min-width:4.6em;text-align:right;white-space:nowrap}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.pre button{border:1px solid var(--line);padding:3px 9px;border-radius:999px;cursor:pointer;font-size:.82rem;color:var(--mute)}
+.pre button:hover{border-color:var(--ink);color:var(--ink)}
+.pre button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+html.fosforo .pre button{border-radius:0;font-size:1.15rem}
+.nota{color:var(--mute);font-size:.8rem;line-height:1.35;margin:8px 0 0}
+html.fosforo .nota{font-size:1.15rem;line-height:1.05}
+/* painéis laterais: ajuda e cálculo */
+.dw{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);z-index:9;background:var(--bg);border-left:1px solid var(--ink);padding:20px 24px 40px;overflow:auto}
+.dw[hidden]{display:none}
+.dw .hh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.dw small{color:var(--mute);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.dw h2{font:400 2rem/1.05 var(--ft);margin:2px 0 0}
+.dw h3{font:500 1.25rem/1.2 var(--ft);margin:18px 0 6px}
+.dw p{font:400 1.1rem/1.45 var(--ft);margin:0 0 12px}
+.dw p.s{color:var(--mute);font-size:.95rem}
+html.fosforo .dw p{font-size:1.32rem;line-height:1.12}html.fosforo .dw h3{font-size:1.5rem}
+.conta{white-space:pre-wrap;font-size:.95rem;line-height:1.55;margin:10px 0 16px}
+.conta .c{color:var(--mute)}
+.conta .h{color:var(--hot)}
+html.fosforo .conta{font-size:1.3rem;line-height:1.15}
+#alvo{width:4em;border:0;border-bottom:1px solid var(--ink);text-align:center;border-radius:0;padding:2px 0}
+#usar{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%}
+#usar:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+#usar:disabled{opacity:.3;cursor:default}
+@media (max-width:1080px){
+  body{overflow:auto;height:auto;min-height:100%}
+  .workspace{display:block;overflow:visible}
+  .stage{height:64vh;min-height:360px}
+  footer{border-left:0;border-top:1px solid var(--line);overflow:visible;display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,520px);gap:14px 28px}
+  .gbox{border-top:0;padding-top:0}
+}
+@media (max-width:760px){
+  footer{grid-template-columns:1fr}
+  .hint{bottom:2px}
+}
+
+.cenas{position:absolute;left:20px;top:6px;z-index:2;font-size:.92rem}
+html.fosforo .cenas{font-size:1.3rem}
+#desb[aria-expanded="true"]{color:var(--hot);border-color:var(--hot)}
+.task{font:400 1.1rem/1.45 var(--ft);margin:6px 0 10px}
+html.fosforo .task{font-size:1.32rem;line-height:1.12}
+.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.fld>span{color:var(--mute)}
+.fld select,.fld input{border:0;border-bottom:1px solid var(--ink);padding:2px 0;border-radius:0;max-width:230px;text-align:right}
+.fld input{width:6em}
+html.fosforo .fld{font-size:1.25rem}
+.crit{display:flex;gap:8px;margin:6px 0;font-size:.88rem;line-height:1.35}
+.crit b{font-weight:500}
+.crit .ic{width:1em;flex:none}
+.crit.ok .ic{color:var(--ink)}.crit.no .ic,.crit.no b{color:var(--hot)}
+html.fosforo .crit{font-size:1.2rem;line-height:1.05}
+.dw .bt{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%;margin-top:10px}
+.dw .bt:hover{background:var(--ink);color:var(--bg)}
+.placar{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem;margin:6px 0}
+html.fosforo .placar{font-size:1.2rem}
+#gt{font:600 .78rem/1 var(--fm);color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin:4px 0 0}
+html.fosforo #gt{font-size:1.1rem}
+
+.passos{margin:8px 0 12px;padding-left:1.4em;font-size:.84rem;color:var(--mute);line-height:1.5}
+.passos li.feito{color:var(--ink)}.passos li.feito::marker{content:'✓ '}
+.passos li.agora{color:var(--hot)}
+html.fosforo .passos{font-size:1.15rem;line-height:1.1}
+.fb{font-size:.9rem;margin:6px 0;padding-left:10px;border-left:2px solid var(--ink)}
+.fb.no{color:var(--hot);border-color:var(--hot)}
+html.fosforo .fb{font-size:1.25rem}
+@media (max-width:760px){.stage{overflow-x:auto;overflow-y:hidden}#cir{right:auto}.cenas{position:sticky;left:0;top:0;padding:6px 20px 0;width:max-content;max-width:100vw}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Transistor como chave</h1>
+  <div class="ctl">
+    <button class="lk" id="passb" aria-expanded="false" aria-controls="passp">passo a passo</button>
+    <button class="lk" id="desb" aria-expanded="false" aria-controls="desp">desafio</button>
+    <button class="rb" id="calcb" aria-expanded="false" aria-controls="calcp" title="Calcular os resistores">Ω</button>
+    <button class="rb" id="helpb" aria-expanded="false" aria-controls="help" title="Como funciona">?</button>
+    <button class="lk" id="fs">tela cheia</button>
+    <button class="lk" id="tema">fósforo</button>
+  </div>
+</header>
+<div class="workspace">
+<main class="stage" id="stage">
+  <nav class="tabs cenas" id="cenas" aria-label="circuito"><button data-v="npn">NPN no GND</button><button data-v="pnp-direto">PNP direto</button><button data-v="pnp-npn">PNP com NPN</button><button data-v="fet">MOSFET e IGBT</button><button data-v="teste">teste com multímetro</button></nav>
+  <canvas id="cir" role="img" aria-label="circuito de acionamento com transistor"></canvas>
+  <div class="hint" id="hint"></div>
+</main>
+<footer>
+  <div class="cap"><h2 id="cap-h"></h2><p id="cap-p"></p><ul id="av"></ul><div class="ctx" id="ctx"></div></div>
+  <div class="gbox"><div class="gtop"><div class="tabs" id="gtabs"></div><button class="lk" id="entrar" title="Ver o gráfico em detalhe">entrar no gráfico ⤢</button></div><p id="gleg"></p><canvas id="gr" role="img" aria-label="gráfico"></canvas></div>
+</footer>
+</div>
+<section id="zoom" hidden aria-label="gráfico em detalhe">
+  <div class="zh"><div class="tabs" id="ztabs"></div><button class="rb" id="zx" title="Voltar ao circuito">−</button></div>
+  <p id="zleg"></p>
+  <div class="zc"><canvas id="zg" role="img" aria-label="gráfico em detalhe"></canvas></div>
+  <p class="nota" id="zdica"></p>
+</section>
+<div class="pop" id="pop" hidden role="dialog" aria-label="ajustes do componente"></div>
+<aside class="dw" id="calcp" hidden aria-label="Calcular os resistores">
+  <div class="hh"><div><small>cálculo</small><h2 id="calc-h">Os resistores</h2></div><button class="lk" id="calc-x">fechar</button></div>
+  <div id="calc-c"></div>
+</aside>
+<aside class="dw" id="passp" hidden aria-label="Passo a passo">
+  <div class="hh"><div><small>passo a passo</small><h2>Dimensionar o circuito</h2></div><button class="lk" id="pass-x">fechar</button></div>
+  <div id="pass-c"></div>
+</aside>
+<aside class="dw" id="desp" hidden aria-label="Desafio">
+  <div class="hh"><div><small>desafio</small><h2 id="des-h">Cinco tarefas</h2></div><button class="lk" id="des-x">fechar</button></div>
+  <div id="des-c"></div>
+</aside>
+<aside class="dw" id="help" hidden aria-label="Como funciona">
+  <div class="hh"><div><small>como funciona</small><h2>Transistor como chave</h2></div><button class="lk" id="help-x">fechar</button></div>
+  <h3>Como usar</h3>
+  <p>Escolha o circuito no alto da cena e clique num componente para mudá-lo: o comando, os resistores, o transistor, a carga, o diodo ou a alimentação. Cada componente mostra a sua tensão e a sua potência, e cada fio, a corrente. O botão Ω mostra a conta dos resistores; o passo a passo faz o dimensionamento uma conta de cada vez; o desafio traz cinco tarefas. A cena de teste alterna entre TBJ e MOSFET pelo botão no rodapé da cena ou clicando no transistor. Em "entrar no gráfico", as curvas abrem grandes, com a leitura de cada ponto.</p>
+  <h3>Transistor bipolar</h3>
+  <p>Três terminais: base, coletor e emissor, nos tipos NPN e PNP. No NPN, com a junção base-emissor conduzindo, cerca de 0,7 V, uma pequena corrente de base permite uma corrente de coletor muito maior: IC = β · IB, e IE = IC + IB. O β varia muito entre transistores do mesmo modelo e com a temperatura; por isso o projeto usa o β mínimo da folha de dados.</p>
+  <h3>Corte, região ativa e saturação</h3>
+  <p>Sem corrente de base, o transistor está cortado: é a chave aberta. Na região ativa, IC = β · IB, e o transistor fica com parte da tensão e esquenta; é o modo do amplificador. Quando a base recebe mais corrente do que a carga precisa, ele satura: VCE cai para cerca de 0,2 V e a carga recebe quase toda a tensão. Como chave, o transistor deve ficar só cortado ou saturado.</p>
+  <h3>O resistor de base</h3>
+  <p>IB = K · IC ÷ βmín, com K de 2 a 3 para garantir a saturação. RB = (Vcomando − VBE) ÷ (IB + IRBE), e usa-se o valor comercial logo abaixo. Com comando de 3,3 V, sobram só 2,6 V para o resistor. Um R1 de 1 kΩ dá 2,6 mA de base e satura com folga; um de 47 kΩ dá 55 µA, e a saturação passa a depender do β e da carga: com o LED de 17,5 mA, o transistor fica na região ativa. Confira também a corrente pedida ao pino: cerca de 20 mA nos microcontroladores comuns.</p>
+  <h3>O resistor entre base e emissor</h3>
+  <p>O RBE garante o corte quando o comando fica aberto, por exemplo com o microcontrolador em reset. Ele também tira uma parte da corrente de base, IRBE = 0,7 V ÷ RBE, que entra na conta.</p>
+  <h3>PNP no positivo</h3>
+  <p>Quando a carga precisa ficar ligada ao GND, a chave vai do lado positivo. O PNP liga quando a base fica uns 0,7 V abaixo do emissor, que está no positivo: ligado direto no pino, LOW liga e HIGH desliga. Mas o HIGH só desliga se o VCC da carga não passar da tensão do comando: com 3,3 V no pino e 12 V no emissor, a base continua abaixo do emissor e o PNP não desliga. Nesse caso, um NPN pequeno o comanda: com o NPN saturado, o resistor de base do PNP (R3) puxa a base dele para perto do GND. Esse R3 precisa deixar passar a corrente de base que satura o PNP: transistores de potência têm β baixo, e a conta dá dezenas de miliamperes. Com um R3 alto, como 1 MΩ, a corrente de base fica tão pequena que o PNP praticamente não conduz. O R4, entre base e emissor do PNP, garante o corte quando o NPN desliga; com R3 alto, ele leva sozinho a pouca corrente e o PNP fica cortado de vez.</p>
+  <h3>As curvas</h3>
+  <p>No gráfico IC × IB, a corrente de coletor sobe com a de base, na reta do β, até a carga limitar: daí em diante o transistor está saturado. No IC × VCE, cada curva é uma corrente de base e a reta é a carga: o ponto de trabalho fica no cruzamento. Com IB alta, ele desce até a esquerda, com VCE perto de 0,2 V; com IB nula, fica na direita, com VCE = VCC. No MOSFET, as curvas de ID × VDS têm a mesma leitura, mas o nome muda: lá, "saturação" é a região de corrente constante, onde ele aquece, e a chave ligada fica na região ôhmica.</p>
+  <h3>MOSFET e IGBT</h3>
+  <p>São controlados por tensão na porta. O MOSFET de enriquecimento fica desligado com VGS = 0 e começa a conduzir quando VGS passa de VGS(th); só conduz plenamente com a tensão em que a folha de dados especifica RDS(on). Para comando de 3,3 V ou 5 V, use MOSFET de nível lógico ou um driver. P = ID² · RDS(on); acima de cerca de 1 W em TO-220, use dissipador. RG ≥ Vcomando ÷ Ipico limita o pico de corrente da porta, que se comporta como um capacitor; RGS, de 10 kΩ a 100 kΩ, mantém o transistor desligado com o comando aberto. O IGBT usa porta de +15 V, por driver isolado, e aguenta centenas a milhares de volts; P = VCE(sat) · IC.</p>
+  <h3>Entrada solta: o ruído</h3>
+  <p>Um pino em alta impedância, como durante o reset ou com o fio desconectado, não define tensão nenhuma. Sem um resistor que a prenda, a base do TBJ ou a porta do MOSFET vira uma antena: capta o ruído da rede elétrica, de motores e do toque do dedo. No TBJ, poucos microampères já bastam, porque o β multiplica; no MOSFET, a porta é um capacitor sem caminho de descarga e guarda a última carga. Com o comando aberto e sem RBE, R4 ou RGS, o simulador faz a corrente variar o tempo todo, e a carga pisca. O resistor entre base e emissor, ou entre porta e fonte, resolve: no NPN e no MOSFET, ele segura a entrada no GND; no PNP, segura a base no positivo.</p>
+  <h3>Cargas indutivas</h3>
+  <p>Relés, solenoides e motores precisam de diodo de roda livre em paralelo com a bobina, com o catodo no positivo. Sem ele, ao desligar, a bobina gera um pico de tensão que passa da tensão máxima do transistor e o destrói.</p>
+  <h3>Teste do TBJ e do MOSFET com o multímetro</h3>
+  <p>Na função de teste de diodo, cada junção do TBJ se comporta como um diodo. Num NPN, ponta vermelha na base e preta no emissor ou no coletor indica de 0,5 V a 0,8 V, e o inverso indica OL; entre coletor e emissor, OL nos dois sentidos. A leitura base-coletor costuma ser um pouco menor que a base-emissor. No PNP, as polaridades se invertem. A base é o terminal que conduz para os outros dois com a mesma ponta: vermelha, NPN; preta, PNP. BC548 em TO-92, com a face plana à frente: coletor, base e emissor, da esquerda para a direita.</p>
+  <p>No MOSFET canal N (como o IRLZ44N em TO-220, terminais G, D e S da esquerda para a direita), há um diodo interno entre fonte (S) e dreno (D): ponta vermelha em S e preta em D mostra cerca de 0,5 V; invertendo (D → S), mostra OL se a porta estiver descarregada. A porta é isolada (OL para D e S). Para testar o chaveamento, toque a ponta vermelha em G e a preta em S: a tensão do multímetro carrega a capacitância da porta e liga o canal; ao medir D → S logo em seguida, a leitura cai para perto de 0 V e fica travada. Encostar a ponta preta em G e a vermelha em S descarrega a porta e D → S volta para OL. Por isso, um MOSFET bom com a porta carregada parece em curto: descarregue a porta antes de condená-lo. O teste funciona com MOSFETs de nível lógico; um IRF540N, por exemplo, pede mais tensão do que o multímetro fornece e pode não ligar. Em curto, D e S ficam perto de 0 V nos dois sentidos; com a porta em curto, G e S ficam perto de 0 V e o canal não liga; aberto, tudo fica em OL.</p>
+  <h3>Simplificações</h3>
+  <p class="s">VBE = 0,7 V e VCE(sat) = 0,2 V nos transistores pequenos, 0,3 V nos de potência; o β de cada exemplar é 1,6 vez o β mínimo. BC548: 30 V, 100 mA, βmín 110. BC337: 45 V, 800 mA, βmín 100. TIP42C: PNP, 100 V, 6 A, βmín 30 a 0,3 A (cai para 15 a 3 A). BD140: PNP, 80 V, 1,5 A, βmín 40. No MOSFET, a corrente cresce com (VGS − VGS(th))² até a condução plena. O relé arma com 70% da corrente nominal da bobina. O ruído de uma entrada solta é uma soma de senoides, não uma medida real. Sem diodo de roda livre, o pico de desligamento é tratado como maior que a tensão máxima do transistor.</p>
+</aside>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const tema=()=>document.documentElement.classList.contains('fosforo');
+try{if((localStorage.getItem('sim-tema')||localStorage.getItem('tr-tema'))==='fosforo')document.documentElement.className='fosforo';}catch(e){}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const vir=s=>String(s).replace('.',',');
+const sig3=(x,n)=>vir(+x.toPrecision(n||3));
+function si(v,u){if(!isFinite(v))return '—';const a=Math.abs(v);const P=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n']];
+  let m=[1,''];if(a>0)m=P.find(p=>a>=p[0]*.99995)||P[P.length-1];return sig3(v/m[0],3)+' '+m[1]+u;}
+const fV=v=>!isFinite(v)?'—':vir(Math.abs(v)<10?v.toFixed(2):Math.abs(v)<100?v.toFixed(1):v.toFixed(0))+' V',fI=v=>si(v,'A'),fP=v=>si(v,'W');
+const fR=r=>r===Infinity?'sem':r===0?'0 Ω':si(r,'Ω');
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'W':1,'mW':1e-3};
+const E12=[10,12,15,18,22,27,33,39,47,56,68,82],RLIST=[1,10,100,1000,10000,100000].flatMap(d=>E12.map(m=>m*d)).concat([1e6]);
+const abaixo=x=>[...RLIST].reverse().find(r=>r<=x*1.00001)||RLIST[0],acima=x=>RLIST.find(r=>r>=x*.99999)||RLIST[RLIST.length-1];
+
+/* ---------- componentes ---------- */
+const VBE=.7;
+const NPNS={bc548:{n:'BC548',d:'NPN · TO-92 · 30 V · 100 mA · βmín 110',icmax:.1,vceo:30,bmin:110,vsat:.2},
+  bc337:{n:'BC337',d:'NPN · TO-92 · 45 V · 800 mA · βmín 100',icmax:.8,vceo:45,bmin:100,vsat:.2}};
+const PNPS={tip42c:{n:'TIP42C',d:'PNP · TO-220 · 100 V · 6 A · βmín 30',icmax:6,vceo:100,bmin:30,vsat:.3},
+  bd140:{n:'BD140',d:'PNP · TO-126 · 80 V · 1,5 A · βmín 40',icmax:1.5,vceo:80,bmin:40,vsat:.3}};
+const NLOADS={led:{n:'LED vermelho com RC',vd:2},rele5:{n:'relé de 5 V e 70 Ω',v:5,r:70,ind:true,rele:true},rele12:{n:'relé de 12 V e 300 Ω',v:12,r:300,ind:true,rele:true},
+  rele12b:{n:'relé de 12 V e 400 Ω',v:12,r:400,ind:true,rele:true},lamp:{n:'lâmpada de 12 V e 100 mA',v:12,r:120,lamp:true}};
+const PLOADS={mod33:{a:'um',n:'módulo de 3,3 V e 0,1 A',v:3.3,r:33,mod:true},lamp5:{a:'uma',n:'lâmpada de 5 V e 0,3 A',v:5,r:16,lamp:true},rele5:{a:'um',n:'relé de 5 V e 70 Ω',v:5,r:70,ind:true,rele:true},
+  lamp12:{a:'uma',n:'lâmpada de 12 V e 0,3 A',v:12,r:40,lamp:true},rele12:{a:'um',n:'relé de 12 V e 300 Ω',v:12,r:300,ind:true,rele:true},
+  fita12:{a:'uma',n:'fita de LED de 12 V e 1 A',v:12,r:12,fita:true},sol24:{a:'um',n:'solenoide de 24 V e 1 A',v:24,r:24,ind:true}};
+const FETS={irlz44n:{n:'IRLZ44N',d:'MOSFET de nível lógico · 55 V · 47 A · VGS(th) 1 a 2 V',kind:'mos',vth:1.5,vfull:4,ron:.025,vmax:55,imax:47},
+  irf540n:{n:'IRF540N',d:'MOSFET comum · 100 V · 33 A · RDS(on) com 10 V',kind:'mos',vth:4,vfull:10,ron:.044,vmax:100,imax:33},
+  igbt:{n:'IGBT',d:'IGBT de 600 V · VCE(sat) ≈ 1,6 V · porta de 15 V',kind:'igbt',vth:5.5,vfull:15,vsat:1.6,vmax:600,imax:20}};
+const FLOADS={sol24:{a:'um',n:'solenoide de 24 V e 1 A',v:24,r:24,ind:true},fita12:{a:'uma',n:'fita de LED de 12 V e 2 A',v:12,r:6,fita:true},motor24:{a:'um',n:'motor CC de 24 V e 3 A',v:24,r:8,ind:true,motor:true}};
+
+/* ---------- estado ---------- */
+const S={cena:'npn',K:2,des:null,g:{tbj:'ib',fet:'vgs'}};
+const N={vcc:12,vs:3.3,sig:'on',R1:1000,RBE:Infinity,q:'bc548',load:'led',RC:560,diode:true,dead:false};
+// PNP no positivo: 'direto' (o pino liga a base por R3; LOW liga) ou 'npn' (um NPN de comando puxa a base)
+const P={modo:'direto',vs:3.3,sig:'off',vcc:3.3,R1:5600,RBE:10000,q1:'bc548',R3:390,R4:10000,q2:'tip42c',load:'mod33',diode:true,dead:false};
+const P_MEM={
+  direto:{vs:3.3,sig:'off',vcc:3.3,R3:390,R4:10000,q2:'tip42c',load:'mod33',diode:true},
+  npn:{vs:3.3,sig:'on',vcc:12,R1:5600,RBE:10000,q1:'bc548',R3:560,R4:10000,q2:'tip42c',load:'lamp12',diode:true}};
+function mudaModoP(novo){if(P.modo===novo)return;
+  const kD=['vs','sig','vcc','R3','R4','q2','load','diode'],kN=['vs','sig','vcc','R1','RBE','q1','R3','R4','q2','load','diode'];
+  const ks=P.modo==='direto'?kD:kN;P_MEM[P.modo]={};ks.forEach(k=>{P_MEM[P.modo][k]=P[k];});
+  P.modo=novo;Object.assign(P,P_MEM[novo]);P.dead=false;}
+const M={vs:3.3,sig:'on',RG:220,RGS:10000,q:'irlz44n',load:'sol24',diode:true,heat:false,dead:false};
+const X={type:'npn',def:'bom',pins:['C','B','E'],red:1,blk:2,sw:'OHM',fn:'diode',seen:{},chg:false,disch:false};
+
+/* ---------- ruído no comando aberto ---------- */
+let ruidoT=0,ruidoRaf=0,ruidoAnt=0;
+function temRuido(){
+  if(S.cena==='npn')return N.sig==='open'&&N.RBE===Infinity&&!N.dead;
+  if(S.cena==='pnp'){if(P.modo==='direto')return P.sig==='open'&&P.R4===Infinity&&!P.dead;
+    return ((P.sig==='open'&&P.RBE===Infinity)||(P.sig!=='on'&&P.R4===Infinity))&&!P.dead;}
+  if(S.cena==='fet')return M.sig==='open'&&M.RGS===Infinity&&!M.dead;
+  return false;}
+function ruidoNorm(fase){const u=ruidoT+(fase||0);
+  const v=.48+.34*Math.sin(u*2.1)+.22*Math.sin(u*5.3+1.2)+.14*Math.sin(u*11.7+2.4);
+  return Math.max(0,Math.min(1,v));}
+
+/* ---------- modelos ---------- */
+// corrente de base a partir do comando, de R1 e do RBE (divisor quando a base não chega a 0,7 V)
+function base(vs,sig,R1,RBE){if(sig==='off')return {IB:0,IRBE:0,isig:0,Vb:0};
+  if(sig==='open'){if(RBE<Infinity)return {IB:0,IRBE:0,isig:0,Vb:0};
+    const u=ruidoNorm(0),ib=u<.22?0:Math.pow((u-.22)/.78,1.4)*350e-6;
+    return {IB:ib,IRBE:0,isig:0,Vb:u<.22?u*2.5:VBE,flut:true};}
+  const Vd=RBE<Infinity?vs*RBE/(R1+RBE):vs;if(Vd<VBE){const i=RBE<Infinity?vs/(R1+RBE):0;return {IB:0,IRBE:i,isig:i,Vb:Vd,divisor:RBE<Infinity};}
+  const iin=(vs-VBE)/R1,ir=RBE<Infinity?VBE/RBE:0;return {IB:iin-ir,IRBE:ir,isig:iin,Vb:VBE};}
+const nVcc=()=>NLOADS[N.load].v||N.vcc;
+function solveN(){const q=NPNS[N.q],L=NLOADS[N.load],vcc=nVcc(),b=base(N.vs,N.sig,N.R1,N.RBE),bact=q.bmin*1.6,r=N.load==='led'?N.RC:L.r,vd=L.vd||0;
+  const icsat=Math.max(0,(vcc-vd-q.vsat)/r);let IC=N.dead?0:Math.min(bact*b.IB,icsat),VCE,st;
+  if(N.dead){IC=0;VCE=vcc-vd;st='destruído';}
+  else if(IC<=1e-9){IC=0;VCE=vcc-vd;st=b.flut?'indefinido':'corte';}
+  else if(bact*b.IB>=icsat){st=b.flut?'indefinido':'saturação';VCE=q.vsat;}
+  else{VCE=vcc-vd-IC*r;st=b.flut?'indefinido':'ativa';}
+  return Object.assign({},b,{IC,VCE,P:VCE*IC,st,icsat,bact,q,L,vcc,r,vd,rele:L.rele?IC>=.7*L.v/L.r:false});}
+function solvePd(){const q2=PNPS[P.q2],L=PLOADS[P.load],vcc=P.vcc,b2=q2.bmin*1.6,temR4=P.R4<Infinity,Vp=P.sig==='on'?P.vs:P.sig==='off'?0:NaN;
+  let I3=0,IR4=0,IB2=0,on2=false,flut=false,veb=0;
+  if(isNaN(Vp)){if(temR4)IB2=0;else{const u=ruidoNorm(.7);IB2=u<.25?0:Math.pow((u-.25)/.75,1.4)*4e-3;veb=u<.25?u*2.4:VBE;flut=true;}}
+  else{veb=temR4?(vcc-Vp)*P.R4/(P.R3+P.R4):vcc-Vp;if(veb>=VBE){on2=true;I3=(vcc-VBE-Vp)/P.R3;IR4=temR4?VBE/P.R4:0;IB2=Math.max(0,I3-IR4);veb=VBE;}else{I3=temR4?(vcc-Vp)/(P.R3+P.R4):0;IR4=I3;}}
+  const icsat=Math.max(0,(vcc-q2.vsat)/L.r);let IC2=P.dead?0:Math.min(b2*IB2,icsat),VEC,st2;
+  if(P.dead){IC2=0;VEC=vcc;st2='destruído';}else if(IC2<=1e-9){IC2=0;VEC=vcc;st2=flut?'fuga':'corte';}else if(b2*IB2>=icsat){st2=flut?'fuga':'saturação';VEC=q2.vsat;}else{VEC=vcc-IC2*L.r;st2=flut?'fuga':IC2<.05*icsat?'quase':'ativa';}
+  return {direto:true,Vp,veb,I3,IR4,IB2,IB:IB2,IC2,VEC,st2,on2,flut,icsat,b2,q2,L,vcc,isig:I3,PR3:I3*I3*P.R3,PR4:IR4*IR4*(temR4?P.R4:0),P2:VEC*IC2,
+    highLiga:P.sig==='on'&&on2,puxaPino:P.sig==='open'&&temR4&&vcc>P.vs+.3,rele:L.rele?IC2>=.7*L.v/L.r:false};}
+const solveP=()=>P.modo==='direto'?solvePd():solvePn();
+function solvePn(){const q1=NPNS[P.q1],q2=PNPS[P.q2],L=PLOADS[P.load],vcc=P.vcc,b=base(P.vs,P.sig,P.R1,P.RBE),b1=q1.bmin*1.6,b2=q2.bmin*1.6,cap1=b1*b.IB,temR4=P.R4<Infinity;
+  let I3=0,IR4=0,IB2=0,st1,VCE1,on2=true;
+  if(cap1<=1e-9){st1=b.flut?'indefinido':'corte';on2=false;const u=ruidoNorm(1.4);IB2=temR4?0:(u<.2?0:Math.pow((u-.2)/.8,1.4)*2.5e-3);VCE1=temR4?vcc:vcc-VBE;}
+  else{const I3sat=Math.max(0,(vcc-VBE-q1.vsat)/P.R3);
+    if(temR4){const Ioff=Math.min(cap1,(vcc-q1.vsat)/(P.R3+P.R4));if(Ioff*P.R4<VBE){on2=false;I3=Ioff;IR4=Ioff;IB2=0;}}
+    if(on2){I3=Math.min(cap1,I3sat);IR4=temR4?VBE/P.R4:0;IB2=Math.max(0,I3-IR4);}
+    const pede=on2?I3sat:(vcc-q1.vsat)/(P.R3+(temR4?P.R4:0));st1=cap1>=pede?'saturação':'ativa';
+    VCE1=st1==='saturação'?q1.vsat:on2?vcc-VBE-I3*P.R3:vcc-I3*(P.R3+P.R4);}
+  const icsat=(vcc-q2.vsat)/L.r,flut2=cap1<=1e-9&&!temR4,fl=!!b.flut||flut2;let IC2=P.dead?0:Math.min(b2*IB2,icsat),VEC,st2;
+  if(b.flut&&cap1>1e-9)st1='indefinido';
+  if(P.dead){IC2=0;VEC=vcc;st2='destruído';}
+  else if(IC2<=1e-9){IC2=0;VEC=vcc;st2=fl?'fuga':'corte';}
+  else if(b2*IB2>=icsat){st2=fl?'fuga':'saturação';VEC=q2.vsat;}
+  else{VEC=vcc-IC2*L.r;st2=fl?'fuga':IC2<.05*icsat?'quase':'ativa';}
+  return Object.assign({},b,{flut2,fl,cap1,I3,IR4,IB2,IC2,VEC,VCE1,st1,st2,on2,icsat,b1,b2,q1,q2,L,vcc,PR3:I3*I3*P.R3,PR4:IR4*IR4*(P.R4<Infinity?P.R4:0),P1:VCE1*I3,P2:VEC*IC2,rele:L.rele?IC2>=.7*L.v/L.r:false});}
+function solveM(){const q=FETS[M.q],L=FLOADS[M.load];let vgs=0;if(M.sig==='on')vgs=M.vs*(M.RGS<Infinity?M.RGS/(M.RG+M.RGS):1);else if(M.sig==='open')vgs=M.RGS<Infinity?0:ruidoNorm(.3)*q.vfull*1.05;
+  const k=20/Math.pow(q.vfull-q.vth,2),ilim=vgs<=q.vth?0:vgs>=q.vfull?Infinity:k*Math.pow(vgs-q.vth,2),vcc=L.v,R=L.r;let ID,VDS;
+  if(M.dead||ilim===0){ID=0;VDS=vcc;}
+  else if(q.kind==='igbt'){const ifull=(vcc-q.vsat)/R;ID=Math.min(ifull,ilim);VDS=ID>=ifull?q.vsat:vcc-ID*R;}
+  else{const ifull=vcc/(R+q.ron);if(ilim>=ifull){ID=ifull;VDS=ID*q.ron;}else{ID=ilim;VDS=vcc-ID*R;}}
+  const ipk=M.sig==='on'?M.vs/Math.max(M.RG,.5):0,full=ID>0&&VDS<(q.kind==='igbt'?q.vsat+.05:.5);
+  return {vgs,ID,VDS,P:VDS*ID,ipk,full,q,L,ilim,flut:M.sig==='open'&&M.RGS===Infinity};}
+// multímetro na função diodo: leitura com a vermelha em a e a preta em b
+function atualizaGate(){if(X.type!=='mosfet'||X.sw!=='OHM'||X.fn!=='diode'||X.red===X.blk)return;
+  const pa=X.pins[X.red],pb=X.pins[X.blk];
+  if(pa==='S'&&pb==='G'){X.chg=false;X.disch=true;return;}
+  if(pa==='G'&&pb==='S'){X.disch=false;X.chg=!(X.def==='gscurto'||X.def==='aberto');}}
+function junction(a,b){const pa=X.pins[a],pb=X.pins[b],par=[pa,pb].sort().join('');
+  if(X.type==='mosfet'){
+    if(X.def==='aberto')return null;
+    if(X.def==='gscurto'&&par==='GS')return .004;
+    if(X.def==='dscurto'&&par==='DS')return .004;
+    if(pa==='S'&&pb==='D')return X.chg?.032:.528;
+    if(pa==='D'&&pb==='S')return X.chg?.032:null;
+    return null;}
+  const npn=X.type==='npn',fwd=(p,q)=>npn?(p==='B'&&(q==='E'||q==='C')):(q==='B'&&(p==='E'||p==='C'));
+  if(X.def==='becurto'&&par==='BE')return .004;if(X.def==='bcaberta'&&par==='BC')return null;if(X.def==='cefuga'&&par==='CE')return .38;
+  if(par==='CE'||!fwd(pa,pb))return null;const o=npn?pb:pa;return o==='E'?.652:.631;}
+function leitura(){if(X.sw==='OFF')return '';if(X.sw!=='OHM'||X.fn!=='diode')return 'OL';if(X.red===X.blk)return 'OL';const v=junction(X.red,X.blk);return v===null?'OL':vir(v.toFixed(3));}
+
+// curvas de saída aproximadas, só para os gráficos detalhados
+const icDe=(beta,IB,vce)=>beta*IB*(1-Math.exp(-Math.max(0,vce)/.1));
+function idDe(q,vgs,vds){if(vgs<=q.vth)return 0;const k=20/Math.pow(q.vfull-q.vth,2),vov=vgs-q.vth,v=Math.max(0,vds-(q.kind==='igbt'?.7:0));return v<vov?k*(2*vov*v-v*v):k*vov*vov;}
+/* ---------- desenho: utilitários ---------- */
+function cores(){const f=tema();return {ink:f?'#2fdc62':'#111',mute:f?'#1c9447':'#8c8c8c',dim:f?'#0f5a28':'#d6d6d6',band:f?'#062312':'#f4f4f4',hot:f?'#c9ffd8':'#ff3d00',bg:f?'#020a04':'#fff',
+  luz:f?'#c9ffd8':'#ff2a1a',lamp:f?'#c9ffd8':'#ffc400',mono:f?'VT323,monospace':'"DM Mono",ui-monospace,monospace',text:f?'VT323,monospace':'"Instrument Serif",Georgia,serif',fs:f?1.28:1,f};}
+let C=cores();
+function mk(g){return {
+  T:(s,x,y,sz,col,al,f,maxw)=>{g.font=`${sz*C.fs}px ${f||C.mono}`;g.fillStyle=col||C.ink;g.textAlign=al||'center';g.textBaseline='middle';if(maxw){const w=g.measureText(s).width;if(w>maxw){g.save();g.translate(x,y);g.scale(maxw/w,1);g.fillText(s,0,0);g.restore();return;}}g.fillText(s,x,y);},
+  L:(p,col,lw,dash)=>{g.strokeStyle=col;g.lineWidth=lw||1.6;g.setLineDash(dash||[]);g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([]);},
+  P:(x,y,r,col)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=col;g.fill();}};}
+function prep(cv,vw,vh){const w=cv.getBoundingClientRect().width||600,k=Math.min(1.2,w/vw),h=Math.round(vh*k),d=Math.min(2,devicePixelRatio||1);cv.style.height=h+'px';
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  const g=cv.getContext('2d');g.setTransform(d*k,0,0,d*k,(w-vw*k)/2*d,0);g.fillStyle=C.bg;g.fillRect(-2000,-10,6000,4000);return g;}
+let HIT=[],TR={k:1,ox:0,oy:0},HOV=null,SEL=null;
+function prepCena(cv,vw,vh){const st=$('#stage'),tp=($('#cenas').offsetHeight||24)+10;
+  // no celular a cena fica larga e rola de lado, para o texto do esquema continuar legível
+  if(matchMedia('(max-width:760px)').matches){const w=Math.max(st.clientWidth,860),h=Math.round(tp+w/vw*vh+64);cv.style.width=w+'px';if(Math.abs(st.offsetHeight-h)>2)st.style.height=h+'px';}
+  else{if(st.style.height)st.style.height='';cv.style.width='';cv.style.height='';}
+  const r=cv.getBoundingClientRect(),W=r.width||800,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
+const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+const casa=(a,r)=>a&&a.k===r.k;
+// resistor em zigue-zague entre dois pontos alinhados
+function resZ(g,x0,y0,x1,y1,col){const n=6,dx=(x1-x0)/n,dy=(y1-y0)/n,len=Math.hypot(x1-x0,y1-y0),nx=-(y1-y0)/len*7,ny=(x1-x0)/len*7;
+  g.strokeStyle=col||C.ink;g.lineWidth=1.6;g.beginPath();g.moveTo(x0,y0);for(let i=0;i<n;i++){g.lineTo(x0+dx*(i+.25)+nx,y0+dy*(i+.25)+ny);g.lineTo(x0+dx*(i+.75)-nx,y0+dy*(i+.75)-ny);}g.lineTo(x1,y1);g.stroke();}
+function vazio(g,u,x,y,w,h,t){g.setLineDash([4,4]);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();g.setLineDash([]);u.T(t,x+w/2,y+h/2,10,C.mute,'center',C.mono,w-6);}
+// transistor bipolar: terminais B (x−30, y), C e E em x+10; no PNP o emissor fica em cima
+function tbj(g,u,x,y,pnp,morto,nome){g.beginPath();g.arc(x,y,24,0,7);g.fillStyle=morto?C.band:C.bg;g.fill();g.strokeStyle=morto?C.hot:C.ink;g.lineWidth=1.6;g.stroke();
+  u.L([[x-8,y-13],[x-8,y+13]],C.ink,3);u.L([[x-30,y],[x-8,y]],C.ink,1.6);u.L([[x-8,y-6],[x+10,y-20],[x+10,y-30]],C.ink,1.6);u.L([[x-8,y+6],[x+10,y+20],[x+10,y+30]],C.ink,1.6);
+  const seta=(ax,ay,bx,by)=>{const a=Math.atan2(by-ay,bx-ax);g.beginPath();g.moveTo(bx,by);g.lineTo(bx-8*Math.cos(a-.45),by-8*Math.sin(a-.45));g.lineTo(bx-8*Math.cos(a+.45),by-8*Math.sin(a+.45));g.closePath();g.fillStyle=C.ink;g.fill();};
+  if(pnp)seta(x+8,y-18,x-4,y-9);else seta(x-6,y+8,x+8,y+18);
+  if(nome)u.T(nome,x+30,y-8,12,C.ink,'left');}
+function mos(g,u,x,y,igbt,morto,nome){g.beginPath();g.arc(x,y,24,0,7);g.fillStyle=morto?C.band:C.bg;g.fill();g.strokeStyle=morto?C.hot:C.ink;g.lineWidth=1.6;g.stroke();
+  u.L([[x-14,y-12],[x-14,y+12]],C.ink,2.4);u.L([[x-30,y+10],[x-14,y+10]],C.ink,1.6);
+  if(igbt){u.L([[x-8,y-13],[x-8,y+13]],C.ink,2.4);u.L([[x-8,y-6],[x+10,y-20],[x+10,y-30]],C.ink,1.6);u.L([[x-8,y+6],[x+10,y+20],[x+10,y+30]],C.ink,1.6);}
+  else{[[-14,-6],[-3,3],[6,14]].forEach(([a,b])=>u.L([[x-8,y+a],[x-8,y+b]],C.ink,2.4));u.L([[x-8,y-10],[x+10,y-10],[x+10,y-30]],C.ink,1.6);u.L([[x-8,y+10],[x+10,y+10],[x+10,y+30]],C.ink,1.6);u.L([[x-8,y],[x+10,y],[x+10,y+10]],C.ink,1.6);}
+  if(nome)u.T(nome,x+30,y-8,12,C.ink,'left');}
+function bobina(g,x,y0,y1,col){const n=4,h=(y1-y0)/n;g.strokeStyle=col||C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x,y0);for(let k=0;k<n;k++)g.arc(x,y0+h*k+h/2,h/2,-Math.PI/2,Math.PI/2,false);g.stroke();}
+// diodo vertical com o catodo para cima (roda livre: catodo no positivo)
+function diodoV(g,u,x,y){g.beginPath();g.moveTo(x-10,y+9);g.lineTo(x+10,y+9);g.lineTo(x,y-8);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-10,y-8],[x+10,y-8]],C.ink,1.8);}
+function ledV(g,u,x,y,frac){const on=frac>.03;if(on){const r=10+26*Math.min(1,frac),gr=g.createRadialGradient(x,y,2,x,y,r);gr.addColorStop(0,C.luz);gr.addColorStop(1,'rgba(255,42,26,0)');if(C.f){gr.addColorStop(0,'rgba(201,255,216,.9)');}
+    g.globalAlpha=Math.min(1,.25+frac);g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.globalAlpha=1;}
+  g.beginPath();g.moveTo(x-10,y-8);g.lineTo(x+10,y-8);g.lineTo(x,y+9);g.closePath();g.fillStyle=on?C.luz:C.bg;g.fill();g.strokeStyle=on?C.luz:C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-10,y+9],[x+10,y+9]],on?C.luz:C.ink,1.8);}
+function lampada(g,u,x,y,frac){const on=frac>.03;if(on){const gr=g.createRadialGradient(x,y,4,x,y,46);gr.addColorStop(0,C.lamp);gr.addColorStop(1,'rgba(255,196,0,0)');g.globalAlpha=Math.min(1,frac);g.fillStyle=gr;g.beginPath();g.arc(x,y,46,0,7);g.fill();g.globalAlpha=1;}
+  g.beginPath();g.arc(x,y,18,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-12,y-12],[x+12,y+12]],on?C.lamp:C.ink,1.6);u.L([[x-12,y+12],[x+12,y-12]],on?C.lamp:C.ink,1.6);}
+function fita(g,u,x,y0,y1,frac){g.strokeStyle=C.ink;g.lineWidth=1.6;g.strokeRect(x-12,y0,24,y1-y0);const n=4;for(let k=0;k<n;k++){const yy=y0+(k+.5)*(y1-y0)/n;u.P(x,yy,4,frac>.03?C.lamp:C.dim);
+  if(frac>.03){g.globalAlpha=.35*Math.min(1,frac);u.P(x,yy,11,C.lamp);g.globalAlpha=1;}}}
+function motor(g,u,x,y,on){g.beginPath();g.arc(x,y,20,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.T('M',x,y+1,15,on?C.hot:C.ink);}
+function contato(g,u,x,y,fechado){g.strokeStyle=C.ink;g.lineWidth=1.2;g.beginPath();g.roundRect(x,y,124,76,6);g.stroke();u.P(x+30,y+32,3.4,C.ink);u.P(x+94,y+32,3.4,C.ink);
+  if(fechado)u.L([[x+30,y+32],[x+94,y+32]],C.hot,2.6);else u.L([[x+30,y+32],[x+88,y+14]],C.ink,2);u.T(fechado?'contato NA fechado':'contato NA aberto',x+62,y+58,12,fechado?C.hot:C.mute,'center',C.mono,116);}
+function comando(g,u,x,y,vs,sig,nota){g.strokeStyle=C.ink;g.lineWidth=1.6;g.beginPath();g.roundRect(x,y,120,90,6);g.stroke();u.T('comando',x+60,y+18,15,C.mute,'center',C.text);
+  u.T(sig==='on'?vir(vs)+' V':sig==='open'?'aberto':'0 V',x+60,y+48,21,sig==='on'?C.hot:C.ink);u.T(nota||(sig==='on'?'HIGH':sig==='open'?'em reset':'LOW'),x+60,y+72,12,C.mute,'center',C.mono,112);}
+// lista de leituras: rótulo à esquerda, valor à direita
+function leituras(u,x,y,w,linhas){linhas.forEach(([a,b,q],i)=>{const yy=y+i*21;u.T(a,x,yy,12.5,C.mute,'left',C.mono,w*.62);u.T(b,x+w,yy,13,q?C.hot:C.ink,'right');});}
+// rótulos de componente: nome em cima, valores embaixo; corrente nos fios em laranja
+const F1=14,F2=12.5;
+function lab(u,x,y,linhas,al){linhas.filter(Boolean).forEach((l,i)=>{const [t,k]=Array.isArray(l)?l:[l,i?'v':'n'];u.T(t,x,y+i*17,i===0?F1:F2,k==='h'?C.hot:k==='n'?C.ink:C.mute,al||'left',C.mono,182);});}
+function cur(u,x,y,i,seta,al){if(!(i>1e-9))return;u.T(`${seta} ${fI(i)}`,x,y,F2,C.hot,al||'left');}
+const vp=(V,Pw)=>`${fV(V)} · ${fP(Pw)}`;
+function ondaRuido(g,u,x,y){g.strokeStyle=C.hot;g.lineWidth=1.4;g.beginPath();for(let i=0;i<=36;i++){const xx=x+i*2.2,yy=y+Math.sin(ruidoT*9+i*.55)*4.5*Math.sin(ruidoT*2.1+i*.15);i?g.lineTo(xx,yy):g.moveTo(xx,yy);}g.stroke();u.T('ruído',x+40,y-13,11,C.hot,'center',C.text);}
+function modulo(g,u,x,y0,y1,on){g.strokeStyle=C.ink;g.lineWidth=1.6;g.beginPath();g.roundRect(x-22,y0,44,y1-y0,4);g.stroke();u.T('MÓD',x,(y0+y1)/2-6,11,on?C.hot:C.ink);u.P(x,(y0+y1)/2+10,4,on?C.hot:C.dim);}
+const fracLuz=(I,Inom)=>Math.max(0,Math.min(1.2,I/Inom));
+const estado=st=>({saturação:'saturado',ativa:'região ativa',corte:'cortado',indefinido:'indefinido',destruído:'destruído',quase:'quase cortado',fuga:'base solta'})[st]||st;
+const bt_=q=>`β ${Math.round(q.bmin*1.6)} · mín ${q.bmin}`;
+
+/* ---------- cargas: desenho e rótulos, na vertical em x, de y0 a y1 ---------- */
+function carga(g,u,x,y0,y1,L,I,frac,ext){const V=I*L.r,Pw=V*I,yc=(y0+y1)/2,xl=x-16;
+  if(L.lamp){u.L([[x,y0],[x,yc-20],[x,yc-20]],C.ink,1.6);lampada(g,u,x,yc,frac);u.L([[x,yc+20],[x,y1]],C.ink,1.6);lab(u,x-30,yc-8,[`lâmpada ${fR(L.r)}`,vp(V,Pw)],'right');hit('carga',x-200,yc-26,226,52);}
+  else if(L.fita){u.L([[x,y0],[x,y0+6]],C.ink,1.6);fita(g,u,x,y0+6,y1-6,frac);u.L([[x,y1-6],[x,y1]],C.ink,1.6);lab(u,xl,yc-8,[`fita de LED ${fR(L.r)}`,vp(V,Pw)],'right');hit('carga',x-200,y0,216,y1-y0);}
+  else if(L.mod){u.L([[x,y0],[x,y0+8]],C.ink,1.6);modulo(g,u,x,y0+8,y1-8,frac>.7);u.L([[x,y1-8],[x,y1]],C.ink,1.6);lab(u,x-30,yc-8,[`módulo ${fR(L.r)}`,vp(V,Pw)],'right');hit('carga',x-200,y0,226,y1-y0);}
+  else if(L.motor){u.L([[x,y0],[x,yc-20]],C.ink,1.6);motor(g,u,x,yc,frac>.5);u.L([[x,yc+20],[x,y1]],C.ink,1.6);lab(u,x-30,yc-8,[`motor ${fR(L.r)}`,vp(V,Pw)],'right');hit('carga',x-200,yc-26,226,52);}
+  else{u.L([[x,y0],[x,y0+8]],C.ink,1.6);bobina(g,x,y0+8,y1-8,C.ink);u.L([[x,y1-8],[x,y1]],C.ink,1.6);lab(u,xl,yc-16,[`${L.rele?'bobina':'solenoide'} ${fR(L.r)}`,vp(V,Pw),L.rele?`relé de ${vir(L.v)} V`:null],'right');hit('carga',x-200,y0,216,y1-y0);}
+  if(L.ind){const o=ext;if(o.diode){u.L([[x,y0+4],[x+56,y0+4],[x+56,y1-4],[x,y1-4]],C.ink,1.4);diodoV(g,u,x+56,yc);u.P(x,y0+4,3,C.ink);u.P(x,y1-4,3,C.ink);lab(u,x+70,yc-8,['D','roda livre']);hit('diodo',x+36,yc-24,110,48);}
+    else{vazio(g,u,x+34,yc-28,56,56,'sem diodo');hit('diodo',x+34,yc-28,56,56);}}}
+const trilho=(u,x0,x1,y,v,hitv)=>{u.L([[x0,y],[x1,y]],C.ink,1.6);u.T(`+${vir(+v.toFixed(1))} V`,x0-8,y,15,C.ink,'right');if(hitv)hit('vcc',x0-74,y-14,80,28);};
+const terraL=(u,x0,x1,y)=>{u.L([[x0,y],[x1,y]],C.ink,1.6);u.T('0 V',x1+8,y,13,C.mute,'left');};
+
+/* ---------- cena: NPN no lado do GND ---------- */
+function cenaN(){const r=solveN(),L=r.L,q=r.q,VW=900,VH=450,g=prepCena($('#cir'),VW,VH),u=mk(g),x=470,yb=257,xc=480,yG=414,xn=370;HIT=[];
+  trilho(u,420,820,40,r.vcc);terraL(u,60,840,yG);
+  comando(g,u,40,212,N.vs,N.sig);hit('sig',40,212,120,90);u.L([[100,302],[100,yG]],C.ink,1.6);cur(u,110,360,r.isig,'↑');
+  u.L([[160,yb],[190,yb]],C.ink,1.6);resZ(g,190,yb,280,yb);u.L([[280,yb],[x-30,yb]],C.ink,1.6);hit('r1',186,yb-36,98,76);
+  lab(u,235,yb-26,[`R1 ${fR(N.R1)}`],'center');u.T(vp(r.isig*N.R1,r.isig*r.isig*N.R1),235,yb+24,F2,C.mute,'center');
+  if(N.RBE<Infinity){u.P(xn,yb,3,C.ink);u.L([[xn,yb],[xn,300]],C.ink,1.6);resZ(g,xn,300,xn,370);u.L([[xn,370],[xn,yG]],C.ink,1.6);lab(u,xn-12,326,[`RBE ${fR(N.RBE)}`,vp(r.IRBE*N.RBE,r.IRBE*r.IRBE*N.RBE)],'right');hit('rbe',xn-170,296,190,80);
+    cur(u,325,yb-13,r.isig,'→','center');cur(u,408,yb-13,r.IB,'→','center');cur(u,xn+12,285,r.IRBE,'↓');}
+  else{vazio(g,u,xn-24,290,48,80,'sem RBE');hit('rbe',xn-24,290,48,80);cur(u,360,yb-13,r.IB,'→','center');if(r.flut)ondaRuido(g,u,xn-40,yb-28);}
+  tbj(g,u,x,yb,false,N.dead);lab(u,x+36,yb-17,[q.n,bt_(q),`VCE ${vp(r.VCE,r.P)}`,[estado(r.st),r.st==='saturação'?'n':'h']]);hit('q',x-30,yb-30,210,76);
+  u.L([[xc,yb+30],[xc,yG]],C.ink,1.6);u.L([[xc,yb-30],[xc,200]],C.ink,1.6);cur(u,xc+10,214,r.IC,'↓');cur(u,xc+10,350,r.IC+r.IB,'↓');
+  const fr=fracLuz(r.IC,r.icsat||1);
+  if(N.load==='led'){u.L([[xc,40],[xc,56]],C.ink,1.6);resZ(g,xc,56,xc,116);u.L([[xc,116],[xc,144]],C.ink,1.6);ledV(g,u,xc,156,r.IC/.0175);u.L([[xc,166],[xc,200]],C.ink,1.6);
+    lab(u,xc-16,78,[`RC ${fR(N.RC)}`,vp(r.IC*N.RC,r.IC*r.IC*N.RC)],'right');lab(u,xc-20,150,['LED',vp(r.IC>0?2:0,r.IC*2)],'right');hit('carga',xc-200,48,216,128);}
+  else carga(g,u,xc,40,200,L,r.IC,fr,N);
+  if(L.rele){contato(g,u,690,52,r.rele);u.L([[xc+110,120],[688,90]],C.dim,1,[4,4]);}
+  leituras(u,690,236,190,[['IB',fI(r.IB)],['IRBE',fI(r.IRBE)],['IC',fI(r.IC)],['βmín · IB',fI(q.bmin*r.IB)],['IC de saturação',fI(r.icsat)],['VCE',fV(r.VCE),r.st==='ativa'],['P no transistor',fP(r.P)],['comando fornece',fI(r.isig),r.isig>.02]]);
+  desenhaSel(g);}
+
+/* ---------- cena: PNP no positivo, direto no pino ---------- */
+function cenaPd(){const r=solvePd(),L=r.L,q=r.q2,VW=900,VH=450,g=prepCena($('#cir'),VW,VH),u=mk(g),x=470,yb=163,xc=480,yG=414,xn=370;HIT=[];
+  trilho(u,330,820,40,r.vcc,true);terraL(u,60,840,yG);
+  comando(g,u,40,118,P.vs,P.sig,P.sig==='off'?'LOW · liga':P.sig==='on'?'HIGH · desliga':'pino solto');hit('sig',40,118,120,90);u.L([[100,208],[100,yG]],C.ink,1.6);if(P.sig==='off')cur(u,110,300,r.I3,'↓');
+  u.L([[160,yb],[190,yb]],C.ink,1.6);resZ(g,190,yb,280,yb);u.L([[280,yb],[x-30,yb]],C.ink,1.6);hit('r3',186,yb-36,98,76);
+  lab(u,235,yb-26,[`R3 ${fR(P.R3)}`],'center');u.T(vp(r.I3*P.R3,r.PR3),235,yb+24,F2,r.PR3>.125?C.hot:C.mute,'center');
+  if(P.R4<Infinity){u.P(xn,yb,3,C.ink);u.P(xn,40,3,C.ink);u.L([[xn,40],[xn,62]],C.ink,1.6);resZ(g,xn,62,xn,132);u.L([[xn,132],[xn,yb]],C.ink,1.6);lab(u,xn-12,76,[`R4 ${fR(P.R4)}`,vp(r.IR4*P.R4,r.PR4)],'right');hit('r4',xn-170,58,190,80);
+    cur(u,325,yb-13,r.I3,'←','center');cur(u,408,yb-13,r.IB2,'←','center');cur(u,xn-12,118,r.IR4,'↓','right');}
+  else{vazio(g,u,xn-24,62,48,70,'sem R4');hit('r4',xn-24,62,48,70);cur(u,360,yb-13,r.IB2,'←','center');if(r.flut)ondaRuido(g,u,xn-40,yb+26);}
+  tbj(g,u,x,yb,true,P.dead);lab(u,x+36,yb-17,[q.n,bt_(q),`VEC ${vp(r.VEC,r.P2)}`,[estado(r.st2),r.st2==='saturação'?'n':'h']]);hit('q2',x-30,yb-30,210,76);
+  u.L([[xc,yb-30],[xc,40]],C.ink,1.6);u.L([[xc,yb+30],[xc,234]],C.ink,1.6);cur(u,xc+10,218,r.IC2,'↓');cur(u,xc+10,72,r.IC2+r.IB2,'↓');
+  carga(g,u,xc,234,358,L,r.IC2,fracLuz(r.IC2,r.icsat||1),P);u.L([[xc,358],[xc,yG]],C.ink,1.6);
+  if(L.rele){contato(g,u,700,52,r.rele);u.L([[xc+110,296],[740,130]],C.dim,1,[4,4]);}
+  leituras(u,690,236,190,[['tensão no pino',isNaN(r.Vp)?'solto':fV(r.Vp)],['VEB',fV(r.veb),r.highLiga],['IB do PNP',fI(r.IB2)],['βmín · IB',fI(q.bmin*r.IB2)],['IC do PNP',fI(r.IC2)],['IC de saturação',fI(r.icsat)],['pino '+(P.sig==='on'?'recebe':'drena'),fI(r.I3),r.I3>.02]]);
+  desenhaSel(g);}
+
+/* ---------- cena: PNP no positivo, comandado por um NPN ---------- */
+function cenaPn(){const r=solvePn(),L=r.L,q1=r.q1,q2=r.q2,VW=900,VH=470,g=prepCena($('#cir'),VW,VH),u=mk(g),x1=440,y1=330,c1=x1+10,x2=590,y2=140,c2=x2+10,yG=430,xn=340,xr4=510;HIT=[];
+  trilho(u,360,820,40,r.vcc,true);terraL(u,60,840,yG);
+  comando(g,u,40,285,P.vs,P.sig);hit('sig',40,285,120,90);u.L([[100,375],[100,yG]],C.ink,1.6);
+  u.L([[160,y1],[190,y1]],C.ink,1.6);resZ(g,190,y1,280,y1);u.L([[280,y1],[x1-30,y1]],C.ink,1.6);hit('r1',186,y1-36,98,76);
+  lab(u,235,y1-26,[`R1 ${fR(P.R1)}`],'center');u.T(vp(r.isig*P.R1,r.isig*r.isig*P.R1),235,y1+24,F2,C.mute,'center');
+  if(P.RBE<Infinity){u.P(xn,y1,3,C.ink);u.L([[xn,y1],[xn,362]],C.ink,1.6);resZ(g,xn,362,xn,412);u.L([[xn,412],[xn,yG]],C.ink,1.6);lab(u,xn-12,372,[`RBE ${fR(P.RBE)}`,vp(r.IRBE*P.RBE,r.IRBE*r.IRBE*P.RBE)],'right');hit('rbe',xn-150,358,170,58);
+    cur(u,310,y1-13,r.isig,'→','center');cur(u,382,y1-13,r.IB,'→','center');}
+  else{vazio(g,u,xn-24,360,48,56,'sem RBE');hit('rbe',xn-24,360,48,56);cur(u,350,y1-13,r.IB,'→','center');if(r.flut)ondaRuido(g,u,xn-40,y1-28);}
+  tbj(g,u,x1,y1,false,false);lab(u,x1+36,y1-17,[q1.n,bt_(q1),`VCE ${vp(r.VCE1,r.P1)}`,[estado(r.st1),r.st1==='saturação'?'n':'h']]);hit('q1',x1-30,y1-30,200,76);u.L([[c1,y1+30],[c1,yG]],C.ink,1.6);
+  u.L([[c1,y1-30],[c1,254]],C.ink,1.6);resZ(g,c1,254,c1,194);u.L([[c1,194],[c1,y2],[x2-30,y2]],C.ink,1.6);hit('r3',c1-26,190,190,68);
+  lab(u,c1+14,208,[`R3 ${fR(P.R3)}`,[vp(r.I3*P.R3,r.PR3),r.PR3>.125?'h':'v']]);cur(u,c1+14,168,r.I3,'↓');
+  if(P.R4<Infinity){u.P(xr4,y2,3,C.ink);u.P(xr4,40,3,C.ink);u.L([[xr4,40],[xr4,58]],C.ink,1.6);resZ(g,xr4,58,xr4,122);u.L([[xr4,122],[xr4,y2]],C.ink,1.6);lab(u,xr4-12,76,[`R4 ${fR(P.R4)}`,vp(r.IR4*P.R4,r.PR4)],'right');hit('r4',xr4-180,54,200,72);
+    cur(u,535,y2+15,r.IB2,'←','center');}
+  else{vazio(g,u,xr4-24,58,48,64,'sem R4');hit('r4',xr4-24,58,48,64);cur(u,535,y2+15,r.IB2,'←','center');if(r.flut2)ondaRuido(g,u,xr4-112,92);}
+  tbj(g,u,x2,y2,true,P.dead);lab(u,x2+36,y2-17,[q2.n,bt_(q2),`VEC ${vp(r.VEC,r.P2)}`,[estado(r.st2),r.st2==='saturação'?'n':'h']]);hit('q2',x2-30,y2-30,200,76);
+  u.L([[c2,y2-30],[c2,40]],C.ink,1.6);u.L([[c2,y2+30],[c2,204]],C.ink,1.6);cur(u,c2+10,188,r.IC2,'↓');
+  carga(g,u,c2,204,330,L,r.IC2,fracLuz(r.IC2,r.icsat||1),P);u.L([[c2,330],[c2,yG]],C.ink,1.6);
+  if(L.rele){contato(g,u,730,250,r.rele);u.L([[c2+110,268],[728,284]],C.dim,1,[4,4]);}
+  leituras(u,40,64,240,[['IB do PNP',fI(r.IB2)],['βmín · IB',fI(q2.bmin*r.IB2)],['IC do PNP',fI(r.IC2)],['IC de saturação',fI(r.icsat)],['IB do NPN',fI(r.IB)],['o NPN puxa',fI(r.I3),r.I3>.7*q1.icmax],['comando fornece',fI(r.isig),r.isig>.02]]);
+  desenhaSel(g);}
+
+/* ---------- cena: MOSFET ou IGBT ---------- */
+function cenaM(){const r=solveM(),q=r.q,L=r.L,ig=q.kind==='igbt',VW=900,VH=450,g=prepCena($('#cir'),VW,VH),u=mk(g),x=470,y=257,xc=480,yg=y+10,yG=414,xn=370;HIT=[];
+  trilho(u,420,820,40,L.v);terraL(u,60,840,yG);
+  comando(g,u,40,222,M.vs,M.sig);hit('sig',40,222,120,90);u.L([[100,312],[100,yG]],C.ink,1.6);
+  const Ig=M.sig==='on'&&M.RGS<Infinity?M.vs/(M.RG+M.RGS):0;
+  u.L([[160,yg],[190,yg]],C.ink,1.6);resZ(g,190,yg,280,yg);u.L([[280,yg],[x-30,yg]],C.ink,1.6);hit('rg',186,yg-36,98,76);
+  lab(u,235,yg-26,[`RG ${fR(M.RG)}`],'center');u.T(M.sig==='on'?`pico de ${fI(r.ipk)} ao ligar`:vp(0,0),235,yg+24,F2,r.ipk>.025?C.hot:C.mute,'center');
+  const nm=ig?'RGE':'RGS';if(M.RGS<Infinity){u.P(xn,yg,3,C.ink);u.L([[xn,yg],[xn,306]],C.ink,1.6);resZ(g,xn,306,xn,376);u.L([[xn,376],[xn,yG]],C.ink,1.6);lab(u,xn-12,332,[`${nm} ${fR(M.RGS)}`,vp(Ig*M.RGS,Ig*Ig*M.RGS)],'right');hit('rgs',xn-170,302,190,80);
+    cur(u,325,yg-13,Ig,'→','center');cur(u,xn+12,292,Ig,'↓');}
+  else{vazio(g,u,xn-24,300,48,76,`sem ${nm}`);hit('rgs',xn-24,300,48,76);if(r.flut)ondaRuido(g,u,xn-40,yg-28);}
+  mos(g,u,x,y,ig,M.dead);lab(u,x+36,y-17,[q.n,ig?`VCE(sat) ${vir(q.vsat)} V`:`RDS(on) ${vir(q.ron*1000)} mΩ`,`${ig?'VCE':'VDS'} ${vp(r.VDS,r.P)}`,[M.dead?'destruído':r.ID===0?'desligado':r.full?'conduz plenamente':'conduz em parte',r.full||r.ID===0?'n':'h']]);hit('qf',x-30,y-30,210,76);
+  if(M.heat){for(let k=0;k<5;k++)u.L([[x-12+k*6,y+30],[x-12+k*6,y+42]],C.mute,1);}
+  u.L([[xc,y+30],[xc,yG]],C.ink,1.6);u.L([[xc,y-30],[xc,200]],C.ink,1.6);cur(u,xc+10,214,r.ID,'↓');
+  carga(g,u,xc,40,200,L,r.ID,fracLuz(r.ID,L.v/L.r),M);
+  leituras(u,690,236,190,[[ig?'VGE':'VGS',fV(r.vgs)],[ig?'IC':'ID',fI(r.ID)],[ig?'VCE':'VDS',fV(r.VDS),r.ID>0&&!r.full],['P no transistor',fP(r.P),r.P>(M.heat?20:1)],['pico na porta',fI(r.ipk),r.ipk>.025],['dissipador',M.heat?'com':'sem']]);
+  desenhaSel(g);}
+
+/* ---------- cena: teste do TBJ com o multímetro ---------- */
+function cenaT(){const VW=900,VH=430,g=prepCena($('#cir'),VW,VH),u=mk(g),mos=X.type==='mosfet',esconde=S.des&&!S.des.last&&S.des.items[S.des.k].tab==='teste'&&!mos;HIT=[];
+  if(X.red!==X.blk&&X.sw==='OHM'&&X.fn==='diode')X.seen[X.red+'-'+X.blk]=leitura();
+  const x0=50,y0=24,amarelo=C.f?C.band:'#e8b400',esc=C.f?C.ink:'#14170f';g.fillStyle=amarelo;g.beginPath();g.roundRect(x0,y0,190,290,16);g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();
+  g.fillStyle=C.f?C.bg:'#a3ad97';g.fillRect(x0+16,y0+18,158,64);g.strokeRect(x0+16,y0+18,158,64);
+  u.T(leitura(),x0+164,y0+54,32,esc,'right');if(X.sw==='OHM'&&X.fn==='diode')u.T('▶|',x0+26,y0+32,13,esc,'left');
+  g.beginPath();g.arc(x0+95,y0+165,38,0,7);g.fillStyle=C.f?C.bg:'#2a2c30';g.fill();g.stroke();u.T(X.sw==='OHM'?'Ω':X.sw,x0+95,y0+166,18,C.f?C.ink:'#fff');
+  u.T(({ohm:'resistência',cont:'continuidade',diode:'diodo',cap:'capacitância'})[X.fn],x0+95,y0+220,13,C.f?C.mute:'#3a2e00');
+  u.P(x0+66,y0+262,8,C.f?C.ink:'#111');u.P(x0+124,y0+262,8,C.f?C.hot:'#d33');u.T('COM',x0+66,y0+280,10,C.f?C.mute:'#3a2e00');u.T('VΩ',x0+124,y0+280,10,C.f?C.mute:'#3a2e00');hit('mm',x0,y0,190,290);
+  const cx=500,cy=124;
+  if(mos){
+    // TO-220: aba metálica com furo em cima, corpo plástico embaixo
+    g.fillStyle=C.f?C.bg:'#c8c8c8';g.fillRect(cx-52,cy-72,104,40);g.strokeStyle=C.ink;g.lineWidth=1.6;g.strokeRect(cx-52,cy-72,104,40);
+    g.beginPath();g.arc(cx,cy-52,11,0,7);g.fillStyle=C.bg;g.fill();g.stroke();
+    g.fillStyle=C.f?C.band:'#222';g.fillRect(cx-52,cy-32,104,70);g.strokeRect(cx-52,cy-32,104,70);
+    u.T(esconde?'?':'IRLZ44N',cx,cy-4,15,C.f?C.ink:'#ddd');u.T('TO-220 · canal N',cx,cy+18,10,C.f?C.mute:'#999');
+    hit('tq',cx-54,cy-74,108,114);
+  }else{
+    g.beginPath();g.moveTo(cx-56,cy+34);g.lineTo(cx+56,cy+34);g.lineTo(cx+56,cy-10);g.arc(cx,cy-10,56,0,Math.PI,true);g.closePath();g.fillStyle=C.f?C.band:'#222';g.fill();g.strokeStyle=C.ink;g.stroke();
+    u.T(esconde?'?':X.type==='npn'?'BC548':'BC558',cx,cy+6,15,C.f?C.ink:'#ddd');u.T('face plana',cx,cy+24,10,C.f?C.mute:'#999');hit('tq',cx-56,cy-66,112,100);
+  }
+  const pe=i=>cx-34+i*34;[0,1,2].forEach(i=>{u.L([[pe(i),cy+(mos?38:34)],[pe(i),cy+160]],C.ink,2.8);u.T(String(i+1),pe(i),cy+180,15,C.ink);if(!esconde)u.T(X.pins[i],pe(i),cy+200,13,C.mute);hit('t'+i,pe(i)-15,cy+96,30,112);});
+  if(mos&&!(S.des&&!S.des.last))u.T(X.chg?'porta carregada: canal ligado':'porta descarregada',cx,cy-90,12.5,X.chg?C.hot:C.mute,'center');
+  const tip=i=>[pe(i),cy+156],tr=tip(X.red),tb=tip(X.blk);
+  const cabo=(sx,sy,t,col,off)=>{g.beginPath();g.moveTo(sx,sy);g.bezierCurveTo(sx+40,sy+110,t[0]-90+off,t[1]+110,t[0],t[1]+4);g.strokeStyle=col;g.lineWidth=2.6;g.stroke();u.P(t[0],t[1],5.5,col);};
+  cabo(x0+124,y0+262,tr,C.f?C.hot:'#d33',0);cabo(x0+66,y0+262,tb,C.f?C.mute:'#111',40);
+  u.T(`vermelha no ${X.red+1} · preta no ${X.blk+1}`,x0+95,y0+312,13,C.mute,'center');
+  u.T('como avaliar',650,48,16,C.mute,'left',C.text);
+  const guia=mos?[
+    ['diodo interno (S → D)','0,4 a 0,7 V; D → S dá OL','com a porta descarregada'],
+    ['carregar a porta','vermelha em G, preta em S;','depois D → S cai perto de 0 V'],
+    ['descarregar a porta','preta em G, vermelha em S;','D → S volta para OL'],
+    ['curto D-S','perto de 0 V entre D e S nos dois','sentidos, mesmo descarregado'],
+    ['curto G-S','perto de 0 V entre G e S; a porta','não carrega e D → S fica em OL'],
+    ['aberto','OL em todas as medidas']
+  ]:[
+    ['bom','junções com 0,5 a 0,8 V num','sentido e OL no outro; C-E em OL'],
+    ['junção em curto','perto de 0 V numa medida'],
+    ['junção aberta','OL nos dois sentidos'],
+    ['fuga ou curto C-E','valor baixo entre C e E']
+  ];
+  guia.reduce((y,[t,...d])=>{u.T(t,650,y,14,C.ink,'left');d.forEach((l,i)=>u.T(l,650,y+18+i*16,12,C.mute,'left',C.mono,235));return y+(mos?26:32)+d.length*16;},78);
+  desenhaSel(g);}
+function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
+  g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
+function cena(){({npn:cenaN,pnp:()=>P.modo==='direto'?cenaPd():cenaPn(),fet:cenaM,teste:cenaT})[S.cena]();}
+
+/* ---------- gráficos ---------- */
+// GB é a área do gráfico. No rodapé ele é pequeno; em "entrar no gráfico" o mesmo gráfico abre grande, com grade, leitura sob o mouse e mais rótulos.
+let GB={x0:70,x1:606,yT:22,yB:166,det:false,mx:null,my:null},ZM={on:false,mx:null,my:null},ZT={k:1,ox:0,oy:0};
+function prepZoom(cv){const r=cv.getBoundingClientRect(),W=r.width||900,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const vw=980,vh=Math.max(380,Math.min(640,vw*H/W)),k=Math.min(W/vw,H/vh),ox=(W-vw*k)/2,oy=(H-vh*k)/2;ZT={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return {g,vh};}
+function quadroG(){if(ZM.on){const {g,vh}=prepZoom($('#zg'));GB={x0:96,x1:950,yT:36,yB:vh-62,det:true,mx:ZM.mx,my:ZM.my};return g;}
+  GB={x0:64,x1:468,yT:22,yB:176,det:false,mx:null,my:null};return prep($('#gr'),480,220);}
+const leg=t=>{$(ZM.on?'#zleg':'#gleg').textContent=t;};
+const dentro=()=>GB.det&&GB.mx!=null&&GB.mx>=GB.x0&&GB.mx<=GB.x1&&GB.my>=GB.yT-10&&GB.my<=GB.yB;
+function eixos(u,tx,ty){u.L([[GB.x0,GB.yT-6],[GB.x0,GB.yB],[GB.x1,GB.yB]],C.mute,1);u.T(tx,GB.x1,GB.yB+(GB.det?40:32),GB.det?13:11,C.mute,'right',C.text);u.T(ty,GB.x0-(GB.det?80:62),GB.yT-(GB.det?20:14),GB.det?13:11,C.mute,'left',C.text);}
+const grade=(g,xs,ys)=>{if(!GB.det)return;g.strokeStyle=C.f?'#0a3a1a':'#ececec';g.lineWidth=1;g.beginPath();xs.forEach(x=>{g.moveTo(x,GB.yT-6);g.lineTo(x,GB.yB);});ys.forEach(y=>{g.moveTo(GB.x0,y);g.lineTo(GB.x1,y);});g.stroke();};
+const fs=()=>GB.det?12.5:10;
+function etiqueta(g,u,t,x,y,al,col){const z=GB.det?13:12;g.font=`${z*C.fs}px ${C.mono}`;const w=g.measureText(t).width,x0=al==='right'?x-w:x;g.fillStyle=C.bg;g.globalAlpha=.88;g.fillRect(x0-4,y-10,w+8,20);g.globalAlpha=1;u.T(t,x,y,z,col||C.hot,al||'left');}
+function caixa(g,u,linhas,x,y){linhas=linhas.filter(Boolean);g.font=`${13*C.fs}px ${C.mono}`;const w=Math.max(...linhas.map(l=>g.measureText(l.t||l).width))+20,h=linhas.length*20+12;
+  let bx=x+18,by=y-h-12;if(bx+w>GB.x1)bx=x-18-w;if(by<GB.yT-6)by=y+14;if(by+h>GB.yB)by=GB.yB-h;
+  g.fillStyle=C.bg;g.fillRect(bx,by,w,h);g.strokeStyle=C.ink;g.lineWidth=1;g.strokeRect(bx,by,w,h);linhas.forEach((l,n)=>u.T(l.t||l,bx+10,by+16+n*20,13,l.c||C.ink,'left'));}
+const notaG=(g,u,t,x,y,sz,col)=>{g.font=`${sz*C.fs}px ${C.mono}`;const w=g.measureText(t).width;g.fillStyle=C.bg;g.globalAlpha=.85;g.fillRect(x-4,y-10,w+8,20);g.globalAlpha=1;u.T(t,x,y,sz,col||C.mute,'left');};
+const clipa=(g,f)=>{g.save();g.beginPath();g.rect(GB.x0,GB.yT-6,GB.x1-GB.x0,GB.yB-GB.yT+6);g.clip();f();g.restore();};
+// dados do transistor bipolar da cena: o NPN, ou o PNP (com VEC no lugar de VCE)
+function tbjDados(){if(S.cena==='npn'){const r=solveN();return {nome:r.q.n,IB:r.IB,IC:r.IC,VCE:r.VCE,icsat:r.icsat,bmin:r.q.bmin,bact:r.bact,vcc:r.vcc,vd:r.vd,R:r.r,ce:'VCE',st:r.st,flut:!!r.flut};}
+  const r=solveP();return {nome:r.q2.n,IB:r.IB2,IC:r.IC2,VCE:r.VEC,icsat:r.icsat,bmin:r.q2.bmin,bact:r.b2,vcc:r.vcc,vd:0,R:r.L.r,ce:'VEC',st:r.st2,flut:!!(r.flut||r.fl)};}
+const RUI='Base solta: o ruído muda IB o tempo todo, e o ponto laranja anda pela curva sem controle. ';
+const regiao=(IB,IC,D)=>IB<=0?'corte':D.bact*IB>=D.icsat?'saturação':'região ativa';
+/* IC × IB: reta do β até a corrente que a carga deixa passar */
+function gIB(){const g=quadroG(),u=mk(g),D=tbjDados(),{IB,IC,icsat,bmin,bact}=D,ibs=Math.max(icsat/bmin,1e-7),lo=ibs/40,hi=Math.max(ibs*40,IB*3),icm=Math.max(icsat*1.3,IC*1.2,1e-4);
+  const X=v=>GB.x0+Math.log(Math.max(v,lo)/lo)/Math.log(hi/lo)*(GB.x1-GB.x0),Y=v=>GB.yB-v/icm*(GB.yB-GB.yT),dec=[];
+  for(let e=Math.ceil(Math.log10(lo));e<=Math.floor(Math.log10(hi));e++)dec.push(10**e);
+  grade(g,dec.map(X),[.25,.5,.75,1].map(f=>Y(f*icm)));eixos(u,'corrente de base (escala log)','corrente de coletor');
+  dec.forEach(v=>{u.L([[X(v),GB.yB],[X(v),GB.yB+4]],C.mute,1);u.T(si(v,'A'),X(v),GB.yB+14,fs(),C.mute);});
+  (GB.det?[0,.25,.5,.75,1]:[0,.5,1]).forEach(f=>u.T(si(f*icm,'A'),GB.x0-6,Y(f*icm),fs(),C.mute,'right'));
+  g.fillStyle=C.band;g.fillRect(X(2*ibs),GB.yT-6,X(3*ibs)-X(2*ibs),GB.yB-GB.yT+6);u.T('K de 2 a 3',(X(2*ibs)+X(3*ibs))/2,GB.yT+4,fs(),C.mute);
+  u.L([[X(ibs),GB.yT-6],[X(ibs),GB.yB]],C.mute,1,[2,3]);u.T('IB mínima',X(ibs)+4,GB.yB-12,fs(),C.mute,'left');
+  const curva=(beta,col,lw,dash,lim)=>{g.strokeStyle=col;g.lineWidth=lw;g.setLineDash(dash||[]);g.beginPath();for(let k=0;k<=200;k++){const v=lo*Math.pow(hi/lo,k/200),ic=lim?Math.min(beta*v,icsat):beta*v;k?g.lineTo(X(v),Y(ic)):g.moveTo(X(v),Y(ic));}g.stroke();g.setLineDash([]);};
+  clipa(g,()=>{curva(bmin,C.mute,1.2,[5,4]);curva(bact,C.ink,2.4,null,true);});
+  const xk=X(icsat/bact);u.T('com o βmín',X(icm*.8/bmin)-6,Y(icm*.8),fs(),C.mute,'right');u.T('saturação: a carga limita',xk+8,Y(icsat)+13,fs(),C.ink,'left');
+  if(GB.det){u.T('região ativa: IC = β · IB',GB.x0+12,GB.yT+30,13,C.ink,'left');u.T(`β deste exemplar: ${Math.round(bact)}; da folha de dados, no mínimo ${bmin}`,GB.x0+12,GB.yT+50,12,C.mute,'left');
+    u.L([[xk,Y(icsat)],[xk,GB.yB]],C.dim,1,[1,3]);u.T('satura com o β real',xk-6,GB.yB-34,12,C.mute,'right');}
+  const x=X(Math.min(Math.max(IB,lo),hi)),y=Y(Math.min(IC,icm));if(IB>0){u.L([[x,y],[x,GB.yB]],C.hot,1,[2,3]);u.P(x,y,6.5,C.hot);etiqueta(g,u,`${fI(IB)} → ${fI(IC)}`,x<GB.x1-200?x+12:x-12,y-16,x<GB.x1-200?'left':'right');}
+  else{u.P(GB.x0,GB.yB,6.5,C.hot);etiqueta(g,u,'0 A → 0 A · corte',GB.x0+12,GB.yB-16,'left');}
+  if(dentro()){const ib=lo*Math.pow(hi/lo,(GB.mx-GB.x0)/(GB.x1-GB.x0)),ic=Math.min(bact*ib,icsat),xx=X(ib),yy=Y(ic);u.L([[xx,GB.yT-6],[xx,GB.yB]],C.mute,1,[1,3]);g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.arc(xx,yy,8,0,7);g.stroke();
+    caixa(g,u,[`IB = ${fI(ib)}`,`IC = ${fI(ic)}`,{t:bact*ib>=icsat?'saturado: a carga limita IC':'região ativa: IC = β · IB',c:bact*ib>=icsat?C.ink:C.hot},`βmín · IB = ${fI(bmin*ib)}`,`K = IB ÷ IB mínima = ${sig3(ib/ibs,2)}`,{t:ib/ibs<1?(bact*ib>=icsat?'satura com este exemplar, mas não com um de β mínimo':'abaixo da mínima: não satura'):ib/ibs<2?'satura, mas sem folga':'satura com folga',c:C.mute}],xx,yy);}
+  leg((D.flut?RUI:'')+(IB>0&&bact*IB>=icsat*.999?`A base recebe ${fI(IB)}, ${sig3(IB/ibs,2)} vezes a mínima para saturar com o β da folha de dados: o ponto está no trecho plano, onde a carga limita a corrente.`:
+    IB>0?`A base recebe ${fI(IB)}, menos do que a carga pede: o ponto fica na subida, na reta do β, com o transistor na região ativa.`:'Sem corrente de base não há corrente de coletor: o ponto fica na origem, e o transistor está cortado, como uma chave aberta.'));}
+/* IC × VCE: curvas de saída para várias correntes de base e a reta de carga */
+function gVCE(){const g=quadroG(),u=mk(g),D=tbjDados(),{IB,IC,VCE,icsat,bact,vcc,vd,R}=D,V0=vcc-vd,vmax=Math.max(V0,.5)*1.06,ymax=Math.max(icsat*1.6,IC*1.2,1e-4),ibs=icsat/bact;
+  const X=v=>GB.x0+v/vmax*(GB.x1-GB.x0),Y=i=>GB.yB-i/ymax*(GB.yB-GB.yT),st=vmax<=4?.5:vmax<=8?1:vmax<=16?2:5,tv=[];for(let v=0;v<=vmax;v+=GB.det?st/2:st)tv.push(v);
+  grade(g,tv.map(X),[.25,.5,.75,1].map(f=>Y(f*ymax)));
+  g.fillStyle=C.band;g.fillRect(GB.x0+1,GB.yT-6,X(.3)-GB.x0,GB.yB-GB.yT+6);u.T('saturação',GB.x0+4,GB.yT+4,fs(),C.ink,'left');
+  g.fillStyle=C.band;g.fillRect(GB.x0+1,Y(ymax*.025),GB.x1-GB.x0,GB.yB-Y(ymax*.025));u.T('corte',GB.x1-6,GB.yB-12,fs(),C.mute,'right');
+  eixos(u,`${D.ce} (V)`,'IC');tv.forEach(v=>u.T(vir(+v.toFixed(2)),X(v),GB.yB+14,fs(),C.mute));(GB.det?[0,.25,.5,.75,1]:[0,.5,1]).forEach(f=>u.T(si(f*ymax,'A'),GB.x0-6,Y(f*ymax),fs(),C.mute,'right'));
+  const mult=GB.det?[.25,.5,.75,1,1.5,2,3]:[.25,.5,1,2];
+  clipa(g,()=>{mult.forEach(m=>{const ib=m*ibs;g.strokeStyle=C.mute;g.lineWidth=1.2;g.beginPath();for(let k=0;k<=160;k++){const v=vmax*k/160;k?g.lineTo(X(v),Y(icDe(bact,ib,v))):g.moveTo(X(v),Y(0));}g.stroke();
+      const ye=Y(icDe(bact,ib,vmax*.97));if(ye>GB.yT+6)u.T(`IB ${si(ib,'A')}`,GB.x1-4,ye-8,fs(),C.mute,'right');});
+    if(IB>0){g.strokeStyle=C.hot;g.lineWidth=2;g.beginPath();for(let k=0;k<=160;k++){const v=vmax*k/160;k?g.lineTo(X(v),Y(icDe(bact,IB,v))):g.moveTo(X(v),Y(0));}g.stroke();}
+    u.L([[X(V0),Y(0)],[X(0),Y(V0/R)]],C.ink,2.2);});
+  const ql=VCE>V0*.5?.22:.72;u.T('reta de carga',X(V0*ql)+8,Y((V0-V0*ql)/R)-14,fs()+1,C.ink,'left');
+  if(GB.det){notaG(g,u,'região ativa: o transistor fica com parte da tensão e esquenta',X(vmax*.3),GB.yT+16,12.5,C.ink);notaG(g,u,`a reta vai de ${fV(V0)}, com o transistor aberto, até ${fI(V0/R)}, com ele em curto`,X(vmax*.3),GB.yT+38,12);}
+  const x=X(VCE),y=Y(Math.min(IC,ymax)),dx=x>GB.x1-200;u.P(x,y,6.5,C.hot);etiqueta(g,u,`${fV(VCE)} · ${fI(IC)}`,dx?x-12:x+12,y-16,dx?'right':'left');
+  if(dentro()){const v=Math.max(0,Math.min(V0,(GB.mx-GB.x0)/(GB.x1-GB.x0)*vmax)),il=Math.max(0,(V0-v)/R),f=icDe(bact,1,v),ibn=f>0?il/f:Infinity,xx=X(v);u.L([[xx,GB.yT-6],[xx,GB.yB]],C.mute,1,[1,3]);g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.arc(xx,Y(il),8,0,7);g.stroke();
+    caixa(g,u,[`${D.ce} = ${fV(v)}`,`a carga deixa passar ${fI(il)}`,isFinite(ibn)?`IB para o ponto ficar aqui: ${fI(ibn)}`:'IB enorme: saturação profunda',`P no transistor: ${fP(v*il)}`,{t:v<.3?'saturação: chave fechada':v>V0*.97?'corte: chave aberta':'região ativa: nem aberta nem fechada',c:v<.3||v>V0*.97?C.ink:C.hot}],xx,Y(il));}
+  leg((D.flut?RUI:'')+`Cada curva é uma corrente de base; a reta é a carga, e o transistor só pode ficar sobre ela. Com IB alta, o ponto desce até a saturação, à esquerda, com ${D.ce} perto de 0,2 V; com IB = 0, fica no corte, à direita, com ${D.ce} = VCC.`);}
+/* ID × VGS */
+function gVGS(){const r=solveM(),q=r.q,L=r.L,g=quadroG(),u=mk(g),vmax=16,ifull=L.v/L.r,imax=Math.max(ifull*1.5,.5),X=v=>GB.x0+v/vmax*(GB.x1-GB.x0),Y=v=>GB.yB-Math.min(v,imax)/imax*(GB.yB-GB.yT),k=20/Math.pow(q.vfull-q.vth,2),ig=q.kind==='igbt';
+  const tv=GB.det?[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]:[0,4,8,12,16];grade(g,tv.map(X),[.25,.5,.75,1].map(f=>Y(f*imax)));
+  eixos(u,ig?'VGE (V)':'VGS (V)',ig?'IC':'ID');tv.forEach(v=>u.T(String(v),X(v),GB.yB+14,fs(),C.mute));(GB.det?[0,.25,.5,.75,1]:[0,.5,1]).forEach(f=>u.T(si(f*imax,'A'),GB.x0-6,Y(f*imax),fs(),C.mute,'right'));
+  g.fillStyle=C.band;const a=q===FETS.irlz44n?1:q.vth-1,b=q===FETS.irlz44n?2:q.vth;g.fillRect(X(a),GB.yT-6,X(b)-X(a),GB.yB-GB.yT+6);u.T(ig?'VGE(th)':'VGS(th)',(X(a)+X(b))/2,GB.yT+4,fs(),C.mute);
+  u.L([[X(q.vfull),GB.yT-6],[X(q.vfull),GB.yB]],C.mute,1,[4,4]);u.T(ig?'15 V da folha':'RDS(on) da folha',X(q.vfull)+4,GB.yT+20,fs(),C.mute,'left');
+  u.L([[GB.x0,Y(ifull)],[GB.x1,Y(ifull)]],C.mute,1,[3,4]);u.T('corrente da carga',GB.x1-6,Y(ifull)-11,fs(),C.ink,'right');
+  const idv=v=>v<=q.vth?0:Math.min(ifull,v>=q.vfull?Infinity:k*(v-q.vth)**2);
+  g.strokeStyle=C.ink;g.lineWidth=2.4;g.beginPath();for(let i=0;i<=240;i++){const v=i/240*vmax;i?g.lineTo(X(v),Y(idv(v))):g.moveTo(X(v),Y(idv(v)));}g.stroke();
+  if(GB.det){u.T('desligado',X(a/2),GB.yB-14,12.5,C.mute);u.T('conduz em parte: aquece',(X(b)+X(q.vfull))/2,GB.yB-14,12.5,C.hot);u.T('conduz plenamente',(X(q.vfull)+GB.x1)/2,GB.yB-14,12.5,C.ink);}
+  const x=X(r.vgs),y=Y(r.ID);u.L([[x,y],[x,GB.yB]],C.hot,1,[2,3]);u.P(x,y,6,C.hot);etiqueta(g,u,`${fV(r.vgs)} → ${fI(r.ID)}`,x<GB.x1-200?x+12:x-12,y-16,x<GB.x1-200?'left':'right');
+  if(dentro()){const v=Math.max(0,Math.min(vmax,(GB.mx-GB.x0)/(GB.x1-GB.x0)*vmax)),i=idv(v),xx=X(v);u.L([[xx,GB.yT-6],[xx,GB.yB]],C.mute,1,[1,3]);g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.arc(xx,Y(i),8,0,7);g.stroke();
+    caixa(g,u,[`${ig?'VGE':'VGS'} = ${fV(v)}`,`${ig?'IC':'ID'} = ${fI(i)}`,{t:i<=0?'desligado':i>=ifull*.999?'plena: a carga limita':'em parte: fica com tensão e aquece',c:i>0&&i<ifull*.999?C.hot:C.ink}],xx,Y(i));}
+  leg((r.flut?'Porta solta: a tensão na porta varia sozinha, e o ponto laranja anda pela curva. ':'')+(ig?'O IGBT só conduz plenamente com a tensão de porta da folha de dados, em geral 15 V, dada por um driver.':q===FETS.irf540n?'Passar de VGS(th) não basta: nessa tensão o MOSFET só começa a conduzir. O IRF540N tem RDS(on) especificada com 10 V.':'Um MOSFET de nível lógico conduz plenamente com 3,3 V ou 5 V na porta.'));}
+/* ID × VDS: curvas de saída para várias tensões de porta e a reta de carga */
+function gVDS(){const r=solveM(),q=r.q,L=r.L,ig=q.kind==='igbt',g=quadroG(),u=mk(g),vcc=L.v,R=L.r,vmax=vcc*1.06,ifull=vcc/R,ymax=ifull*1.6,X=v=>GB.x0+v/vmax*(GB.x1-GB.x0),Y=i=>GB.yB-Math.min(i,ymax*1.2)/ymax*(GB.yB-GB.yT);
+  const st=vmax<=8?1:vmax<=16?2:4,tv=[];for(let v=0;v<=vmax;v+=GB.det?st/2:st)tv.push(v);grade(g,tv.map(X),[.25,.5,.75,1].map(f=>Y(f*ymax)));
+  eixos(u,ig?'VCE (V)':'VDS (V)',ig?'IC':'ID');tv.forEach(v=>u.T(vir(+v.toFixed(1)),X(v),GB.yB+14,fs(),C.mute));(GB.det?[0,.25,.5,.75,1]:[0,.5,1]).forEach(f=>u.T(si(f*ymax,'A'),GB.x0-6,Y(f*ymax),fs(),C.mute,'right'));
+  if(GB.det){g.fillStyle=C.band;g.fillRect(GB.x0+1,GB.yT-6,X(Math.min(1.2,vmax*.12))-GB.x0,GB.yB-GB.yT+6);}
+  const vgs=[...new Set([q.vth+.3,q.vth+.6,q.vth+1,q.vth+1.6,q.vfull,ig?15:10].map(v=>+v.toFixed(1)))].sort((a,b)=>a-b);
+  clipa(g,()=>{vgs.forEach(v=>{g.strokeStyle=C.mute;g.lineWidth=1.2;g.beginPath();for(let k=0;k<=200;k++){const x=vmax*k/200;k?g.lineTo(X(x),Y(idDe(q,v,x))):g.moveTo(X(x),Y(0));}g.stroke();
+      const ye=Y(idDe(q,v,vmax*.97));if(ye>GB.yT+6)u.T(`${ig?'VGE':'VGS'} ${vir(v)} V`,GB.x1-4,ye-8,fs(),C.mute,'right');});
+    if(r.vgs>q.vth){g.strokeStyle=C.hot;g.lineWidth=2;g.beginPath();for(let k=0;k<=200;k++){const x=vmax*k/200;k?g.lineTo(X(x),Y(idDe(q,r.vgs,x))):g.moveTo(X(x),Y(0));}g.stroke();}
+    u.L([[X(vcc),Y(0)],[X(0),Y(ifull)]],C.ink,2.2);});
+  {const ql=r.VDS>vcc*.5?.22:.72;u.T('reta de carga',X(vcc*ql)+8,Y(ifull*(1-ql))-14,fs()+1,C.ink,'left');}
+  if(GB.det){u.T('região ôhmica: chave ligada',GB.x0+6,GB.yT+4,12.5,C.ink,'left');
+    notaG(g,u,'no MOSFET, "saturação" é a região de corrente constante, à direita,',X(vmax*.3),GB.yT+16,12);notaG(g,u,'onde ele fica com tensão e aquece: o contrário da saturação do TBJ',X(vmax*.3),GB.yT+36,12);}
+  const x=X(r.VDS),y=Y(r.ID),dx=x>GB.x1-200;u.P(x,y,6.5,C.hot);etiqueta(g,u,`${fV(r.VDS)} · ${fI(r.ID)}`,dx?x-12:x+12,y-16,dx?'right':'left');
+  if(dentro()){const v=Math.max(0,Math.min(vcc,(GB.mx-GB.x0)/(GB.x1-GB.x0)*vmax)),il=Math.max(0,(vcc-v)/R),xx=X(v);u.L([[xx,GB.yT-6],[xx,GB.yB]],C.mute,1,[1,3]);g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.arc(xx,Y(il),8,0,7);g.stroke();
+    caixa(g,u,[`${ig?'VCE':'VDS'} = ${fV(v)}`,`a carga deixa passar ${fI(il)}`,`P no transistor: ${fP(v*il)}`,{t:v<.5?'chave ligada':v>vcc*.97?'desligado':'conduz em parte: aquece',c:v<.5||v>vcc*.97?C.ink:C.hot}],xx,Y(il));}
+  leg((r.flut?'Porta solta: a tensão na porta varia sozinha, e o ponto laranja anda pela reta. ':'')+'Cada curva é uma tensão na porta; a reta é a carga. Com a porta bem acima do limiar, o ponto fica à esquerda, com VDS pequena: chave ligada. Com a porta perto do limiar, o ponto sobe a reta e o transistor dissipa.');}
+function gTab(){const g=prep($('#gr'),480,206),u=mk(g),pares=[[0,1],[1,0],[1,2],[2,1],[0,2],[2,0]];
+  pares.forEach(([a,b],i)=>{const col=i%2?248:10,row=Math.floor(i/2),yy=34+row*58,v=X.seen[a+'-'+b];u.T(`term. ${a+1} → ${b+1}`,col+8,yy,13,C.ink,'left');u.T(v===undefined?'—':v,col+216,yy,17,v===undefined||v==='OL'?C.mute:C.hot,'right');});
+  leg(X.type==='mosfet'?'No MOSFET canal N, S → D mostra o diodo interno (~0,5 V). Carregue a porta (vermelha em G, preta em S) e meça D → S para ver o canal conduzir.':'Na função diodo, cada junção boa mostra de 0,5 a 0,8 V num sentido e OL no outro. Clique num terminal para pôr a ponta.');}
+const GRAFS={tbj:[['ib','IC × IB'],['vce','IC × VCE']],fet:[['vgs','ID × VGS'],['vds','ID × VDS']]};
+const familia=()=>S.cena==='fet'?'fet':S.cena==='teste'?null:'tbj';
+function grafico(){const fa=familia();['#gtabs','#ztabs'].forEach(id=>{$(id).innerHTML=fa?GRAFS[fa].map(([v,t])=>`<button data-v="${v}" aria-pressed="${S.g[fa]===v}">${t}${fa==='tbj'&&S.cena==='pnp'?' do PNP':''}</button>`).join(''):'<button aria-pressed="true">leituras feitas · vermelha → preta</button>';});
+  $('#entrar').hidden=!fa;if(!fa){if(ZM.on)sai();gTab();return;}
+  ({ib:gIB,vce:gVCE,vgs:gVGS,vds:gVDS})[S.g[fa]]();
+  if(ZM.on)$('#zdica').textContent='Passe o mouse sobre o gráfico para ler cada ponto. O ponto laranja é o circuito agora: mude o circuito e volte para ver onde ele vai.';}
+function entra(){if(!familia())return;fecha();ZM.on=true;ZM.mx=ZM.my=null;$('#zoom').hidden=false;grafico();$('#zx').focus();}
+function sai(){ZM.on=false;$('#zoom').hidden=true;grafico();}
+
+/* ---------- textos ---------- */
+const avisos=[];const av=(q,t)=>avisos.push([q?'q':'',t]);
+function textos(){avisos.length=0;let h='',p='';
+  if(S.cena==='npn'){const r=solveN(),q=r.q,L=r.L,nm=q.n;
+    if(N.dead){h='transistor destruído';p=`Ao desligar a bobina sem diodo de roda livre, o pico de tensão passou da VCEO de ${q.vceo} V. Clique no transistor para trocá-lo e ligue o diodo.`;}
+    else if(r.st==='saturação'){h=`saturado · VCE ${fV(r.VCE)}`;p=`R1 de ${fR(N.R1)} deixa ${fI(r.IB)} na base. Com o β mínimo de ${q.bmin}, isso daria ${fI(q.bmin*r.IB)}, mais que os ${fI(r.icsat)} que a carga pede: o transistor satura e a carga recebe quase toda a tensão.`;}
+    else if(r.st==='ativa'){h=`região ativa · VCE ${fV(r.VCE)}`;p=`Com R1 de ${fR(N.R1)}, a base recebe só ${fI(r.IB)}. Isso deixa passar ${fI(r.IC)}, menos que os ${fI(r.icsat)} da carga: o ${nm} fica com ${fV(r.VCE)} e dissipa ${fP(r.P)}. Para saturar, diminua R1.`;}
+    else if(r.st==='indefinido'){h='indefinido · base solta';p=`Comando aberto e sem RBE: nada define a tensão da base, e o fio funciona como antena. Ruído da rede elétrica, de motores ou o toque do dedo induzem poucos microampères, e o β de ${Math.round(r.bact)} multiplica: agora passam ${fI(r.IB)} na base e ${fI(r.IC)} na carga, e o valor muda o tempo todo. É o que faz a carga piscar ou ligar sozinha com o microcontrolador em reset ou com o fio do comando solto. Um RBE de 10 kΩ entre base e emissor segura a base no GND.`;}
+    else{h='cortado';p=N.sig==='off'?'Comando em 0 V: sem corrente na base, o transistor não conduz e a carga fica desligada.':N.sig==='open'?'Comando aberto: o RBE segura a base no GND e o transistor fica cortado.':
+      r.divisor?`Com RBE de ${fR(N.RBE)}, o divisor deixa a base em ${fV(r.Vb)}, abaixo de 0,7 V: o transistor não liga. Diminua R1 ou aumente o RBE.`:`O comando de ${fV(N.vs)} não passa de 0,7 V na base.`;}
+    const ic=r.icsat;if(ic>q.icmax)av(1,`A carga pede ${fI(ic)}, mais que o IC máximo de ${fI(q.icmax)} do ${nm}: use o BC337 ou um MOSFET.`);
+    if(r.vcc>q.vceo*.8)av(0,`VCC de ${r.vcc} V perto da VCEO de ${q.vceo} V: deixe folga.`);
+    if(r.isig>.02)av(1,`O comando fornece ${fI(r.isig)}: acima dos 20 mA que um pino costuma aguentar.`);
+    if(L.ind&&!N.diode&&!N.dead)av(1,'Sem diodo de roda livre: ao desligar, o pico da bobina pode passar da VCEO e destruir o transistor.');
+    if(L.rele&&r.IC>0&&!r.rele)av(0,`A bobina recebe ${fI(r.IC)}, menos que os 70% da corrente nominal que armam o relé.`);
+    if(N.sig==='on'&&r.st==='ativa')av(0,`Na região ativa, o transistor dissipa ${fP(r.P)} e aquece.`);}
+  else if(S.cena==='pnp'&&P.modo==='direto'){const r=solvePd(),q2=r.q2,R4=P.R4<Infinity;
+    if(P.dead){h='PNP destruído';p=`Ao desligar a bobina sem diodo de roda livre, o pico de tensão passou da VCEO de ${q2.vceo} V do ${q2.n}. Clique nele para trocá-lo e ligue o diodo.`;}
+    else if(r.highLiga){h='o HIGH não desliga';p=`Com o pino em HIGH, ${fV(P.vs)}, a base ainda fica abaixo do emissor, que está em ${fV(r.vcc)}: o PNP continua conduzindo ${fI(r.IC2)}. O controle direto só funciona se o VCC da carga não passar da tensão do comando. Use o NPN de comando.`;}
+    else if(r.st2==='saturação'){h=`PNP saturado · VEC ${fV(r.VEC)}`;p=`Com o pino em LOW, R3 tira ${fI(r.I3)} da base${R4?` e o R4 leva ${fI(r.IR4)}`:''}: passam ${fI(r.IB2)} na base, mais que os ${fI(r.icsat/q2.bmin)} que o β mínimo de ${q2.bmin} exige para ${fI(r.icsat)}. A lógica é invertida: LOW liga, HIGH desliga.`;}
+    else if(r.st2==='ativa'){h=`PNP na região ativa · VEC ${fV(r.VEC)}`;p=`R3 de ${fR(P.R3)} só deixa ${fI(r.IB2)} na base do PNP: ele conduz ${fI(r.IC2)} de ${fI(r.icsat)} e dissipa ${fP(r.P2)}. Diminua R3.`;}
+    else if(r.st2==='quase'){h='PNP quase cortado';p=`Com R3 de ${fR(P.R3)}, a base do PNP recebe só ${fI(r.IB2)}: ele conduz ${fI(r.IC2)}, nada perto dos ${fI(r.icsat)} da carga, que na prática não liga.${R4?'':' Com um R4, essa pouca corrente iria toda por ele e o PNP ficaria cortado de vez.'}`;}
+    else if(r.st2==='fuga'){h='indefinido · base solta';p=`Com o pino solto e sem R4, nada define a tensão da base do PNP: ruído e fuga fazem passar ${fI(r.IB2)} na base agora, e o β multiplica: a carga recebe ${fI(r.IC2)}, um valor que muda o tempo todo e cresce quando o transistor esquenta. O pino fica solto, por exemplo, durante o reset do microcontrolador. O R4, entre base e emissor, segura a base no positivo e garante o corte.`;}
+    else{h='PNP cortado';p=P.sig==='open'?'Com o pino solto, o R4 segura a base no positivo e o PNP fica cortado.':P.sig==='on'?`Com o pino em HIGH, ${fV(P.vs)}, base e emissor ficam com ${fV(r.veb)}: abaixo de 0,7 V, o PNP corta. LOW liga, HIGH desliga.`:
+      `R3 de ${fR(P.R3)} deixa passar só ${fI(r.I3)}, e o R4 de ${fR(P.R4)} leva toda essa corrente: VEB fica em ${fV(r.veb)}, abaixo de 0,7 V, e o PNP não liga.`;}
+    if(r.PR3>.25)av(1,`R3 dissipa ${fP(r.PR3)}: acima de 1/4 W. Use um resistor de 1/2 W ou mais.`);else if(r.PR3>.125)av(0,`R3 dissipa ${fP(r.PR3)}: com 1/4 W fica sem folga. Use 1/2 W.`);
+    if(P.sig==='off'&&r.I3>.02)av(1,`O pino drena ${fI(r.I3)}: acima dos 20 mA que ele costuma aguentar. Com uma carga maior, use o NPN de comando.`);
+    if(r.highLiga)av(1,`Em HIGH, ${fI(r.I3)} entram no pino e vão para a alimentação do microcontrolador.`);
+    if(r.puxaPino)av(1,`Com o pino solto, o R4 puxa o pino para ${fV(r.vcc)}: acima da tensão que ele aguenta.`);
+    if(!r.highLiga&&r.vcc>P.vs+.5)av(0,`O VCC de ${fV(r.vcc)} passa do comando de ${fV(P.vs)}: com o pino em HIGH, o PNP não desliga.`);
+    if(Math.abs(r.vcc-r.L.v)>.4)av(0,`A carga é de ${vir(r.L.v)} V e está ligada a ${fV(r.vcc)}.`);
+    if(r.icsat>q2.icmax)av(1,`A carga pede ${fI(r.icsat)}, mais que o máximo de ${fI(q2.icmax)} do ${q2.n}.`);
+    if(r.P2>1&&!P.dead)av(1,`O PNP dissipa ${fP(r.P2)}: precisa de dissipador.`);
+    if(r.L.ind&&!P.diode&&!P.dead)av(1,'Sem diodo de roda livre: ao desligar, o pico da bobina pode passar da VCEO e destruir o PNP.');
+    if(!R4&&r.st2!=='fuga')av(0,'Sem R4, a base do PNP fica solta com o pino solto: ruído e fuga podem ligar a carga.');
+    if(r.L.rele&&r.IC2>0&&!r.rele)av(0,`A bobina recebe ${fI(r.IC2)}, menos que os 70% que armam o relé.`);}
+  else if(S.cena==='pnp'){const r=solvePn(),q2=r.q2,R4=P.R4<Infinity;
+    if(P.dead){h='PNP destruído';p=`Ao desligar a bobina sem diodo de roda livre, o pico de tensão passou da VCEO de ${q2.vceo} V do ${q2.n}. Clique nele para trocá-lo e ligue o diodo.`;}
+    else if(r.st2==='saturação'){h=`PNP saturado · VEC ${fV(r.VEC)}`;p=`O NPN satura e puxa a base do PNP por R3: passam ${fI(r.IB2)}, mais que os ${fI(r.icsat/q2.bmin)} que o β mínimo de ${q2.bmin} exige para ${fI(r.icsat)}. O PNP liga a carga ao positivo.`;}
+    else if(r.st2==='ativa'){h=`PNP na região ativa · VEC ${fV(r.VEC)}`;p=r.st1==='ativa'?`O NPN não satura: com R1 de ${fR(P.R1)}, ele só consegue puxar ${fI(r.I3)} da base do PNP. O PNP conduz ${fI(r.IC2)} de ${fI(r.icsat)} e dissipa ${fP(r.P2)}. Diminua R1.`:
+      `R3 de ${fR(P.R3)} só deixa ${fI(r.IB2)} na base do PNP: ele conduz ${fI(r.IC2)} de ${fI(r.icsat)} e dissipa ${fP(r.P2)}. Diminua R3.`;}
+    else if(r.st2==='quase'){h='PNP quase cortado';p=`Com R3 de ${fR(P.R3)}, a base do PNP recebe só ${fI(r.IB2)}: ele conduz ${fI(r.IC2)}, nada perto dos ${fI(r.icsat)} da carga, que na prática não liga.${R4?'':' Com um R4, essa pouca corrente iria toda por ele e o PNP ficaria cortado de vez.'}`;}
+    else if(r.st2==='fuga'){h='indefinido · base solta';p=r.flut?`Comando aberto e sem RBE: a base do NPN fica solta e capta ruído. O NPN conduz um pouco e para sozinho, e arrasta o PNP junto: agora passam ${fI(r.IB2)} na base do PNP e ${fI(r.IC2)} na carga. Um RBE de 10 kΩ segura a base do NPN no GND${R4?'':', e um R4 segura a do PNP no positivo'}.`:`Com o NPN cortado e sem R4, nada define a tensão da base do PNP: o coletor do NPN cortado é um circuito aberto. Ruído e fuga fazem passar ${fI(r.IB2)} na base agora, o β do PNP multiplica, e a carga recebe ${fI(r.IC2)}, um valor que muda o tempo todo e cresce quando o transistor esquenta. O R4, entre base e emissor, segura a base no positivo e garante o corte.`;}
+    else{h='PNP cortado';p=r.cap1>0&&!r.on2?`R3 de ${fR(P.R3)} deixa passar só ${fI(r.I3)}, e o R4 de ${fR(P.R4)} leva toda essa corrente: a tensão entre base e emissor fica em ${fV(r.I3*P.R4)}, abaixo de 0,7 V, e o PNP não liga.`:
+      `${P.sig==='off'?'Comando em 0 V':'Comando aberto'}: o NPN corta e nenhuma corrente sai da base do PNP${R4?'; o R4 segura a base no positivo':''}. A carga fica desligada.`;}
+    if(r.PR3>.25)av(1,`R3 dissipa ${fP(r.PR3)}: acima de 1/4 W. Use um resistor de 1/2 W ou mais.`);else if(r.PR3>.125)av(0,`R3 dissipa ${fP(r.PR3)}: com 1/4 W fica sem folga. Use 1/2 W.`);
+    if(r.I3>r.q1.icmax)av(1,`O NPN puxa ${fI(r.I3)}, mais que o IC máximo de ${fI(r.q1.icmax)} do ${r.q1.n}.`);else if(r.I3>.7*r.q1.icmax)av(0,`O NPN puxa ${fI(r.I3)}, perto do máximo de ${fI(r.q1.icmax)} do ${r.q1.n}: use o BC337.`);
+    if(r.icsat>q2.icmax)av(1,`A carga pede ${fI(r.icsat)}, mais que o máximo de ${fI(q2.icmax)} do ${q2.n}.`);
+    if(r.P2>1&&!P.dead)av(1,`O PNP dissipa ${fP(r.P2)}: precisa de dissipador.`);
+    if(r.isig>.02)av(1,`O comando fornece ${fI(r.isig)}: acima dos 20 mA de um pino.`);
+    if(r.L.ind&&!P.diode&&!P.dead)av(1,'Sem diodo de roda livre: ao desligar, o pico da bobina pode passar da VCEO e destruir o PNP.');
+    if(!R4&&!r.flut2)av(0,'Sem R4, a base do PNP fica solta quando o NPN corta: ruído e fuga podem ligar a carga.');
+    if(r.flut&&R4)av(0,'O R4 garante o corte do PNP, mas o NPN, de base solta, ainda liga sozinho: falta o RBE.');
+    if(r.L.rele&&r.IC2>0&&!r.rele)av(0,`A bobina recebe ${fI(r.IC2)}, menos que os 70% que armam o relé.`);}
+  else if(S.cena==='fet'){const r=solveM(),q=r.q,ig=q.kind==='igbt';
+    if(M.dead){h='transistor destruído';p=`Ao desligar a carga indutiva sem diodo de roda livre, o pico passou da tensão máxima de ${q.vmax} V. Clique no transistor para trocá-lo e ligue o diodo.`;}
+    else if(r.flut){h='indefinido · porta solta';p=`Comando aberto e sem ${ig?'RGE':'RGS'}: a porta é isolada, funciona como um capacitor sem caminho de descarga e capta ruído. ${ig?'VGE':'VGS'} está agora em ${fV(r.vgs)}, e a carga recebe ${fI(r.ID)}: o transistor liga, desliga ou fica em parte, aquecendo, sem comando nenhum. Um ${ig?'RGE':'RGS'} de 10 kΩ a 100 kΩ descarrega a porta e o mantém desligado.`;}
+    else if(r.ID===0){h='desligado';p=M.sig==='on'?`${ig?'VGE':'VGS'} de ${fV(r.vgs)} não passa do limiar de ${vir(q.vth)} V: o transistor não liga.`:'Sem tensão na porta, o transistor não conduz.';}
+    else if(r.full){h='conduz plenamente';p=ig?`Com ${fV(r.vgs)} na porta, o IGBT satura: VCE(sat) de ${fV(r.VDS)} e ${fP(r.P)} de perda.`:`Com ${fV(r.vgs)} na porta, o ${q.n} conduz plenamente: VDS de ${fV(r.VDS)}, e P = ID² · RDS(on) = ${fP(r.P)}.`;}
+    else{h='conduz em parte';p=`Com ${fV(r.vgs)} na porta, o ${q.n} passou do limiar mas não chegou à condução plena: fica com ${fV(r.VDS)} e dissipa ${fP(r.P)}. ${ig?'Use 15 V de um driver.':'Use um MOSFET de nível lógico ou um driver.'}`;}
+    if(r.P>1&&!M.heat&&!M.dead)av(1,`Dissipa ${fP(r.P)}: acima de cerca de 1 W em TO-220, use dissipador ou um transistor de RDS(on) menor.`);
+    if(r.ipk>.025)av(0,`Pico de ${fI(r.ipk)} na porta: ela se comporta como um capacitor descarregado. Aumente RG para limitar o pico à corrente que o comando suporta.`);
+    if(r.flut)av(1,`Sem ${ig?'RGE':'RGS'}, a porta fica flutuando com o comando aberto. Ligue de 10 kΩ a 100 kΩ.`);
+    if(r.L.ind&&!M.diode&&!M.dead)av(1,'Sem diodo de roda livre: o pico de desligamento pode passar da tensão máxima do transistor.');
+    av(0,'MOSFETs e IGBTs são sensíveis à eletricidade estática: use pulseira antiestática e não toque nos terminais da porta.');}
+  else{const l=leitura(),mos=X.type==='mosfet',pa=X.pins[X.red],pb=X.pins[X.blk];h=X.sw==='OFF'?'multímetro desligado':`leitura: ${l}${l!=='OL'?' V':''}`;
+    if(X.sw!=='OHM')p='Gire a chave para Ω e escolha a função diodo.';
+    else if(X.fn!=='diode')p='Pressione SELECT até a função diodo.';
+    else if(X.red===X.blk)p='As duas pontas estão no mesmo terminal.';
+    else if(mos&&travadoDes())p=`Vermelha no terminal ${X.red+1} (${pa}), preta no ${X.blk+1} (${pb}). Anote a leitura e compare com o guia ao lado.${pa==='G'&&pb==='S'?' Nesta posição, a tensão do multímetro carrega a porta, se ela estiver boa.':pa==='S'&&pb==='G'?' Nesta posição, a porta se descarrega.':''}`;
+    else if(mos){
+      if(pa==='G'&&pb==='S')p=X.def==='gscurto'?'Curto entre porta e fonte: perto de 0 V. A porta perdeu o isolamento.':X.def==='aberto'?'OL entre porta e fonte.':'OL (a porta é isolada), mas a tensão do multímetro carregou a porta! Agora mova a ponta vermelha para o dreno (2) mantendo a preta na fonte (3).';
+      else if(pa==='S'&&pb==='G')p=X.def==='gscurto'?'Curto entre fonte e porta: perto de 0 V.':'Porta descarregada: agora D → S volta a dar OL se o MOSFET estiver bom.';
+      else if(pa==='D'&&pb==='S')p=l==='OL'?'OL entre dreno e fonte: canal desligado. Para testar o chaveamento, encoste a vermelha na porta (1) com a preta na fonte (3) e volte a medir D → S.':X.chg&&X.def==='bom'?'Canal conduzindo perto de 0 V porque a porta ficou carregada! Encoste a preta em G e a vermelha em S para descarregar e ver voltar para OL.':'Condução perto de 0 V com a porta descarregada: indica curto entre dreno e fonte.';
+      else if(pa==='S'&&pb==='D')p=l==='OL'?'OL entre fonte e dreno: o diodo interno não conduziu (componente aberto).':X.def==='dscurto'?'Perto de 0 V: indica curto entre dreno e fonte.':X.chg?'Condução baixa porque a porta ainda está carregada; descarregue a porta para medir o diodo interno (~0,5 V).':'Diodo interno do MOSFET conduzindo (~0,5 V) de S para D.';
+      else p=`Vermelha no terminal ${X.red+1} (${pa}), preta no ${X.blk+1} (${pb}). ${l==='OL'?'OL: a porta é isolada do dreno e da fonte.':'Condução inesperada envolvendo a porta.'}`;
+    }else p=`Vermelha no terminal ${X.red+1}, preta no ${X.blk+1}. ${l==='OL'?'OL: a junção não conduz nesse sentido, ou não há junção entre esses terminais.':'A junção conduz nesse sentido: a ponta vermelha está no lado P.'}`;}
+  const CTX={
+    npn:'<strong>Por que usar NPN no GND?</strong>É a chave mais simples, chamada de chave no lado baixo: com o emissor no GND, a base só precisa de 0,7 V, e um pino de 3,3 V ou 5 V liga cargas de 12 V ou 24 V sem estágio extra. A condição é a carga poder ficar sempre ligada ao positivo: quem é desligado é o lado do GND.',
+    pnpd:'<strong>Por que usar PNP (chave no positivo)?</strong>Use quando a carga precisa permanecer com um terminal fixo no GND — comum em módulos eletrônicos, sensores e circuitos automotivos com chassi aterrado. Ligado direto no pino, só funciona se o VCC da carga não passar da tensão do pino e se a corrente de base couber nos 20 mA (lógica invertida: LOW liga, HIGH desliga).',
+    pnpn:'<strong>Por que usar comando indireto com NPN?</strong>O PNP só desliga quando a base sobe até perto do VCC do emissor. Com carga de 12 V ou 24 V e pino de 3,3 V ou 5 V, o HIGH do pino não corta o PNP e ainda empurra corrente para dentro do chip. O NPN faz o deslocamento de nível, protege o pino, puxa a corrente de base do PNP e devolve a lógica direta (HIGH liga, LOW desliga).',
+    fet:'<strong>Por que usar MOSFET ou IGBT?</strong>A porta é isolada: depois de carregada, não consome corrente, só um pico ao ligar e ao desligar. Assim, um pino comanda vários ampères. Ligado, o MOSFET se comporta como um resistor de valor muito baixo, RDS(on), e dissipa ID² · RDS(on): ideal para tensões de até algumas dezenas de volts. O IGBT tem queda quase fixa, VCE(sat), e vale a pena em tensões e correntes altas, como em inversores, mas pede cerca de 15 V na porta, dados por um driver.',
+    teste:X.type==='mosfet'?'<strong>Como testar um MOSFET com o multímetro?</strong>O MOSFET não tem junções B-E e B-C como o TBJ: a porta é isolada, e há um diodo interno de S para D, de cerca de 0,5 V. Na função diodo, o multímetro fornece de 2 V a 3 V, o bastante para ligar um MOSFET de nível lógico como o IRLZ44N: vermelha em G e preta em S carregam a porta, e D → S passa a conduzir perto de 0 V; preta em G e vermelha em S descarregam a porta, e D → S volta para OL. Cuidado: um MOSFET bom com a porta carregada parece em curto. Descarregue a porta antes de condená-lo. MOSFETs comuns, como o IRF540N, pedem mais tensão e podem não ligar com o multímetro.':'<strong>Por que testar como diodos?</strong>As junções B-E e B-C agem como dois diodos ligados pela base. Na função diodo, encontre o terminal que conduz para os outros dois com a mesma ponta: vermelha na base é NPN; preta na base é PNP.'
+  };
+  const ck=S.cena==='pnp'?(P.modo==='direto'?'pnpd':'pnpn'):S.cena;
+  $('#cap-h').textContent=h;$('#cap-p').textContent=p;$('#av').innerHTML=avisos.map(([k,t])=>`<li class="${k}">${t}</li>`).join('');const ch=CTX[ck].replace(/^<strong>(.*?)<\/strong>/,(m,t)=>`<details${ctxAberto?' open':''}><summary>${t}</summary>`)+'</details>';if($('#ctx').dataset.h!==ch){$('#ctx').innerHTML=ch;$('#ctx').dataset.h=ch;}}
+let ctxAberto=false;
+
+/* ---------- ajustes de cada componente ---------- */
+const bt=(a,v,t,on,extra)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}"${extra||''}>${t}</button>`;
+const seg=(a,ops,cur)=>`<div class="seg">${ops.map(([v,t])=>bt(a,v,t,String(v)===String(cur))).join('')}</div>`;
+const sel=(a,ops,cur)=>`<select data-a="${a}">${ops.map(([v,t])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`).join('')}</select>`;
+const row=(l,h)=>`<div class="row"><span>${l}</span>${h}</div>`;
+const stp=(a,txt,lo,hi)=>`<div class="stp"><button data-a="${a}" data-d="-1" aria-label="menos"${lo?' disabled':''}>−</button><b>${txt}</b><button data-a="${a}" data-d="1" aria-label="mais"${hi?' disabled':''}>+</button></div>`;
+const RV=(o,f,lo,hi)=>({o,f,vals:RLIST.filter(r=>r>=lo&&r<=hi)});
+const RES={r1:()=>RV(S.cena==='pnp'?P:N,'R1',100,1e6),r3:()=>RV(P,'R3',100,1e6)};
+const obj=()=>({npn:N,pnp:P,fet:M})[S.cena];
+const topo=(sm,t)=>`<div class="ph"><div><small>${sm}</small><h3>${t}</h3></div><button class="lk" data-a="fecha">fechar</button></div>`;
+const nota=t=>`<p class="nota">${t}</p>`;
+function resPop(k,nome,extra){const R=RES[k](),v=R.o[R.f],ix=R.vals.indexOf(v);let h=topo(nome,fR(v));
+  h+=row('valor',stp('rd',fR(v),ix<=0,ix>=R.vals.length-1))+row('',`<input type="range" data-a="rv" min="0" max="${R.vals.length-1}" value="${ix}" aria-label="valor">`);
+  return h+(extra||'');}
+function popHTML(k){const o=obj();
+  if(k==='sig'){const vs=S.cena==='fet'?[[3.3,'3,3 V'],[5,'5 V'],[10,'10 V'],[15,'15 V (driver)']]:[[3.3,'3,3 V'],[5,'5 V']];
+    return topo('comando',o.sig==='on'?vir(o.vs)+' V':o.sig==='open'?'aberto':'0 V')+row('estado',seg('sig',[['on','HIGH'],['off','LOW'],['open','aberto']],o.sig))+row('tensão',seg('vs',vs,o.vs))+(S.cena==='pnp'?row('acionamento',seg('modo',[['direto','direto no pino'],['npn','com NPN']],P.modo)):'')+
+      (S.cena==='pnp'&&P.modo==='direto'?nota('Direto no pino, a lógica é invertida: LOW liga o PNP e HIGH desliga, mas só se o VCC da carga não passar da tensão do comando.'):'')+
+      nota(S.cena==='fet'?'A porta precisa da tensão em que a folha de dados especifica a condução plena.':'Um pino de 3,3 V, como o de um ESP32, deixa só 2,6 V para o resistor de base. "Aberto" imita o microcontrolador em reset, com o pino solto.');}
+  if(k==='r1'){const r=S.cena==='pnp'?solveP():solveN();return resPop('r1','R1 · resistor de base'+(S.cena==='pnp'?' do NPN':''),
+    `<div class="pre">${[1000,4700,47000].map(v=>bt('rset',v,fR(v),o.R1===v)).join('')}</div>`+nota(`Corrente que sai do comando: ${fI(r.isig)}; na base: ${fI(r.IB)}.`+(S.cena==='npn'?' Compare 1 kΩ e 47 kΩ: com o primeiro o transistor satura com folga; com o segundo depende do β e da carga.':''))) ;}
+  if(k==='r3'){const r=solveP(),need=(r.vcc-VBE-(P.modo==='direto'?0:r.q1.vsat))/(2*r.icsat/r.q2.bmin+(P.R4<Infinity?VBE/P.R4:0)),sat=abaixo(need);
+    return resPop('r3','R3 · base do PNP',`<div class="pre">${bt('rset',sat,`${fR(sat)} · satura`,P.R3===sat)}${bt('rset',1e6,'1 MΩ · alto',P.R3===1e6)}</div>`+nota(`Passam ${fI(r.I3)}, e o resistor dissipa ${fP(r.PR3)}. Com K = 2, o PNP pede ${fI(2*r.icsat/r.q2.bmin)} de base: R3 até ${fR(need)}.`));}
+  if(k==='rbe'){const ob=S.cena==='pnp'?P:N;return topo('RBE · base-emissor',fR(ob.RBE))+row('valor',seg('rbe',[['inf','sem'],[10000,'10 kΩ'],[47000,'47 kΩ'],[100000,'100 kΩ']],ob.RBE===Infinity?'inf':ob.RBE))+
+    nota(`Segura a base no GND com o comando aberto. Tira ${fI(ob.RBE<Infinity?VBE/ob.RBE:0)} da corrente de base: IRBE = 0,7 V ÷ RBE.`);}
+  if(k==='r4')return topo('R4 · base-emissor do PNP',fR(P.R4))+row('valor',seg('r4',[['inf','sem'],[1000,'1 kΩ'],[4700,'4,7 kΩ'],[10000,'10 kΩ'],[100000,'100 kΩ']],P.R4===Infinity?'inf':P.R4))+
+    nota((P.modo==='direto'?'Garante o corte do PNP quando o pino fica solto ou em HIGH':'Garante o corte do PNP quando o NPN desliga')+', levando a fuga para o emissor. Enquanto o PNP conduz, tira 0,7 V ÷ R4 da corrente de base.');
+  if(k==='q'||k==='q1'){const ob=k==='q1'?P:N,f=k==='q1'?'q1':'q';return topo(k==='q1'?'NPN de comando':'transistor',NPNS[ob[f]].n)+row('modelo',sel(f,Object.entries(NPNS).map(([v,q])=>[v,q.n]),ob[f]))+nota(NPNS[ob[f]].d)+(ob.dead&&k==='q'?`<div class="pre">${bt('troca',1,'trocar o transistor',false)}</div>`:'');}
+  if(k==='vcc')return topo('alimentação da carga',`+${vir(P.vcc)} V`)+row('VCC',seg('vcc',[[3.3,'3,3 V'],[5,'5 V'],[12,'12 V'],[24,'24 V']],P.vcc))+nota(P.modo==='direto'?`Com o comando de ${vir(P.vs)} V, o pino só desliga o PNP se o VCC não passar de ${vir(P.vs)} V.`:'Com o NPN de comando, o VCC pode ser bem maior que a tensão do pino.');
+  if(k==='q2')return topo('PNP de potência',PNPS[P.q2].n)+row('modelo',sel('q2',Object.entries(PNPS).map(([v,q])=>[v,q.n]),P.q2))+row('acionamento',seg('modo',[['direto','direto no pino'],['npn','com NPN']],P.modo))+nota(PNPS[P.q2].d+'. O β de transistor de potência é baixo e cai com a corrente: confira a folha de dados para a corrente da carga.')+(P.dead?`<div class="pre">${bt('troca',1,'trocar o transistor',false)}</div>`:'');
+  if(k==='qf'){const q=FETS[M.q];return topo('transistor',q.n)+row('modelo',sel('qf',Object.entries(FETS).map(([v,q])=>[v,q.n]),M.q))+row('dissipador',seg('heat',[[0,'sem'],[1,'com']],M.heat?1:0))+nota(q.d+'.')+(M.dead?`<div class="pre">${bt('troca',1,'trocar o transistor',false)}</div>`:'');}
+  if(k==='rg')return topo('RG · resistor de porta',fR(M.RG))+row('valor',seg('rg',[[0,'0 Ω'],[10,'10 Ω'],[22,'22 Ω'],[47,'47 Ω'],[100,'100 Ω'],[220,'220 Ω'],[470,'470 Ω'],[1000,'1 kΩ']],M.RG))+nota(`Limita o pico de corrente da porta: RG ≥ Vcomando ÷ Ipico. Para 25 mA com ${fV(M.vs)}: ${fR(M.vs/.025)} ou mais.`);
+  if(k==='rgs'){const nm=FETS[M.q].kind==='igbt'?'RGE':'RGS';return topo(`${nm} · porta-fonte`,fR(M.RGS))+row('valor',seg('rgs',[['inf','sem'],[10000,'10 kΩ'],[47000,'47 kΩ'],[100000,'100 kΩ']],M.RGS===Infinity?'inf':M.RGS))+nota('Mantém o transistor desligado com o comando aberto. Forma um divisor com RG: VGS = Vcomando · RGS ÷ (RG + RGS).');}
+  if(k==='carga'){if(S.cena==='npn'){let h=topo('carga',NLOADS[N.load].n)+row('tipo',sel('load',Object.entries(NLOADS).map(([v,l])=>[v,l.n]),N.load));
+      if(N.load==='led'){const rc=RLIST.filter(r=>r>=100&&r<=4700),ix=rc.indexOf(N.RC);h+=row('RC',stp('rc',fR(N.RC),ix<=0,ix>=rc.length-1))+row('VCC',seg('vcc',[[5,'5 V'],[12,'12 V'],[24,'24 V']],N.vcc))+nota(`RC = (VCC − VF − VCE(sat)) ÷ IC: com ${fR(N.RC)}, ${fI(Math.max(0,(N.vcc-2.2)/N.RC))}.`);}
+      return h;}
+    if(S.cena==='pnp')return topo('carga',PLOADS[P.load].n)+row('tipo',sel('load',Object.entries(PLOADS).map(([v,l])=>[v,l.n]),P.load))+nota('Com a chave no positivo, a carga fica com um terminal no GND, como pedem muitos sensores, lâmpadas e circuitos automotivos.');
+    return topo('carga',FLOADS[M.load].n)+row('tipo',sel('load',Object.entries(FLOADS).map(([v,l])=>[v,l.n]),M.load));}
+  if(k==='diodo')return topo('diodo de roda livre',obj().diode?'ligado':'sem diodo')+row('diodo',seg('diodo',[[1,'com'],[0,'sem']],obj().diode?1:0))+nota('Em paralelo com a bobina, com o catodo no positivo. Ao desligar, ele dá caminho à corrente da bobina e evita o pico de tensão que destruiria o transistor. Para 1 A, um 1N4007 serve.');
+  if(k==='mm')return topo('multímetro',X.sw==='OHM'?'Ω':X.sw)+row('chave',seg('sw',[['OFF','OFF'],['V⎓','V⎓'],['OHM','Ω']],X.sw))+(X.sw==='OHM'?row('SELECT',seg('fn',[['ohm','Ω'],['cont','continuidade'],['diode','diodo'],['cap','capacitância']],X.fn)):'')+nota('Para testar junções, use a função diodo: o multímetro mostra a tensão sobre a junção, em volts.');
+  if(k[0]==='t'&&k.length===2){const i=+k[1];return topo('terminal',String(i+1))+`<div class="pre">${bt('red',i,'ponta vermelha aqui',X.red===i)}${bt('blk',i,'ponta preta aqui',X.blk===i)}</div>`;}
+  if(k==='tq'){const des=S.des&&!S.des.last,mos=X.type==='mosfet';let h=topo('transistor',des&&!mos?'desconhecido':mos?(des?'IRLZ44N · suspeito':'IRLZ44N · MOSFET'):X.type==='npn'?'BC548 · NPN':'BC558 · PNP');
+    if(!des){
+      const defs=mos?[['bom','bom'],['dscurto','curto D-S'],['gscurto','curto G-S'],['aberto','canal / diodo aberto']]:[['bom','bom'],['becurto','junção B-E em curto'],['bcaberta','junção B-C aberta'],['cefuga','fuga C-E']];
+      h+=row('tipo',seg('tipo',[['npn','NPN'],['pnp','PNP'],['mosfet','MOSFET']],X.type))+row('estado',sel('def',defs,X.def));}
+    return h+`<div class="pre">${mos?bt('descarrega',1,'descarregar porta (curto G-S)',false):''}${bt('limpa',1,'limpar a tabela de leituras',false)}</div>`;}
+  return '';}
+const travado=k=>S.des&&!S.des.done&&!S.des.last&&!(S.des.items[S.des.k].tab==='teste'&&(k==='mm'||k==='tq'||/^t\d$/.test(k)));
+function abre(k){if(travado(k)){const sp=$('#hint span');if(sp)sp.textContent='durante a tarefa, responda no painel do desafio';return;}
+  const pop=$('#pop');SEL={k};pop.innerHTML=popHTML(k);pop.hidden=false;posiciona();}
+function fecha(){$('#pop').hidden=true;SEL=null;}
+function posiciona(){const pop=$('#pop'),rs=HIT.filter(r=>casa(SEL,r));if(!rs.length){fecha();return;}const cv=$('#cir').getBoundingClientRect(),r=rs[0];
+  const rx=cv.left+TR.ox+r.x*TR.k,ry=cv.top+TR.oy+r.y*TR.k,rw=r.w*TR.k,rh=r.h*TR.k,pw=pop.offsetWidth,ph=pop.offsetHeight;
+  let left=rx+rw+14,top=ry+rh/2-ph/2;if(left+pw>innerWidth-8){left=rx-pw-14;if(left<8){left=rx+rw/2-pw/2;top=ry+rh+12;if(top+ph>innerHeight-8)top=ry-ph-12;}}
+  pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,left))+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,top))+'px';}
+function redesenhaPop(){if(SEL)$('#pop').innerHTML=popHTML(SEL.k);}
+function remendaPop(){const pop=$('#pop'),t=document.createElement('div');t.innerHTML=popHTML(SEL.k);const a=[...pop.children],b=[...t.children];if(a.length!==b.length){redesenhaPop();return;}
+  a.forEach((el,k)=>{if(!el.querySelector('input[type=range]'))el.replaceWith(b[k]);});}
+// desligar uma carga indutiva sem diodo destrói o transistor
+const correnteCarga=()=>S.cena==='npn'?solveN().IC:S.cena==='pnp'?solveP().IC2:solveM().ID;
+const cargaAtual=()=>S.cena==='npn'?NLOADS[N.load]:S.cena==='pnp'?PLOADS[P.load]:FLOADS[M.load];
+function mudaSinal(ob,v){const I0=correnteCarga();ob.sig=v;const I1=correnteCarga();if(cargaAtual().ind&&!ob.diode&&!ob.dead&&I0>.001&&I1<I0*.5)ob.dead=true;}
+function age(a,v,d){const o=obj(),k=SEL&&SEL.k,num=x=>x==='inf'?Infinity:+x;
+  switch(a){
+    case 'fecha':fecha();return;
+    case 'sig':mudaSinal(o,v);break;
+    case 'vs':o.vs=+v;break;
+    case 'rd':case 'rv':case 'rset':{const R=RES[k]();if(a==='rset')R.o[R.f]=+v;else if(a==='rv')R.o[R.f]=R.vals[+v];else{const ix=R.vals.indexOf(R.o[R.f]);R.o[R.f]=R.vals[Math.max(0,Math.min(R.vals.length-1,ix+(+d)))];}break;}
+    case 'rbe':(S.cena==='pnp'?P:N).RBE=num(v);break;
+    case 'r4':P.R4=num(v);break;
+    case 'rg':M.RG=+v;break;
+    case 'rgs':M.RGS=num(v);break;
+    case 'q':N.q=v;N.dead=false;break;
+    case 'q1':P.q1=v;break;
+    case 'q2':P.q2=v;P.dead=false;break;
+    case 'qf':M.q=v;M.dead=false;if(FETS[v].kind==='igbt'&&M.vs<15)M.vs=15;break;
+    case 'troca':o.dead=false;break;
+    case 'heat':M.heat=v==='1';break;
+    case 'load':o.load=v;if(S.cena==='pnp')P.vcc=PLOADS[v].v;break;
+    case 'vcc':if(S.cena==='pnp')P.vcc=+v;else N.vcc=+v;break;
+    case 'modo':mudaModoP(v);break;
+    case 'rc':{const rc=RLIST.filter(r=>r>=100&&r<=4700),ix=rc.indexOf(N.RC);N.RC=rc[Math.max(0,Math.min(rc.length-1,ix+(+d)))];break;}
+    case 'diodo':o.diode=v==='1';break;
+    case 'sw':X.sw=v;atualizaGate();break;
+    case 'fn':X.fn=v;atualizaGate();break;
+    case 'red':X.red=+v;atualizaGate();break;
+    case 'blk':X.blk=+v;atualizaGate();break;
+    case 'tipo':X.type=v;X.pins=v==='mosfet'?['G','D','S']:['C','B','E'];X.def='bom';X.chg=false;X.disch=false;X.red=v==='mosfet'?2:1;X.blk=v==='mosfet'?1:2;X.seen={};break;
+    case 'def':X.def=v;X.chg=false;X.disch=false;X.seen={};break;
+    case 'descarrega':X.chg=false;X.disch=true;break;
+    case 'limpa':X.seen={};X.chg=false;X.disch=false;break;}
+  atualiza();if(a==='rv'){remendaPop();return;}redesenhaPop();if(a==='load'||a==='qf'||a==='modo'){cena();posiciona();}}
+
+/* ---------- cálculo ---------- */
+const kSeg=()=>row('fator K',seg('K',[[2,'2'],[2.5,'2,5'],[3,'3']],S.K));
+function calcHTML(){const K=S.K,ln=(a,c)=>`${a}${c?`  <span class="c">${c}</span>`:''}`;let h='',t='Os resistores';
+  if(S.cena==='npn'){const r=solveN(),q=r.q,IC=r.icsat,IB=K*IC/q.bmin,IR=N.RBE<Infinity?VBE/N.RBE:0,R1=(N.vs-VBE)/(IB+IR),R1c=abaixo(R1),isig=(N.vs-VBE)/R1c;t='Resistor de base';
+    h=kSeg()+`<div class="conta">${N.load==='led'?`<span class="c">corrente do LED:</span>\nIC = (VCC − VF − VCE(sat)) ÷ RC\n   = (${sig3(r.vcc)} − 2 − 0,2) ÷ ${fR(N.RC)} = ${fI(IC)}`:`<span class="c">corrente da carga:</span>\nIC = (VCC − VCE(sat)) ÷ R\n   = (${sig3(r.vcc)} − 0,2) ÷ ${fR(r.r)} = ${fI(IC)}`}
+<span class="c">base, com folga K:</span>
+IB = K · IC ÷ βmín = ${vir(K)} × ${fI(IC)} ÷ ${q.bmin} = ${fI(IB)}
+IRBE = 0,7 ÷ RBE = ${N.RBE<Infinity?fI(IR):'0 (sem RBE)'}
+R1 = (Vcomando − VBE) ÷ (IB + IRBE)
+   = (${vir(N.vs)} − 0,7) ÷ ${fI(IB+IR)} = ${fR(R1)}
+<span class="c">comercial logo abaixo:</span> <span class="h">${fR(R1c)}</span>
+<span class="c">o comando fornece:</span> ${fI(isig)}${isig>.02?'  <span class="h">acima de 20 mA</span>':''}</div>`+(IC>q.icmax?nota(`IC de ${fI(IC)} passa do máximo de ${fI(q.icmax)} do ${q.n}: escolha outro transistor.`):'');
+    return {t,h,usa:()=>{N.R1=R1c;}};}
+  if(S.cena==='pnp'&&P.modo==='direto'){const r=solvePd(),q2=r.q2,IC=r.icsat,IB2=K*IC/q2.bmin,IR4=P.R4<Infinity?VBE/P.R4:0,R3=(r.vcc-VBE)/(IB2+IR4),R3c=abaixo(R3),I3=(r.vcc-VBE)/R3c,PR3=I3*I3*R3c,pot=[.125,.25,.5,1,2].find(w=>w>=2*PR3);
+    const vebH=P.R4<Infinity?(r.vcc-P.vs)*P.R4/(R3c+P.R4):r.vcc-P.vs;t='R3, direto no pino';
+    h=kSeg()+`<div class="conta"><span class="c">o PNP (${q2.n}, βmín ${q2.bmin}):</span>
+IC = (VCC − VEC(sat)) ÷ R = (${sig3(r.vcc)} − 0,3) ÷ ${fR(r.L.r)} = ${fI(IC)}
+IB = K · IC ÷ βmín = ${vir(K)} × ${fI(IC)} ÷ ${q2.bmin} = ${fI(IB2)}
+IR4 = 0,7 ÷ R4 = ${P.R4<Infinity?fI(IR4):'0 (sem R4)'}
+<span class="c">com o pino em LOW, 0 V:</span>
+R3 = (VCC − VEB − 0) ÷ (IB + IR4)
+   = (${sig3(r.vcc)} − 0,7) ÷ ${fI(IB2+IR4)} = ${fR(R3)}
+<span class="c">comercial logo abaixo:</span> <span class="h">${fR(R3c)}</span>
+P = I² · R3 = ${fI(I3)}² × ${fR(R3c)} = ${fP(PR3)}  <span class="c">→ ${pot?(pot<1?`1/${1/pot} W`:pot+' W'):'divida em dois'}</span>
+<span class="c">o pino drena:</span> ${fI(I3)}${I3>.02?'  <span class="h">acima de 20 mA</span>':''}
+
+<span class="c">com o pino em HIGH, ${vir(P.vs)} V:</span>
+VEB = ${P.R4<Infinity?`(VCC − Vcomando) · R4 ÷ (R3 + R4) = ${fV(vebH)}`:`VCC − Vcomando = ${fV(vebH)}`}
+${vebH<VBE?'abaixo de 0,7 V: o PNP desliga':'<span class="h">acima de 0,7 V: o PNP não desliga</span>'}</div>`+(I3>.02?nota('O pino não aguenta essa corrente: use o NPN de comando.'):'');
+    return {t,h,usa:()=>{P.R3=R3c;if(P.R4===Infinity)P.R4=1e4;}};}
+  if(S.cena==='pnp'){const r=solvePn(),q1=r.q1,q2=r.q2,IC=r.icsat,IB2=K*IC/q2.bmin,IR4=P.R4<Infinity?VBE/P.R4:0,R3=(r.vcc-VBE-q1.vsat)/(IB2+IR4),R3c=abaixo(R3),I3=(r.vcc-VBE-q1.vsat)/R3c,PR3=I3*I3*R3c;
+    const IB1=K*I3/q1.bmin,IR=P.RBE<Infinity?VBE/P.RBE:0,R1=(P.vs-VBE)/(IB1+IR),R1c=abaixo(R1),pot=[.125,.25,.5,1,2].find(w=>w>=2*PR3);t='R3 e R1';
+    h=kSeg()+`<div class="conta"><span class="c">1. o PNP (${q2.n}, βmín ${q2.bmin}):</span>
+IC = (VCC − VEC(sat)) ÷ R = ${fI(IC)}
+IB = K · IC ÷ βmín = ${vir(K)} × ${fI(IC)} ÷ ${q2.bmin} = ${fI(IB2)}
+IR4 = 0,7 ÷ R4 = ${P.R4<Infinity?fI(IR4):'0 (sem R4)'}
+R3 = (VCC − VEB − VCE(sat) do NPN) ÷ (IB + IR4)
+   = (${sig3(r.vcc)} − 0,7 − 0,2) ÷ ${fI(IB2+IR4)} = ${fR(R3)}
+<span class="c">comercial logo abaixo:</span> <span class="h">${fR(R3c)}</span>
+P = I² · R3 = ${fI(I3)}² × ${fR(R3c)} = ${fP(PR3)}  <span class="c">→ ${pot?(pot<1?`1/${1/pot} W`:pot+' W'):'divida em dois'}</span>
+
+<span class="c">2. o NPN (${q1.n}) puxa a corrente de R3:</span>
+IC = ${fI(I3)}
+IB = K · IC ÷ βmín = ${vir(K)} × ${fI(I3)} ÷ ${q1.bmin} = ${fI(IB1)}
+R1 = (Vcomando − VBE) ÷ (IB + IRBE)
+   = (${vir(P.vs)} − 0,7) ÷ ${fI(IB1+IR)} = ${fR(R1)}
+<span class="c">comercial logo abaixo:</span> <span class="h">${fR(R1c)}</span></div>`+(I3>q1.icmax?nota(`O NPN teria de puxar ${fI(I3)}, mais que o máximo de ${fI(q1.icmax)} do ${q1.n}.`):I3>.7*q1.icmax?nota(`O NPN puxa ${fI(I3)}, perto do máximo de ${fI(q1.icmax)} do ${q1.n}: use o BC337.`):'');
+    return {t,h,usa:()=>{P.R3=R3c;P.R1=R1c;}};}
+  if(S.cena==='fet'){const r=solveM(),q=r.q,L=r.L,ig=q.kind==='igbt',ID=L.v/L.r,RG=M.vs/.025,RGc=[0,10,22,47,100,220,470,1000].find(x=>x>=RG)||1000;t='Resistores de porta';
+    h=`<div class="conta">${ig?`P = VCE(sat) · IC = ${vir(q.vsat)} × ${fI((L.v-q.vsat)/L.r)} = ${fP(q.vsat*(L.v-q.vsat)/L.r)}`:`P = ID² · RDS(on) = ${fI(ID)}² × ${vir(q.ron)} Ω = ${fP(ID*ID*q.ron)}`}
+<span class="c">${ig?'':'acima de 1 W em TO-220: dissipador'}</span>
+RG ≥ Vcomando ÷ Ipico = ${vir(M.vs)} ÷ 25 mA = ${fR(RG)}
+<span class="c">comercial logo acima:</span> <span class="h">${fR(RGc)}</span>
+${ig?'VGE':'VGS'} = Vcomando · RGS ÷ (RG + RGS)
+   = ${M.RGS<Infinity?fV(M.vs*M.RGS/(RGc+M.RGS)):'— (sem RGS)'}</div>`;
+    return {t,h,usa:()=>{M.RG=RGc;if(M.RGS===Infinity)M.RGS=10000;}};}
+  if(X.type==='mosfet'){
+    h=`<div class="conta"><span class="c">TO-220 (frente):</span> 1 = G, 2 = D, 3 = S
+<span class="c">diodo interno (S → D):</span> 0,4 a 0,7 V
+<span class="c">descarregado (D → S):</span> OL
+<span class="c">carregar porta:</span> vermelha em G, preta em S
+<span class="c">carregado (D → S):</span> perto de 0 V
+<span class="c">descarregar:</span> preta em G, vermelha em S
+<span class="c">porta (G-S / G-D):</span> sempre OL</div>`+nota('Se D → S der perto de 0 V mesmo após descarregar a porta, o MOSFET está em curto.');
+    return {t:'Teste do MOSFET',h,usa:null};}
+  h=`<div class="conta"><span class="c">NPN:</span> vermelha na base → 0,5 a 0,8 V
+para o emissor e para o coletor
+<span class="c">PNP:</span> preta na base
+<span class="c">C-E:</span> OL nos dois sentidos
+<span class="c">B-C:</span> um pouco menor que B-E</div>`+nota('Com os terminais desconhecidos, a base é o terminal que conduz para os outros dois com a mesma ponta: vermelha, NPN; preta, PNP.');
+  return {t:'Como ler o teste',h,usa:null};}
+function calcula(){const c=calcHTML();$('#calc-h').textContent=c.t;$('#calc-c').innerHTML=c.h+(c.usa?'<button class="bt" data-a="usaCalc">usar estes valores no circuito</button>':'');calcula.usa=c.usa;}
+
+/* ---------- desafio ---------- */
+const RSEL=RLIST.filter(r=>r>=100&&r<=1e6),RBSEL=RLIST.filter(r=>r>=100&&r<=100000);
+const TAREFAS={
+  rele(){const rl=pick(['rele12','rele5','rele12b']),L=NLOADS[rl],vs=pick([3.3,3.3,5]),IC=(L.v-.2)/L.r,q=IC>.08?'bc337':pick(['bc548','bc337']),Q=NPNS[q];
+    const ok=RBSEL.filter(R=>{const ib=(vs-VBE)/R-VBE/1e4;return ib*Q.bmin>=2*IC*.98&&ib*Q.bmin<=3*IC*1.02&&(vs-VBE)/R<=.02;});const sol=ok.length?ok:[abaixo((vs-VBE)/(2*IC/Q.bmin+7e-5))];
+    return {title:'Acionar um relé',tab:'npn',setup:()=>Object.assign(N,{vs,sig:'off',R1:100000,RBE:10000,q:'bc548',load:rl,diode:false,dead:false}),
+      text:`Um ${L.n} será acionado por uma saída de ${vir(vs)} V, com RBE de 10 kΩ. Escolha o transistor, o R1 que satura com K de 2 a 3 e a proteção da bobina.`,
+      fields:[{label:'transistor',sel:Object.values(NPNS).map(b=>`${b.n} · ${si(b.icmax,'A')} · βmín ${b.bmin}`)},{label:'R1',sel:RBSEL.map(fR)},{label:'proteção da bobina',sel:['diodo, catodo no positivo','diodo, anodo no positivo','nenhuma']}],
+      check(a){const qk=Object.keys(NPNS)[a[0]],R=RBSEL[a[1]],Qs=NPNS[qk]||Q,ib=R?(vs-VBE)/R-VBE/1e4:0;if(qk)N.q=qk;if(R)N.R1=R;N.diode=a[2]===0;N.sig='on';
+        return [{name:'transistor',ok:!!qk&&Qs.icmax>=IC*1.2&&Qs.vceo>L.v,msg:`A bobina pede ${fI(IC)}: o transistor precisa de IC máximo maior, com folga.`},
+          {name:'saturação com K de 2 a 3',ok:!!R&&ib*Qs.bmin>=2*IC*.98&&ib*Qs.bmin<=3*IC*1.02,msg:`Com o seu R1, βmín · IB = ${fI(ib*Qs.bmin)} para IC = ${fI(IC)}.`},
+          {name:'corrente do comando',ok:!!R&&(vs-VBE)/R<=.02,msg:'Um pino fornece cerca de 20 mA.'},{name:'diodo de roda livre',ok:a[2]===0,msg:'Em paralelo com a bobina, com o catodo no positivo.'}];},
+      ans:()=>`IC = ${fI(IC)}; ${Q.n}; IB com K = 2: ${fI(2*IC/Q.bmin)}; R1 entre ${fR(sol[0])} e ${fR(sol[sol.length-1])}; diodo de roda livre.`};},
+  pnp(){let ld,L,q2,Q2,IC,R3s=[];const okR3=(R,L,Q2,IC)=>{const I3=(L.v-VBE)/R,ib=I3-VBE/1e4;return ib*Q2.bmin>=2*IC*.98&&ib*Q2.bmin<=3*IC*1.02&&I3<=.02;};
+    for(let t=0;t<30&&!R3s.length;t++){ld=pick(['mod33','lamp5','rele5']);L=PLOADS[ld];q2=pick(['tip42c','bd140']);Q2=PNPS[q2];IC=(L.v-Q2.vsat)/L.r;R3s=RSEL.filter(R=>okR3(R,L,Q2,IC));}
+    const vs=L.v,I3max=(L.v-VBE)/R3s[0],Pmax=I3max*I3max*R3s[0],POTS=[[.125,'1/8 W'],[.25,'1/4 W'],[.5,'1/2 W'],[1,'1 W'],[2,'2 W']],potMin=(POTS.find(p=>p[0]>=2*Pmax*.98)||POTS[4])[1];
+    return {title:'PNP direto no pino',tab:'pnp',setup:()=>Object.assign(P,{modo:'direto',vcc:L.v,vs,sig:'on',R3:1e6,R4:Infinity,q2,load:ld,diode:false,dead:false}),
+      text:`Ligue ${L.a} ${L.n} ao positivo com um ${Q2.n} (βmín ${Q2.bmin}) comandado direto por um pino de ${vir(vs)} V. Escolha o nível que liga a carga, o R3 que satura o PNP com K de 2 a 3 sem passar de 20 mA no pino, o R4 que garante o corte e a potência de R3.`,
+      fields:[{label:'nível que liga a carga',sel:['LOW','HIGH']},{label:'R3',sel:RSEL.map(fR)},{label:'R4',sel:['sem','10 kΩ']},{label:'potência de R3',sel:POTS.map(p=>p[1])},{label:'com uma carga de 12 V, o mesmo pino desliga?',sel:['sim','não']}].concat(L.ind?[{label:'proteção da bobina',sel:['diodo, catodo no positivo','nenhuma']}]:[]),
+      check(a){const R=RSEL[a[1]],r4=a[2]===1,i3=R?(L.v-VBE)/R:0;if(R)P.R3=R;P.R4=r4?1e4:Infinity;P.diode=L.ind?a[5]===0:false;P.sig='off';
+        const cr=[{name:'LOW liga',ok:a[0]===0,msg:'O PNP liga quando a base fica abaixo do emissor: pino em LOW.'},{name:'R3 satura o PNP',ok:!!R&&okR3(R,L,Q2,IC),msg:`Com o seu R3, βmín · IB = ${R?fI((i3-VBE/1e4)*Q2.bmin):'—'} para IC = ${fI(IC)}, e o pino drena ${R?fI(i3):'—'}.`},
+          {name:'R4 garante o corte',ok:r4,msg:'Sem R4, a base fica solta com o pino solto.'},{name:'potência de R3',ok:a[3]>=0&&!!R&&POTS[a[3]][0]>=2*i3*i3*R*.98,msg:`P = I² · R3 = ${R?fP(i3*i3*R):'—'}; use o dobro, com folga.`},
+          {name:'carga de 12 V',ok:a[4]===1,msg:`Com 12 V no emissor e ${vir(vs)} V no pino, VEB passa de 0,7 V em HIGH: o PNP não desliga. Use o NPN de comando.`}];
+        if(L.ind)cr.push({name:'diodo de roda livre',ok:a[5]===0,msg:'Em paralelo com a bobina, com o catodo no positivo.'});return cr;},
+      ans:()=>`LOW liga; IC = ${fI(IC)}; IB com K = 2: ${fI(2*IC/Q2.bmin)}; R3 de ${fR(R3s[0])} a ${fR(R3s[R3s.length-1])}; R4 de 10 kΩ; P em R3 até ${fP(Pmax)} → ${potMin} ou mais; com 12 V, o HIGH não desliga${L.ind?'; diodo de roda livre':''}.`};},
+  mosfet(){const ld=pick(['sol24','fita12','motor24']),L=FLOADS[ld],vs=pick([3.3,5]),ID=L.v/L.r,Pw=ID*ID*FETS.irlz44n.ron,RGmin=vs/.025,RGS=[10,22,47,100,220,470,1000],RGc=RGS.find(r=>r>=RGmin);
+    return {title:'Acionar com MOSFET',tab:'fet',setup:()=>Object.assign(M,{vs,sig:'off',RG:0,RGS:Infinity,q:'irf540n',load:ld,diode:true,heat:false,dead:false}),
+      text:`Acione ${L.a} ${L.n} com comando de ${vir(vs)} V, limitando o pico na porta a 25 mA. Escolha o transistor, o RG (valor comercial logo acima do mínimo), o RGS e calcule a potência no MOSFET.`,
+      fields:[{label:'transistor',sel:Object.values(FETS).map(f=>f.n)},{label:'RG',sel:RGS.map(fR)},{label:'RGS',sel:['sem','10 kΩ']},{label:'P no MOSFET',units:['W','mW']}],
+      check(a){const qk=Object.keys(FETS)[a[0]],rg=RGS[a[1]];if(qk)M.q=qk;if(rg)M.RG=rg;M.RGS=a[2]===1?1e4:Infinity;M.sig='on';
+        return [{name:'MOSFET de nível lógico',ok:qk==='irlz44n',msg:'Para 3,3 V ou 5 V, use MOSFET de nível lógico.'},{name:'RG',ok:rg===RGc,msg:`RG ≥ ${vir(vs)} ÷ 0,025 = ${fR(RGmin)}; use o valor logo acima.`},
+          {name:'RGS',ok:a[2]===1,msg:'Ligue de 10 kΩ a 100 kΩ entre porta e fonte.'},{name:'potência',ok:Math.abs(a[3]/Pw-1)<=.03,msg:'P = ID² · RDS(on), com RDS(on) = 0,025 Ω.'}];},
+      ans:()=>`IRLZ44N; RG ≥ ${fR(RGmin)} → ${fR(RGc)}; RGS de 10 kΩ; P = ${fI(ID)}² × 0,025 = ${fP(Pw)}.`};},
+  testeM(){const def=pick(['bom','bom','dscurto','gscurto','aberto']),chg=def==='bom'&&Math.random()<.5,DF=['bom','dscurto','gscurto','aberto'],NM=['bom','curto D-S','curto G-S','aberto'];
+    return {title:'MOSFET suspeito',tab:'teste',setup:()=>Object.assign(X,{type:'mosfet',def,pins:['G','D','S'],chg,disch:false,red:2,blk:1,sw:'OHM',fn:'diode',seen:{}}),
+      text:'Um IRLZ44N saiu de uma placa em que a carga não desligava. Com o multímetro na função diodo, meça o diodo interno, teste o chaveamento e diga o estado do MOSFET. A porta pode ter ficado carregada.',
+      fields:[{label:'estado',sel:NM}],
+      check(a){return [{name:'estado',ok:a[0]===DF.indexOf(def),msg:a[0]===1&&def==='bom'?'Antes de condenar por curto D-S, descarregue a porta (preta em G, vermelha em S) e meça D → S de novo.':'Meça S → D, D → S, carregue a porta (vermelha em G, preta em S) e meça D → S de novo.'}];},
+      ans:()=>`${NM[DF.indexOf(def)]}. `+({bom:'S → D cerca de 0,5 V; D → S em OL com a porta descarregada e perto de 0 V depois de carregá-la.',dscurto:'D e S perto de 0 V nos dois sentidos, mesmo com a porta descarregada.',gscurto:'G e S perto de 0 V; a porta não carrega, e D → S fica em OL.',aberto:'OL em todas as medidas, inclusive no diodo interno.'})[def]+(chg?' A porta veio carregada: antes de descarregar, D → S parecia um curto.':'')};},
+  teste(){const type=pick(['npn','pnp']),def=pick(['bom','becurto','bcaberta','cefuga']),order=pick([['C','B','E'],['E','B','C'],['B','C','E'],['E','C','B']]),DF=['bom','becurto','bcaberta','cefuga'];
+    return {title:'Transistor desconhecido',tab:'teste',setup:()=>Object.assign(X,{type,def,pins:order,chg:false,red:0,blk:1,sw:'OHM',fn:'diode',seen:{}}),
+      text:'Um transistor sem marcação legível saiu da placa. Com o multímetro na função diodo, clique nos terminais para pôr as pontas e identifique a base, o tipo e o estado.',
+      fields:[{label:'base',sel:['terminal 1','terminal 2','terminal 3']},{label:'tipo',sel:['NPN','PNP']},{label:'estado',sel:['bom','junção em curto','junção aberta','fuga ou curto C-E']}],
+      // com a junção B-C aberta só a B-E conduz: NPN com base de um lado ou PNP com base do outro dão a mesma leitura; as duas respostas coerentes valem
+      check(a){const B=order.indexOf('B'),E=order.indexOf('E'),T=type==='npn'?0:1,alt=def==='bcaberta'&&a[0]===E&&a[1]===1-T,okB=a[0]===B&&a[1]===T||alt;
+        return [{name:'base',ok:a[0]===B||alt,msg:'A base conduz para os outros dois terminais com a mesma ponta.'},{name:'tipo',ok:okB,msg:'Ponta vermelha na base conduzindo: NPN; preta: PNP.'},{name:'estado',ok:a[2]===DF.indexOf(def),msg:'Compare as leituras com a tabela ao lado.'}];},
+      ans:()=>`Base no terminal ${order.indexOf('B')+1}; ${type.toUpperCase()}; terminais ${order.join('-')}; ${({bom:'bom',becurto:'junção B-E em curto',bcaberta:'junção B-C aberta',cefuga:'fuga C-E'})[def]}.${def==='bcaberta'?` Com a B-C aberta, só uma junção conduz, e a leitura não distingue um NPN de um PNP com a base no terminal ${order.indexOf('E')+1}: as duas respostas valem.`:''}`};}};
+function novaRodada(){S.des={items:['rele','pnp','mosfet','teste','testeM'].map(k=>TAREFAS[k]()),k:0,res:[],last:null,done:false};carregaTarefa();}
+function carregaTarefa(){const t=S.des.items[S.des.k];fecha();t.setup();S.cena=t.tab;atualiza();}
+function desHTML(){const D=S.des;if(!D)return `<p class="task">Cinco tarefas por rodada: acionar um relé com NPN, ligar uma carga ao positivo com PNP, acionar uma carga com MOSFET, identificar um transistor desconhecido e avaliar um MOSFET suspeito com o multímetro.</p><button class="bt" data-a="desNovo">começar a rodada</button>`;
+  const N_=D.items.length,ok=D.res.filter(Boolean).length;let h=`<div class="placar"><span>tarefa ${Math.min(D.k+1,N_)} de ${N_}</span><span>acertos: ${ok}</span></div>`;
+  if(D.done)return h+`<p class="task">Rodada concluída: ${ok} de ${N_}.</p><button class="bt" data-a="desNovo">nova rodada</button><button class="bt" data-a="desSai">sair do desafio</button>`;
+  const t=D.items[D.k];h+=`<h3>${t.title}</h3><p class="task">${t.text}</p>`;
+  if(!D.last)h+=t.fields.map((f,i)=>`<div class="fld"><span>${f.label}</span>${f.sel?`<select id="df-${i}"><option value="">escolha…</option>${f.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select>`:`<span><input id="df-${i}" inputmode="decimal" autocomplete="off"> <select id="du-${i}">${f.units.map(u=>`<option>${u}</option>`).join('')}</select></span>`}</div>`).join('')+'<button class="bt" data-a="desConf">conferir</button>';
+  else h+=D.last.map(c=>`<div class="crit ${c.ok?'ok':'no'}"><span class="ic">${c.ok?'✓':'✗'}</span><span><b>${c.name}</b>${c.ok?'':' · '+c.msg}</span></div>`).join('')+`<p class="nota">${t.ans()}</p><button class="bt" data-a="desProx">${D.k<N_-1?'próxima tarefa':'ver o resultado'}</button>`;
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="desSai">sair do desafio</button></p>';}
+function desenhaDes(){$('#des-c').innerHTML=desHTML();}
+
+/* ---------- laço principal ---------- */
+/* ---------- passo a passo de dimensionamento ---------- */
+// os números ficam congelados no início, com o circuito que estava aberto
+let PP=null;
+const opcoesR=R=>{const ix=RLIST.indexOf(abaixo(R));return [ix-1,ix,ix+1,ix+2].filter(i=>i>=0&&i<RLIST.length).map(i=>RLIST[i]);};
+const POTW=[[.125,'1/8 W'],[.25,'1/4 W'],[.5,'1/2 W'],[1,'1 W'],[2,'2 W']];
+function roteiro(){const pb=(q,IC)=>[
+    {t:'Corrente de base mínima',tx:`Com o β mínimo da folha de dados do ${q.n}, ${q.bmin}: IB(mín) = IC ÷ βmín.`,num:IC/q.bmin,un:['mA','µA'],ex:`IB(mín) = ${fI(IC/q.bmin)}. Com menos que isso, um exemplar de β baixo não satura.`},
+    {t:'Folga para saturar',tx:'Multiplique por K = 2, para garantir a saturação com qualquer exemplar e com o transistor frio.',num:2*IC/q.bmin,un:['mA','µA'],ex:`IB = ${fI(2*IC/q.bmin)}.`}];
+  if(S.cena==='npn'){const r=solveN(),q=r.q,IC=r.icsat,IB=2*IC/q.bmin,IR=N.RBE<Infinity?VBE/N.RBE:0,R1=(N.vs-VBE)/(IB+IR),R1c=abaixo(R1),op=opcoesR(R1),is=(N.vs-VBE)/R1c,led=N.load==='led';
+    return {nome:`NPN no GND · ${r.L.n}`,passos:[
+      {t:'Corrente da carga',tx:led?`Com o transistor saturado, a carga fica com quase toda a tensão: IC = (VCC − VF − VCE(sat)) ÷ RC, com VCC = ${sig3(r.vcc)} V, VF = 2 V, VCE(sat) = 0,2 V e RC = ${fR(N.RC)}.`:`Com o transistor saturado: IC = (VCC − VCE(sat)) ÷ R, com VCC = ${sig3(r.vcc)} V, VCE(sat) = 0,2 V e R = ${fR(r.r)}.`,num:IC,un:['mA','A'],ex:`IC = ${fI(IC)}.`},
+      {t:'Confira o transistor',tx:`O ${q.n} aguenta até ${fI(q.icmax)} e ${q.vceo} V. Ele serve para ${fI(IC)} e ${sig3(r.vcc)} V?`,sel:['sim','não, escolha outro'],ans:IC<=q.icmax&&r.vcc<q.vceo?0:1,ex:IC<=q.icmax?'Serve, com folga.':'Não serve: a corrente passa do máximo.'},
+      ...pb(q,IC),
+      N.RBE<Infinity?{t:'Corrente no RBE',tx:`O RBE de ${fR(N.RBE)} fica com 0,7 V e desvia IRBE = 0,7 ÷ RBE da base.`,num:IR,un:['µA','mA'],ex:`IRBE = ${fI(IR)}: soma-se à corrente que R1 precisa dar.`}:null,
+      {t:'Resistor de base',tx:`R1 = (Vcomando − VBE) ÷ (IB + IRBE), com comando de ${vir(N.vs)} V e VBE = 0,7 V.`,num:R1,un:['kΩ','Ω'],ex:`R1 = ${fR(R1)}.`},
+      {t:'Valor comercial',tx:'Escolha o valor comercial logo abaixo: um R1 menor dá um pouco mais de corrente de base.',sel:op.map(fR),ans:op.indexOf(R1c),ex:`${fR(R1c)}.`},
+      {t:'Corrente do comando',tx:'Quanto o pino fornece com o R1 comercial? (Vcomando − 0,7) ÷ R1. Deve ficar abaixo de cerca de 20 mA.',num:is,un:['mA','µA'],ex:`${fI(is)}: ${is<=.02?'o pino aguenta.':'acima do que o pino aguenta.'}`},
+      {t:'Monte e confira',tx:`Aplique R1 = ${fR(R1c)} e ligue o comando. O transistor deve saturar, com VCE perto de 0,2 V.`,acao:'aplicar no circuito',run:()=>{N.R1=R1c;N.dead=false;mudaSinal(N,'on');},ok:()=>solveN().st==='saturação',ex:'Saturado: a carga recebe quase toda a tensão.'}].filter(Boolean)};}
+  if(S.cena==='pnp'&&P.modo==='direto'){const r=solvePd(),q=r.q2,IC=r.icsat,IB=2*IC/q.bmin,IR=P.R4<Infinity?VBE/P.R4:0,R3=(r.vcc-VBE)/(IB+IR),R3c=abaixo(R3),op=opcoesR(R3),I3=(r.vcc-VBE)/R3c,PR3=I3*I3*R3c,pi=POTW.findIndex(p=>p[0]>=2*PR3),
+      desl=(P.R4<Infinity?(r.vcc-P.vs)*P.R4/(R3c+P.R4):r.vcc-P.vs)<VBE;
+    return {nome:`PNP direto no pino · ${r.L.n}`,passos:[
+      {t:'Que nível liga',tx:'O PNP conduz quando a base fica uns 0,7 V abaixo do emissor, que está no positivo. Que nível do pino liga a carga?',sel:['LOW','HIGH'],ans:0,ex:'LOW: a lógica é invertida.'},
+      {t:'O pino consegue desligar?',tx:`Com o pino em HIGH, ${vir(P.vs)} V, e o emissor em ${sig3(r.vcc)} V: o PNP desliga?`,sel:['sim','não, continua ligado'],ans:desl?0:1,ex:desl?'Desliga: com o VCC igual ao comando, VEB fica perto de 0 V no HIGH.':'Não desliga: com o VCC maior que o comando, VEB passa de 0,7 V mesmo em HIGH. Use o NPN de comando.'},
+      {t:'Corrente da carga',tx:`IC = (VCC − VEC(sat)) ÷ R, com VCC = ${sig3(r.vcc)} V, VEC(sat) = 0,3 V e R = ${fR(r.L.r)}.`,num:IC,un:['mA','A'],ex:`IC = ${fI(IC)}.`},
+      {t:'Confira o transistor',tx:`O ${q.n} aguenta até ${fI(q.icmax)}. Ele serve para ${fI(IC)}?`,sel:['sim','não'],ans:IC<=q.icmax?0:1,ex:'Serve, com folga.'},
+      ...pb(q,IC),
+      P.R4<Infinity?{t:'Corrente no R4',tx:`O R4 de ${fR(P.R4)}, entre base e emissor, fica com 0,7 V: IR4 = 0,7 ÷ R4.`,num:IR,un:['µA','mA'],ex:`IR4 = ${fI(IR)}.`}:null,
+      {t:'Resistor de base',tx:'Com o pino em LOW, 0 V: R3 = (VCC − VEB − 0) ÷ (IB + IR4).',num:R3,un:['Ω','kΩ'],ex:`R3 = ${fR(R3)}.`},
+      {t:'Valor comercial',tx:'Escolha o valor comercial logo abaixo.',sel:op.map(fR),ans:op.indexOf(R3c),ex:`${fR(R3c)}.`},
+      {t:'Corrente no pino',tx:'Em LOW, o pino drena (VCC − 0,7) ÷ R3. Deve ficar abaixo de cerca de 20 mA.',num:I3,un:['mA','µA'],ex:`${fI(I3)}: ${I3<=.02?'o pino aguenta.':'acima do que o pino aguenta: use o NPN de comando.'}`},
+      {t:'Potência de R3',tx:'P = I² · R3.',num:PR3,un:['mW','W'],ex:`P = ${fP(PR3)}.`},
+      {t:'Resistor de que potência?',tx:'Escolha a potência com o dobro, de folga.',sel:POTW.map(p=>p[1]),ans:pi<0?4:pi,ex:`${POTW[pi<0?4:pi][1]}.`},
+      {t:'Monte e confira',tx:`Aplique R3 = ${fR(R3c)}${P.R4<Infinity?'':' e um R4 de 10 kΩ'} e ponha o pino em LOW. O PNP deve saturar.`,acao:'aplicar no circuito',run:()=>{P.R3=R3c;if(P.R4===Infinity)P.R4=1e4;P.dead=false;mudaSinal(P,'off');},ok:()=>solvePd().st2==='saturação',ex:'Saturado: LOW liga a carga.'}].filter(Boolean)};}
+  if(S.cena==='pnp'){const r=solvePn(),q1=r.q1,q2=r.q2,IC=r.icsat,IB=2*IC/q2.bmin,IR=P.R4<Infinity?VBE/P.R4:0,R3=(r.vcc-VBE-.2)/(IB+IR),R3c=abaixo(R3),op3=opcoesR(R3),I3=(r.vcc-VBE-.2)/R3c,PR3=I3*I3*R3c,pi=POTW.findIndex(p=>p[0]>=2*PR3),
+      IB1=2*I3/q1.bmin,IR1=P.RBE<Infinity?VBE/P.RBE:0,R1=(P.vs-VBE)/(IB1+IR1),R1c=abaixo(R1),op1=opcoesR(R1);
+    return {nome:`PNP com NPN de comando · ${r.L.n}`,passos:[
+      {t:'Corrente da carga',tx:`IC = (VCC − VEC(sat)) ÷ R, com VCC = ${sig3(r.vcc)} V, VEC(sat) = 0,3 V e R = ${fR(r.L.r)}.`,num:IC,un:['mA','A'],ex:`IC = ${fI(IC)}.`},
+      ...pb(q2,IC),
+      P.R4<Infinity?{t:'Corrente no R4',tx:`IR4 = 0,7 ÷ R4, com R4 = ${fR(P.R4)}.`,num:IR,un:['µA','mA'],ex:`IR4 = ${fI(IR)}.`}:null,
+      {t:'Resistor de base do PNP',tx:'Com o NPN saturado, 0,2 V: R3 = (VCC − VEB − VCE(sat)) ÷ (IB + IR4).',num:R3,un:['Ω','kΩ'],ex:`R3 = ${fR(R3)}.`},
+      {t:'Valor comercial de R3',tx:'Escolha o valor comercial logo abaixo.',sel:op3.map(fR),ans:op3.indexOf(R3c),ex:`${fR(R3c)}.`},
+      {t:'Potência de R3',tx:`Com o comercial, I = ${fI(I3)}. P = I² · R3.`,num:PR3,un:['mW','W'],ex:`P = ${fP(PR3)}: ${POTW[pi<0?4:pi][1]} com folga.`},
+      {t:'O NPN aguenta?',tx:`O NPN puxa ${fI(I3)}. O ${q1.n} aguenta até ${fI(q1.icmax)}. Serve?`,sel:['sim','não, use o BC337'],ans:I3<=.7*q1.icmax?0:1,ex:I3<=.7*q1.icmax?'Serve.':'Fica perto do máximo ou acima: use o BC337.'},
+      {t:'Corrente de base do NPN',tx:`IB = K · IC ÷ βmín, com K = 2, IC = ${fI(I3)} e βmín = ${q1.bmin}.`,num:IB1,un:['mA','µA'],ex:`IB = ${fI(IB1)}.`},
+      {t:'Resistor de base do NPN',tx:`R1 = (Vcomando − VBE) ÷ (IB + IRBE), com ${vir(P.vs)} V${P.RBE<Infinity?` e IRBE = ${fI(IR1)}`:''}.`,num:R1,un:['kΩ','Ω'],ex:`R1 = ${fR(R1)}.`},
+      {t:'Valor comercial de R1',tx:'Escolha o valor comercial logo abaixo.',sel:op1.map(fR),ans:op1.indexOf(R1c),ex:`${fR(R1c)}.`},
+      {t:'Monte e confira',tx:`Aplique R3 = ${fR(R3c)} e R1 = ${fR(R1c)} e ligue o comando. O PNP deve saturar.`,acao:'aplicar no circuito',run:()=>{P.R3=R3c;P.R1=R1c;P.dead=false;mudaSinal(P,'on');},ok:()=>solvePn().st2==='saturação',ex:'Os dois saturam: HIGH liga a carga.'}].filter(Boolean)};}
+  if(S.cena==='fet'){const r=solveM(),q=r.q,L=r.L,ig=q.kind==='igbt',ID=L.v/L.r,Pw=ig?q.vsat*ID:ID*ID*q.ron,RGmin=M.vs/.025,RGS=[10,22,47,100,220,470,1000],RGc=RGS.find(x=>x>=RGmin)||1000,vgsD=M.vs*1e4/(RGc+1e4);
+    return {nome:`${q.n} · ${L.n}`,passos:[
+      {t:'Corrente da carga',tx:`ID = VCC ÷ R = ${L.v} V ÷ ${fR(L.r)}.`,num:ID,un:['A','mA'],ex:`ID = ${fI(ID)}.`},
+      {t:'Conduz com esse comando?',tx:`A folha de dados do ${q.n} especifica a condução plena com ${q.vfull} V na porta. O comando é de ${vir(M.vs)} V. Ele conduz plenamente?`,sel:['sim','não: precisa de nível lógico ou driver'],ans:M.vs>=q.vfull?0:1,ex:M.vs>=q.vfull?'Sim.':'Não: passa do limiar, mas só conduz em parte e aquece.'},
+      {t:'Potência no transistor',tx:ig?`P = VCE(sat) · IC, com VCE(sat) = ${vir(q.vsat)} V.`:`P = ID² · RDS(on), com RDS(on) = ${vir(q.ron)} Ω.`,num:Pw,un:['W','mW'],ex:`P = ${fP(Pw)}.`},
+      {t:'Dissipador',tx:'Acima de cerca de 1 W num TO-220, use dissipador.',sel:['não precisa','precisa'],ans:Pw>1?1:0,ex:Pw>1?'Precisa.':'Não precisa.'},
+      {t:'Resistor de porta',tx:'A porta é como um capacitor descarregado. Limite o pico a 25 mA: RG ≥ Vcomando ÷ 0,025.',num:RGmin,un:['Ω','kΩ'],ex:`RG ≥ ${fR(RGmin)}.`},
+      {t:'Valor comercial',tx:'Escolha o valor comercial logo acima.',sel:RGS.map(fR),ans:RGS.indexOf(RGc),ex:`${fR(RGc)}.`},
+      {t:'Tensão na porta',tx:`Com RGS = 10 kΩ, a porta recebe VGS = Vcomando · RGS ÷ (RG + RGS).`,num:vgsD,un:['V'],ex:`VGS = ${fV(vgsD)}.`},
+      {t:'Monte e confira',tx:`Aplique RG = ${fR(RGc)} e RGS = 10 kΩ e ligue o comando.`,acao:'aplicar no circuito',run:()=>{M.RG=RGc;M.RGS=1e4;M.dead=false;mudaSinal(M,'on');},ok:()=>vgsD<=q.vth||solveM().ID>0,ex:vgsD<=q.vth?'Resistores aplicados: como VGS fica abaixo do limiar VGS(th), o transistor não liga com este comando — use um MOSFET de nível lógico ou suba a tensão de porta.':vgsD<q.vfull?'Ligado, mas em condução parcial: suba a tensão na porta ou use um MOSFET de nível lógico.':'Ligado em condução plena.'}]};}
+  const jl=(a,b)=>{const v=junction(a,b);return v===null?1:v<.1?2:0;},LJ=['0,4 a 0,8 V','OL','perto de 0 V'];
+  if(X.type==='mosfet'){
+    return {nome:'teste do MOSFET com o multímetro',inicio:()=>Object.assign(X,{type:'mosfet',pins:['G','D','S'],def:pick(['bom','bom','dscurto','gscurto','aberto']),chg:false,disch:false,sw:'OFF',fn:'ohm',red:1,blk:2,seen:{}}),passos:[
+      {t:'Prepare o multímetro',tx:'Clique no multímetro: gire a chave para Ω e escolha a função diodo.',ok:()=>X.sw==='OHM'&&X.fn==='diode',ex:'Na função diodo, o multímetro também fornece tensão para carregar a porta.'},
+      {t:'Diodo interno (S → D)',tx:'No TO-220 (1=G, 2=D, 3=S), ponha a ponta vermelha na fonte (3) e a preta no dreno (2).',ok:()=>X.red===2&&X.blk===1,ex:'Pontas no lugar.'},
+      {t:'Leia S → D',tx:'O que o display mostra?',sel:LJ,ans:()=>jl(2,1),ex:'Num MOSFET bom, o diodo interno marca cerca de 0,5 V.'},
+      {t:'Dreno → fonte descarregado',tx:'Inverta: vermelha no dreno (2) e preta na fonte (3).',ok:()=>X.red===1&&X.blk===2,ex:'Sem carga na porta, um MOSFET bom mostra OL.'},
+      {t:'Carregar a porta',tx:'Mova a ponta vermelha para a porta (1) mantendo a preta na fonte (3).',ok:()=>X.red===0&&X.blk===2,ex:'A capacitância da porta foi carregada (se não houver curto G-S).'},
+      {t:'Confirmar chaveamento',tx:'Volte a ponta vermelha para o dreno (2), mantendo a preta na fonte (3). O canal conduziu?',sel:['sim, perto de 0 V','não, continuou OL'],ans:()=>X.def==='bom'||X.def==='dscurto'?0:1,ex:'No MOSFET bom, o canal trava ligado perto de 0 V.'},
+      {t:'Descarregar a porta',tx:'Ponha a ponta preta na porta (1) e a vermelha na fonte (3) (ou use o botão de descarregar), depois volte a medir D → S (vermelha no 2, preta no 3).',ok:()=>X.disch&&!X.chg&&X.red===1&&X.blk===2,ex:'Porta descarregada e leitura conferida.'},
+      {t:'Diagnóstico',tx:'Compare as leituras com o guia ao lado da cena.',sel:['bom','curto D-S','curto G-S','canal / diodo aberto'],ans:()=>['bom','dscurto','gscurto','aberto'].indexOf(X.def),ex:'Diagnóstico concluído.'}]};}
+  return {nome:'teste do TBJ com o multímetro',inicio:()=>Object.assign(X,{type:'npn',pins:['C','B','E'],def:pick(['bom','bom','becurto','bcaberta','cefuga']),chg:false,sw:'OFF',fn:'ohm',red:0,blk:2,seen:{}}),passos:[
+    {t:'Prepare o multímetro',tx:'Clique no multímetro: gire a chave para Ω e escolha a função diodo.',ok:()=>X.sw==='OHM'&&X.fn==='diode',ex:'Na função diodo, o display mostra a tensão sobre a junção.'},
+    {t:'Base-emissor',tx:'No BC548, com a face plana à frente: coletor, base e emissor, da esquerda para a direita. Ponha a vermelha na base, 2, e a preta no emissor, 3.',ok:()=>X.red===1&&X.blk===2,ex:'Pontas no lugar.'},
+    {t:'Leia B → E',tx:'O que o display mostra?',sel:LJ,ans:()=>jl(1,2),ex:'Anotado na tabela.'},
+    {t:'Inverta as pontas',tx:'Vermelha no 3, preta no 2.',ok:()=>X.red===2&&X.blk===1,ex:'Ao contrário, uma junção boa mostra OL.'},
+    {t:'Base-coletor',tx:'Vermelha na base, 2, preta no coletor, 1.',ok:()=>X.red===1&&X.blk===0,ex:'Pontas no lugar.'},
+    {t:'Leia B → C',tx:'O que o display mostra?',sel:LJ,ans:()=>jl(1,0),ex:'Costuma ser um pouco menor que a B-E.'},
+    {t:'Coletor-emissor',tx:'Meça entre 1 e 3 nos dois sentidos.',ok:()=>X.seen['0-2']!==undefined&&X.seen['2-0']!==undefined,ex:'Entre C e E não há junção: um transistor bom dá OL nos dois sentidos.'},
+    {t:'Diagnóstico',tx:'Compare as leituras com a tabela ao lado da cena.',sel:['bom','junção em curto','junção aberta','fuga ou curto C-E'],ans:()=>['bom','becurto','bcaberta','cefuga'].indexOf(X.def),ex:'Diagnóstico feito.'}]};}
+function passoInicia(){const R=roteiro();if(R.inicio)R.inicio();PP={cena:S.cena,nome:R.nome,passos:R.passos,i:0,errs:0,fb:null,done:false};atualiza();}
+const passoAtual=()=>PP&&!PP.done?PP.passos[PP.i]:null;
+function passoAvanca(ex){PP.fb={ok:true,t:ex||'Certo.'};PP.i++;if(PP.i>=PP.passos.length)PP.done=true;}
+function passoTick(){const p=passoAtual();if(!p||PP.cena!==S.cena)return;if(p.ok&&!p.acao&&p.ok()){passoAvanca(p.ex);desenhaPasso();}}
+function passoConfere(){const p=passoAtual();if(!p)return;
+  if(p.num!==undefined){const v=parseNum($('#pp-v').value)*UM[$('#pp-u').value];if(isFinite(v)&&Math.abs(v-p.num)<=Math.abs(p.num)*.03)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Confira a conta e a unidade.'};}}
+  else if(p.sel){const a=typeof p.ans==='function'?p.ans():p.ans,v=$('#pp-s').value;if(v!==''&&+v===a)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Não é essa. Releia o passo.'};}}
+  else if(p.acao){p.run();atualiza();if(p.ok())passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'O circuito não ficou como esperado: confira os valores.'};}}
+  desenhaPasso();}
+function passoHTML(){if(!PP||PP.cena!==S.cena)return `<p class="task">O passo a passo dimensiona o circuito que está aberto agora, uma conta de cada vez, e no fim aplica os valores. Para outro circuito, escolha-o na cena antes de começar.</p><button class="bt" data-a="ppNovo">começar com este circuito</button>`;
+  let h=`<p class="nota">${PP.nome} · erros: ${PP.errs}</p><ol class="passos">${PP.passos.map((p,i)=>`<li class="${PP.done||i<PP.i?'feito':i===PP.i?'agora':''}">${p.t}</li>`).join('')}</ol>`;
+  if(PP.fb)h+=`<p class="fb ${PP.fb.ok?'ok':'no'}">${PP.fb.t}</p>`;
+  if(PP.done)return h+`<p class="task">Dimensionamento concluído com ${PP.errs} erro${PP.errs===1?'':'s'}.</p><button class="bt" data-a="ppNovo">recomeçar</button>`;
+  const p=PP.passos[PP.i];h+=`<h3>${PP.i+1}. ${p.t}</h3><p class="task">${p.tx}</p>`;
+  if(p.num!==undefined)h+=`<div class="fld"><span>valor</span><span><input id="pp-v" inputmode="decimal" autocomplete="off"> <select id="pp-u">${p.un.map(u=>`<option>${u}</option>`).join('')}</select></span></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else if(p.sel)h+=`<div class="fld"><span>resposta</span><select id="pp-s"><option value="">escolha…</option>${p.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else if(p.acao)h+=`<button class="bt" data-a="ppConf">${p.acao}</button>`;
+  else h+='<p class="nota">Faça isso na cena; o passo avança sozinho.</p>';
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="ppNovo">recomeçar</button></p>';}
+function desenhaPasso(){$('#pass-c').innerHTML=passoHTML();const i=$('#pp-v');if(i)i.focus();}
+
+/* ---------- laço principal ---------- */
+const travadoDes=()=>S.des&&!S.des.done&&!S.des.last;
+function tickRuido(now){if(!temRuido()){ruidoRaf=0;return;}
+  if(now-ruidoAnt>=50){const dt=Math.min(.1,(now-ruidoAnt)/1000);ruidoAnt=now;ruidoT+=dt;cena();grafico();textos();}
+  ruidoRaf=requestAnimationFrame(tickRuido);}
+function garanteRuido(){if(temRuido()&&!ruidoRaf){ruidoAnt=performance.now();ruidoRaf=requestAnimationFrame(tickRuido);}}
+function atualiza(){C=cores();cena();grafico();textos();const cenaAtiva=S.cena==='pnp'?(P.modo==='direto'?'pnp-direto':'pnp-npn'):S.cena;
+  document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===cenaAtiva)));
+  const pd=S.cena==='pnp'&&P.modo==='direto',desTeste=travadoDes()&&S.cena==='teste';
+  let hb='';
+  if(S.cena==='teste'){
+    hb=(desTeste?'':`<button data-a="tTipo" data-v="${X.type==='mosfet'?'npn':'mosfet'}">trocar para ${X.type==='mosfet'?'TBJ (BC548)':'MOSFET (IRLZ44N)'}</button>`)+(X.type==='mosfet'?'<button data-a="descarrega">descarregar a porta (curto G-S)</button>':'');
+  }else if(!travadoDes())hb=`<button data-a="alterna">alternar o comando: ${obj().sig==='on'?'pôr em LOW':'pôr em HIGH'}${pd?(obj().sig==='on'?' (liga)':' (desliga)'):''}</button>`;
+  $('#hint').innerHTML=`<span>${travadoDes()&&S.cena!=='teste'?'durante a tarefa, responda no painel do desafio':'clique num componente para ajustar'}</span>${hb}`;
+  passoTick();if(!$('#calcp').hidden)calcula();if(!$('#desp').hidden)desenhaDes();if(!$('#passp').hidden)desenhaPasso();$('#tema').textContent=tema()?'papel':'fósforo';garanteRuido();}
+const cv=$('#cir');
+const sob=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-TR.ox)/TR.k,y=(e.clientY-r.top-TR.oy)/TR.k;return HIT.find(h=>x>=h.x-4&&x<=h.x+h.w+4&&y>=h.y-4&&y<=h.y+h.h+4)||null;};
+cv.addEventListener('mousemove',e=>{const h=sob(e),mud=(h&&h.k)!==(HOV&&HOV.k);HOV=h;cv.style.cursor=h?'pointer':'default';if(mud)cena();});
+cv.addEventListener('mouseleave',()=>{HOV=null;cena();});
+cv.addEventListener('click',e=>{const h=sob(e);if(!h){fecha();cena();return;}if(SEL&&casa(SEL,h)){fecha();cena();return;}abre(h.k);cena();});
+$('#ctx').addEventListener('toggle',e=>{ctxAberto=e.target.open;},true);
+$('#hint').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;if(travadoDes()&&!(a==='descarrega'&&S.cena==='teste'))return;
+  if(a==='alterna'){const o=obj();mudaSinal(o,o.sig==='on'?'off':'on');atualiza();redesenhaPop();}
+  else if(a==='tTipo'){const v=b.dataset.v;X.type=v;X.pins=v==='mosfet'?['G','D','S']:['C','B','E'];X.def='bom';X.chg=false;X.disch=false;X.red=v==='mosfet'?2:1;X.blk=v==='mosfet'?1:2;X.seen={};fecha();atualiza();}
+  else if(a==='descarrega'){X.chg=false;X.disch=true;atualiza();redesenhaPop();}});
+const pop=$('#pop');
+pop.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)age(b.dataset.a,b.dataset.v,b.dataset.d);});
+pop.addEventListener('change',e=>{const t=e.target;if(t.matches('select[data-a]'))age(t.dataset.a,t.value);});
+pop.addEventListener('input',e=>{const t=e.target;if(t.matches('input[type=range][data-a]'))age(t.dataset.a,t.value);});
+document.addEventListener('pointerdown',e=>{if(pop.hidden)return;if(pop.contains(e.target)||e.target===cv)return;fecha();cena();});
+$('#cenas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.des&&!S.des.done)return;fecha();
+  const v=b.dataset.v;if(v==='pnp-direto'){S.cena='pnp';mudaModoP('direto');}else if(v==='pnp-npn'){S.cena='pnp';mudaModoP('npn');}else S.cena=v;atualiza();});
+$('#calcp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='K'){S.K=+b.dataset.v;calcula();}else if(b.dataset.a==='usaCalc'&&calcula.usa){if(travadoDes())return;calcula.usa();atualiza();}});
+$('#desp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const D=S.des;
+  if(b.dataset.a==='desNovo')novaRodada();
+  else if(b.dataset.a==='desSai'){S.des=null;fecha();}
+  else if(b.dataset.a==='desConf'){const t=D.items[D.k],a=t.fields.map((f,i)=>f.sel?($('#df-'+i).value===''?-1:+$('#df-'+i).value):parseNum($('#df-'+i).value)*UM[$('#du-'+i).value]);
+    const cr=t.check(a);D.res[D.k]=cr.every(c=>c.ok);D.last=cr;}
+  else if(b.dataset.a==='desProx'){if(D.k<D.items.length-1){D.k++;D.last=null;carregaTarefa();}else D.done=true;}
+  atualiza();desenhaDes();});
+$('#passp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ppNovo')passoInicia();else if(b.dataset.a==='ppConf')passoConfere();});
+$('#passp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,select')){e.preventDefault();passoConfere();}});
+const GAV={help:['#helpb','#help-x'],calcp:['#calcb','#calc-x'],desp:['#desb','#des-x'],passp:['#passb','#pass-x']};
+function gaveta(id,abrir){Object.keys(GAV).forEach(x=>{const on=x===id&&abrir;$('#'+x).hidden=!on;$(GAV[x][0]).setAttribute('aria-expanded',String(on));});
+  if(abrir){fecha();if(id==='calcp')calcula();if(id==='desp')desenhaDes();if(id==='passp')desenhaPasso();$(GAV[id][1]).focus();}}
+Object.entries(GAV).forEach(([id,[b,x]])=>{$(b).addEventListener('click',()=>gaveta(id,$('#'+id).hidden));$(x).addEventListener('click',()=>gaveta(id,false));});
+// gráficos: abas, entrar e leitura sob o mouse
+['#gtabs','#ztabs'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-v]'),fa=familia();if(!b||!fa)return;S.g[fa]=b.dataset.v;grafico();}));
+$('#entrar').addEventListener('click',entra);$('#gr').addEventListener('click',entra);$('#zx').addEventListener('click',sai);
+const zg=$('#zg'),zpos=e=>{const r=zg.getBoundingClientRect();ZM.mx=(e.clientX-r.left-ZT.ox)/ZT.k;ZM.my=(e.clientY-r.top-ZT.oy)/ZT.k;};
+zg.addEventListener('pointermove',e=>{zpos(e);grafico();});
+zg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){ZM.mx=ZM.my=null;grafico();}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden){fecha();cena();}else if(Object.keys(GAV).some(x=>!$('#'+x).hidden))gaveta('',false);else if(ZM.on)sai();});
+$('#fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});});
+document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'sair da tela cheia':'tela cheia';setTimeout(atualiza,50);});
+$('#tema').addEventListener('click',()=>{const f=!tema();document.documentElement.className=f?'fosforo':'papel';try{localStorage.setItem('sim-tema',f?'fosforo':'papel');}catch(e){}atualiza();});
+addEventListener('resize',()=>{atualiza();if(SEL)posiciona();});
+atualiza();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(atualiza);
+</script>
+</body>
+</html>

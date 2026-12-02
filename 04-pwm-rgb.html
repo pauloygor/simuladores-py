@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PWM e LED RGB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+
+/* Organização: estado (S) → tempo simulado (câmera lenta) e filtro do olho → desenho (canvas) → interface.
+   O olho é um filtro passa-baixa sobre o brilho real; a câmera lenta só muda o relógio do que é desenhado. */
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --ink:#111111; --mute:#8c8c8c; --line:#e4e4e4; --hot:#ff3d00;
+  --ft:'Instrument Serif',Georgia,'Times New Roman',serif;
+  --fm:'DM Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+html.fosforo{
+  color-scheme:dark;
+  --bg:#020a04; --ink:#2fdc62; --mute:#1c9447; --line:#0f5a28; --hot:#c9ffd8;
+  --ft:VT323,ui-monospace,monospace; --fm:VT323,ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--fm);display:flex;flex-direction:column;overflow:hidden}
+html.fosforo body{text-shadow:0 0 7px rgba(60,255,120,.55)}
+button,input,select{font:inherit;color:inherit;background:none}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;justify-content:space-between;padding:14px 20px 6px}
+h1{font:400 1.75rem/1 var(--ft);margin:0;letter-spacing:-.01em}
+html.fosforo h1{font-size:2rem;letter-spacing:.04em}
+.ctl{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;font-size:.95rem}
+html.fosforo .ctl{font-size:1.3rem}
+.ctl button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.ctl button:hover{color:var(--ink);border-color:var(--ink)}
+.ctl button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+#helpb{width:1.75em;height:1.75em;border:1px solid var(--ink);border-radius:50%;padding:0;color:var(--ink);line-height:1;font-weight:500}
+#helpb[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+html.fosforo #helpb{border-radius:0}
+.stage{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+html.fosforo .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+footer{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:flex-end;justify-content:space-between;padding:6px 20px 16px}
+.cap{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 320px}
+.cap h2{font:400 2.1rem/1.05 var(--ft);margin:0;letter-spacing:-.015em}
+.cap p{font:italic 400 1.2rem/1.25 var(--ft);margin:0;max-width:56ch;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.cap p.open{display:block}
+.cap p.err{color:var(--hot)}
+html.fosforo .cap h2{font-size:2.4rem;letter-spacing:.03em}
+html.fosforo .cap p{font-style:normal;font-size:1.4rem;line-height:1.05}
+.nav{display:flex;flex-direction:column;gap:9px;align-items:flex-end;flex:0 1 auto}
+.pl{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:6px 14px;font-size:.9rem}
+html.fosforo .pl{font-size:1.25rem}
+.pl button{border:0;border-bottom:1px solid var(--ink);padding:2px 0;cursor:pointer}
+.pl button:hover:not(:disabled){color:var(--hot);border-color:var(--hot)}
+.pl button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+.pl button:disabled{opacity:.3;cursor:default}
+.pl label{display:flex;gap:6px;align-items:baseline;color:var(--mute)}
+.pl input{width:5.2em;border:0;border-bottom:1px solid var(--ink);padding:1px 2px;text-align:center;border-radius:0;color:var(--ink)}
+.pl input.ch{width:2.4em}
+.pl select{border:0;border-bottom:1px solid var(--ink);padding:1px 0;color:var(--ink);cursor:pointer}
+.pl select option{background:var(--bg);color:var(--ink)}
+.pl .n{min-width:1.6em;text-align:center;color:var(--ink)}
+.pl[hidden],.pl label[hidden]{display:none}
+#help{position:absolute;top:0;right:0;bottom:0;width:min(460px,94%);z-index:5;background:var(--bg);border-left:1px solid var(--line);overflow:auto;padding:16px 22px 28px;box-shadow:-14px 0 24px -20px rgba(0,0,0,.4)}
+#help[hidden]{display:none}
+#help .hh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+#help small{color:var(--mute);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+#help h2{font:400 2rem/1.05 var(--ft);margin:2px 0 0}
+#help h3{font:500 1.25rem/1.2 var(--ft);margin:18px 0 6px}
+#help p{font:400 1.1rem/1.45 var(--ft);margin:0 0 12px;max-width:60ch}
+#help p.s{color:var(--mute);font-size:1rem}
+#help a{color:inherit}
+#help-x{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+html.fosforo #help p{font-size:1.32rem;line-height:1.12}
+html.fosforo #help small{font-size:1.05rem}
+html.fosforo #help h2{font-size:2.2rem}
+html.fosforo #help h3{font-size:1.5rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:640px){
+  header{padding:10px 14px 4px}
+  h1{font-size:1.35rem}
+  footer{padding:4px 14px 12px}
+  .cap h2{font-size:1.6rem}
+  .cap p{font-size:1.05rem;-webkit-line-clamp:2}
+  .nav{align-items:flex-start;width:100%}
+  .pl{justify-content:flex-start}
+}
+
+.ctrls{display:flex;flex-direction:column;gap:8px;align-items:stretch;flex:0 1 560px;min-width:300px}
+.ch{display:grid;grid-template-columns:7.2em 1fr 3em;align-items:center;gap:10px;font-size:.9rem}
+.ch b{font-weight:400;text-align:right;color:var(--ink)}
+.ch span{white-space:nowrap}
+.ch input[type=range]{width:100%;min-width:0}
+#r{accent-color:#e0301e}#g{accent-color:#1d9a4a}#b{accent-color:#2a5ad8}
+html.fosforo #r{accent-color:#ff5a4a}html.fosforo #g{accent-color:#5dff7a}html.fosforo #b{accent-color:#5a8cff}
+.cr{color:#d42020}.cg{color:#1d9a4a}.cb{color:#2a5ad8}
+html.fosforo .cr{color:#ff6a5a}html.fosforo .cg{color:#6dff8a}html.fosforo .cb{color:#7aa0ff}
+.pre{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.pre button{border:1px solid var(--line);border-radius:999px;padding:2px 10px 2px 8px;cursor:pointer;font-size:.82rem;color:var(--mute);display:flex;align-items:center;gap:6px}
+.pre button i{width:.8em;height:.8em;border-radius:50%;display:inline-block;border:1px solid var(--line)}
+.pre button:hover{border-color:var(--ink);color:var(--ink)}
+.pre button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+html.fosforo .pre button{border-radius:0;font-size:1.15rem}
+html.fosforo .ch{font-size:1.25rem}
+@media (max-width:860px){body{overflow:auto;height:auto}.stage{flex:none;height:58vh;min-height:320px}.ctrls{flex:1 1 100%}.pre{justify-content:flex-start}.pl{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header>
+  <h1>PWM e LED RGB</h1>
+  <div class="ctl">
+    <button id="helpb" aria-expanded="false" aria-controls="help" title="Como funciona">?</button>
+    <button id="fs">tela cheia</button>
+    <button id="tema">fósforo</button>
+  </div>
+</header>
+<div class="stage">
+  <canvas id="cv" role="img" aria-label="Arduino ligado a um LED RGB, com o osciloscópio dos três pinos"></canvas>
+  <aside id="help" hidden aria-label="Como funciona">
+    <div class="hh"><div><small>como funciona</small><h2>PWM e mistura de cores</h2></div><button id="help-x">fechar</button></div>
+    <p>Um pino digital só tem dois estados: 0 V ou 5 V. Para dar ao LED um brilho intermediário, o Arduino liga e desliga o pino muito depressa. Isso é o PWM, modulação por largura de pulso.</p>
+    <h3>Ciclo de trabalho</h3>
+    <p>A fração do tempo em que o pino fica em HIGH é o ciclo de trabalho, ou duty cycle. analogWrite(pino, valor) aceita de 0 a 255: 0 deixa o pino sempre em LOW, 255 sempre em HIGH, e 128 deixa metade do tempo em cada nível. A tensão média é o ciclo de trabalho vezes 5 V: com 128, cerca de 2,5 V. O pino nunca dá 2,5 V de verdade; é a média dos pulsos.</p>
+    <h3>Por que o olho vê a média</h3>
+    <p>O LED acende e apaga no ritmo do pulso, mas o olho não acompanha mudanças muito rápidas: ele soma a luz de algumas dezenas de milissegundos. Acima de cerca de 60 a 80 Hz, o pisca-pisca some e o LED parece aceso com brilho constante, proporcional ao ciclo de trabalho. Abaixo disso, ele treme; com poucos hertz, pisca.</p>
+    <h3>A frequência do Arduino Uno</h3>
+    <p>Os pinos com til, ~, fazem PWM. No Uno, os pinos 3, 9, 10 e 11 trabalham a cerca de 490 Hz, e os pinos 5 e 6 a cerca de 980 Hz. Um período de 490 Hz dura 2,04 ms. Mudar a frequência exige mexer nos timers do chip; aqui você pode baixar a frequência só para ver o efeito.</p>
+    <h3>Câmera lenta</h3>
+    <p>A tela mostra uns 60 quadros por segundo, pouco para 490 pulsos por segundo. Por isso, o LED da direita e o osciloscópio usam um relógio desacelerado: em ÷100, um segundo da tela mostra 10 ms do circuito. O LED da esquerda sempre usa o tempo real, como o olho.</p>
+    <h3>Mistura de cores</h3>
+    <p>O LED RGB tem três chips num só encapsulamento: vermelho, verde e azul. As luzes se somam: vermelho e verde dão amarelo, verde e azul dão ciano, vermelho e azul dão magenta, e os três juntos dão branco. Com o PWM de cada cor, saem as cores intermediárias. Cada cor tem o seu resistor, porque o vermelho pede menos tensão que o verde e o azul: com 5 V, 220 Ω no vermelho e 150 Ω no verde e no azul deixam perto de 13 mA em cada um; e, na prática, os três chips não têm o mesmo brilho, então o branco real pode puxar para alguma cor.</p>
+    <h3>Catodo ou anodo comum</h3>
+    <p>No catodo comum, o terminal comum vai ao GND e cada cor acende com o pino em HIGH. No anodo comum, o terminal comum vai ao 5 V e cada cor acende com o pino em LOW. Por isso, no anodo comum o código escreve 255 − valor: para 50% de vermelho, o pino fica 50% em LOW.</p>
+    <h3>Brilho e percepção</h3>
+    <p>A luz do LED cresce em proporção ao ciclo de trabalho, mas o olho não percebe assim: 50% de luz parece bem mais que a metade do brilho. Programas de iluminação costumam aplicar uma correção, chamada correção gama, para os passos de brilho parecerem iguais.</p>
+    <p class="s">Simulação didática: o olho é aproximado por um filtro de cerca de 40 ms, e o brilho de cada cor é tratado como igual.</p>
+  </aside>
+</div>
+<footer>
+  <div class="cap"><h2 id="cap-h"></h2><p id="cap-p"></p></div>
+  <div class="ctrls">
+    <div class="pre" id="pre"></div>
+    <div class="ch"><span class="cr">R · pino 9</span><input type="range" id="r" min="0" max="255" value="128" aria-label="vermelho, de 0 a 255"><b id="r-v">128</b></div>
+    <div class="ch"><span class="cg">G · pino 10</span><input type="range" id="g" min="0" max="255" value="0" aria-label="verde, de 0 a 255"><b id="g-v">0</b></div>
+    <div class="ch"><span class="cb">B · pino 11</span><input type="range" id="b" min="0" max="255" value="255" aria-label="azul, de 0 a 255"><b id="b-v">255</b></div>
+    <div class="pl">
+      <label>frequência <select id="freq"></select></label>
+      <label>câmera lenta <select id="lento"></select></label>
+      <label>LED <button id="comum" aria-pressed="false">catodo comum</button></label>
+    </div>
+  </div>
+</footer>
+<div class="sr" aria-live="polite" id="live"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),cv=$('#cv'),c=cv.getContext('2d');
+
+/* ---------- temas ---------- */
+const TH={
+  papel:{bg:'#ffffff',ink:'#111111',dim:'#d2d2d2',mute:'#8c8c8c',band:'#f4f4f4',hot:'#ff3d00',vidro:'#121212',mono:'"DM Mono",ui-monospace,monospace',text:'"Instrument Serif",Georgia,serif',fs:1,glow:0},
+  fosforo:{bg:'#020a04',ink:'#2fdc62',dim:'#0f5a28',mute:'#1c9447',band:'#062312',hot:'#c9ffd8',vidro:'#000000',mono:'VT323,monospace',text:'VT323,monospace',fs:1.28,glow:8}};
+let T=TH.papel;
+try{const tm=localStorage.getItem('sim-tema')||JSON.parse(localStorage.getItem('rgb-sim')||'{}').tema;if(tm==='fosforo')T=TH.fosforo;}catch(e){}
+const salva=()=>{try{localStorage.setItem('sim-tema',T===TH.fosforo?'fosforo':'papel');}catch(e){}};
+// no fósforo as cores continuam: o LED é colorido, só o resto da tela é verde
+const COR=()=>T===TH.fosforo?['#ff5a4a','#5dff7a','#5a8cff']:['#e0301e','#1d9a4a','#2a5ad8'];
+const LUZ=[[255,0,0],[0,255,0],[0,0,255]];
+// o vermelho pede menos tensão (cerca de 1,9 V) que o verde e o azul (cerca de 3,1 V): resistor maior para ficar perto de 13 mA em cada cor
+const CH=[{n:'R',nome:'vermelho',pino:9,R:220},{n:'G',nome:'verde',pino:10,R:150},{n:'B',nome:'azul',pino:11,R:150}];
+const PRE=[['apagado',[0,0,0]],['vermelho',[255,0,0]],['laranja',[255,90,0]],['amarelo',[255,255,0]],['verde',[0,255,0]],['ciano',[0,255,255]],
+  ['azul',[0,0,255]],['roxo',[128,0,255]],['magenta',[255,0,255]],['rosa',[255,60,140]],['branco',[255,255,255]]];
+const FREQS=[[490,'490 Hz · padrão do Uno'],[120,'120 Hz'],[60,'60 Hz'],[30,'30 Hz'],[15,'15 Hz'],[5,'5 Hz'],[1,'1 Hz']];
+const LENTOS=[[1,'tempo real'],[10,'÷10'],[100,'÷100'],[1000,'÷1000']];
+const TAU=.04;                       // o olho soma a luz de uns 40 ms
+
+/* ---------- estado ---------- */
+const S={v:[128,0,255],f:490,lento:100,anodo:false,t:0,te:0,e:[0,0,0]};
+const D=j=>S.v[j]/255;                                  // fração do tempo com o LED aceso
+const Dpino=j=>S.anodo?1-D(j):D(j);                      // fração do tempo com o pino em HIGH
+// o LED segue o pino: no catodo comum acende em HIGH, no anodo comum em LOW (o pino fica em HIGH no começo de cada período)
+const pinoHigh=(j,t)=>{const d=Dpino(j);if(d<=0)return false;if(d>=1)return true;return (t*S.f)%1<d;};
+const aceso=(j,t)=>S.anodo?!pinoHigh(j,t):pinoHigh(j,t);
+const vir=s=>String(s).replace('.',',');
+const fT=s=>s>=1?vir(+s.toPrecision(3))+' s':vir(+(s*1000).toPrecision(3))+' ms';
+const fV=v=>vir(v.toFixed(2))+' V';
+const pct=x=>Math.round(x*100)+'%';
+const hex=v=>'#'+v.map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+function nomeCor(v){let b=null;PRE.forEach(([n,p])=>{const d=Math.hypot(v[0]-p[0],v[1]-p[1],v[2]-p[2]);if(!b||d<b.d)b={d,n};});
+  if(b.d<60)return b.n;const m=Math.max(...v);if(m<40)return 'quase apagado';const [r,g,bb]=v.map(x=>x/m);
+  if(r>.8&&g>.8&&bb>.8)return 'branco mais fraco';return 'cor intermediária';}
+
+/* ---------- tempo: câmera lenta e olho ---------- */
+function avanca(dt){S.t+=dt/S.lento;
+  // o olho segue o tempo real: integra o liga-desliga verdadeiro num filtro passa-baixa
+  const n=Math.max(1,Math.min(5000,Math.ceil(dt*S.f*24))),h=dt/n,a=1-Math.exp(-h/TAU);
+  for(let k=0;k<n;k++){S.te+=h;for(let j=0;j<3;j++){const x=aceso(j,S.te)?1:0;S.e[j]+=(x-S.e[j])*a;}}
+  if(S.te>1e5)S.te=0;}
+
+/* ---------- desenho: utilitários ---------- */
+let VW=1200,VH=660,W=1,H=1,k=1,ox=0,oy=0,dpr=1;
+const fonte=(sz,f)=>`${sz*T.fs}px ${f||T.mono}`;
+function Tx(s,x,y,sz,col,al,f,maxw){c.font=fonte(sz,f);c.fillStyle=col||T.ink;c.textAlign=al||'center';c.textBaseline='middle';
+  if(maxw){const w=c.measureText(s).width;if(w>maxw){c.save();c.translate(x,y);c.scale(maxw/w,1);c.fillText(s,0,0);c.restore();return;}}c.fillText(s,x,y);}
+function Ln(p,col,lw,dash){c.strokeStyle=col;c.lineWidth=lw||1.6;c.setLineDash(dash||[]);c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke();c.setLineDash([]);}
+const ponto=(x,y,col)=>{c.beginPath();c.arc(x,y,3.2,0,7);c.fillStyle=col||T.ink;c.fill();};
+function resistor(x0,x1,y,col){const n=6,w=(x1-x0)/n;c.strokeStyle=col;c.lineWidth=1.6;c.beginPath();c.moveTo(x0,y);for(let i=0;i<n;i++){c.lineTo(x0+w*(i+.25),y-8);c.lineTo(x0+w*(i+.75),y+8);}c.lineTo(x1,y);c.stroke();}
+function diodo(x,y,dir,on,cor){c.save();c.translate(x,y);c.scale(dir,1);c.beginPath();c.moveTo(-11,-12);c.lineTo(-11,12);c.lineTo(11,0);c.closePath();
+  c.fillStyle=on?cor:T.bg;c.fill();c.strokeStyle=on?cor:T.ink;c.lineWidth=1.6;c.stroke();c.beginPath();c.moveTo(11,-12);c.lineTo(11,12);c.stroke();
+  // setas de luz
+  c.strokeStyle=on?cor:T.dim;c.lineWidth=1.2;[[-2,-16],[6,-16]].forEach(([a,b])=>{c.beginPath();c.moveTo(a,b);c.lineTo(a+7,b-9);c.moveTo(a+7,b-9);c.lineTo(a+2,b-8);c.moveTo(a+7,b-9);c.lineTo(a+6,b-4);c.stroke();});c.restore();}
+const rgba=(v,a)=>`rgba(${v.map(Math.round).join(',')},${a})`;
+
+/* ---------- desenho: circuito ---------- */
+let BX0=30,BX1=400,YP=[100,164,228],XR0=436,XR1=516,XD=574,XBUS=640;
+function circuito(){const cor=COR(),an=S.anodo,yTop=an?44:null,yG=292;
+  // placa com o programa
+  const by0=an?24:56,by1=312;c.strokeStyle=T.ink;c.lineWidth=2;c.beginPath();c.roundRect(BX0,by0,BX1-BX0,by1-by0,6);c.stroke();
+  Tx('Arduino Uno',BX0+16,by1-22,17,T.ink,'left',T.text);
+  const lin=[['void loop() {',T.mute]];CH.forEach((ch,j)=>lin.push([[`  analogWrite(${ch.pino}, `,T.ink],[an?`255 - ${S.v[j]}`:`${S.v[j]}`,cor[j]],[');',T.ink]]));lin.push([['}',T.mute]]);
+  const maxw=BX1-BX0-80;
+  lin.forEach((l,i)=>{const y=by0+30+i*22,seg=typeof l[0]==='string'?[[l[0],l[1]]]:l;c.font=fonte(14);const w=seg.reduce((a,[s])=>a+c.measureText(s).width,0),f=Math.min(1,maxw/w);
+    c.save();c.translate(BX0+16,y);c.scale(f,1);let x=0;seg.forEach(([s,col])=>{Tx(s,x,0,14,col,'left');c.font=fonte(14);x+=c.measureText(s).width;});c.restore();});
+  if(an)Tx('// anodo comum: acende em LOW',BX0+16,by0+30+5*22,12,T.mute,'left',T.mono,maxw);
+  // pinos
+  CH.forEach((ch,j)=>Tx('~'+ch.pino,BX1-10,YP[j],14,T.ink,'right'));
+  if(an)Tx('5V',BX1-10,yTop,14,T.ink,'right');else Tx('GND',BX1-10,yG,14,T.ink,'right');
+  // ramos: pino → resistor → LED → terminal comum
+  CH.forEach((ch,j)=>{const y=YP[j],on=aceso(j,S.t),col=on?cor[j]:T.ink,lw=on?2.6:1.6;
+    Ln([[BX1,y],[XR0,y]],col,lw);resistor(XR0,XR1,y,col);Ln([[XR1,y],[XD-12,y]],col,lw);diodo(XD,y,an?-1:1,on,cor[j]);Ln([[XD+12,y],[XBUS,y]],col,lw);ponto(XBUS,y,T.ink);
+    Tx(`${ch.R} Ω`,(XR0+XR1)/2,y-20,11,T.mute,'center');Tx(ch.n,XD,y+24,12,cor[j],'center');});
+  if(an){Ln([[BX1,yTop],[XBUS,yTop],[XBUS,YP[2]]],T.ink,1.6);Tx('anodo comum',XBUS-8,yTop-12,12,T.mute,'right',T.text);}
+  else{Ln([[XBUS,YP[0]],[XBUS,yG],[BX1,yG]],T.ink,1.6);Tx('catodo comum',XBUS-8,yG-12,12,T.mute,'right',T.text);}}
+
+/* ---------- desenho: os dois LEDs ---------- */
+let LX1=830,LX2=1068,LY=170,LR=68;
+function halo(x,y,mix,a){if(a<.01)return;const g=c.createRadialGradient(x,y,LR*.5,x,y,LR*1.9);g.addColorStop(0,rgba(mix,.55*a));g.addColorStop(1,rgba(mix,0));c.fillStyle=g;c.beginPath();c.arc(x,y,LR*1.9,0,7);c.fill();}
+function vidro(x,y){c.beginPath();c.arc(x,y,LR,0,7);c.fillStyle=T.vidro;c.fill();}
+function borda(x,y){c.beginPath();c.arc(x,y,LR,0,7);c.strokeStyle=T.ink;c.lineWidth=1.6;c.stroke();}
+function leds(){const cor=COR(),e=S.e,mix=e.map((x,j)=>255*Math.min(1,x)),inst=[0,1,2].map(j=>aceso(j,S.t));
+  // o olho: uma cor só, a média
+  halo(LX1,LY,mix,Math.max(...e));vidro(LX1,LY);
+  {const g=c.createRadialGradient(LX1,LY,4,LX1,LY,LR);g.addColorStop(0,rgba(mix.map(x=>Math.min(255,x*1.08+12*Math.max(...e))),1));g.addColorStop(.75,rgba(mix,.92));g.addColorStop(1,rgba(mix,.55));c.fillStyle=g;c.beginPath();c.arc(LX1,LY,LR,0,7);c.fill();}
+  borda(LX1,LY);Tx('o olho vê',LX1,LY-LR-24,18,T.ink,'center',T.text);
+  Tx(`a média: ${CH.map((ch,j)=>`${ch.n} ${pct(e[j])}`).join(' · ')}`,LX1,LY+LR+22,12,T.mute,'center',T.mono,220);
+  Tx(`em tempo real, ${S.f} Hz`,LX1,LY+LR+40,12,T.mute,'center',T.text,220);
+  // câmera lenta: os três chips separados, a luz de cada um somada (mistura aditiva)
+  const fa=S.f/S.lento;halo(LX2,LY,[inst[0]?255:0,inst[1]?255:0,inst[2]?255:0],inst.some(x=>x)?.8:0);vidro(LX2,LY);
+  c.save();c.beginPath();c.arc(LX2,LY,LR-1,0,7);c.clip();c.globalCompositeOperation='lighter';
+  const pos=[[-15,-9],[15,-9],[0,16]];
+  inst.forEach((o,j)=>{if(!o)return;const [dx,dy]=pos[j],g=c.createRadialGradient(LX2+dx,LY+dy,2,LX2+dx,LY+dy,LR*1.05);g.addColorStop(0,rgba(LUZ[j],1));g.addColorStop(.45,rgba(LUZ[j],.7));g.addColorStop(1,rgba(LUZ[j],0));c.fillStyle=g;c.fillRect(LX2-LR,LY-LR,LR*2,LR*2);});
+  c.restore();
+  pos.forEach(([dx,dy],j)=>{c.fillStyle=inst[j]?'#fff':cor[j];c.globalAlpha=inst[j]?1:.55;c.fillRect(LX2+dx-5,LY+dy-5,10,10);c.globalAlpha=1;});
+  borda(LX2,LY);Tx(S.lento===1?'no instante':`em câmera lenta ${LENTOS.find(l=>l[0]===S.lento)[1]}`,LX2,LY-LR-24,18,T.ink,'center',T.text);
+  Tx(CH.map((ch,j)=>`${ch.n} ${inst[j]?'aceso':'apagado'}`).join(' · '),LX2,LY+LR+22,12,T.mute,'center',T.mono,220);
+  Tx(fa>12?'rápido demais para a tela: use a câmera lenta':`${vir(+fa.toPrecision(2))} piscadas por segundo na tela`,LX2,LY+LR+40,12,fa>12?T.hot:T.mute,'center',T.text,230);
+  // ligação entre os desenhos
+  }
+
+/* ---------- desenho: osciloscópio ---------- */
+let SX0=200,SX1=1050,SY0=362,SH=52,SG=94;
+function osc(){const cor=COR(),SXR=VW-30,Wt=3/S.f,u=(S.t%Wt)/Wt,X=t=>SX0+t/Wt*(SX1-SX0);
+  Ln([[30,SY0-26],[SXR,SY0-26]],T.dim,1);
+  Tx('osciloscópio · tensão em cada pino',30,SY0-8,13,T.mute,'left',T.text);
+  let anotou=false;
+  CH.forEach((ch,j)=>{const y0=SY0+8+j*SG,yH=y0,yL=y0+SH,dp=Dpino(j),Y=v=>yL-v/5*(yL-yH);
+    c.strokeStyle=T.dim;c.lineWidth=1;c.strokeRect(SX0,y0-6,SX1-SX0,SH+12);
+    for(let q=1;q<3;q++)Ln([[X(q/S.f),y0-6],[X(q/S.f),yL+6]],T.dim,1,[2,4]);
+    Tx('~'+ch.pino,30,y0+10,15,T.ink,'left');Tx(`${ch.nome}`,30,y0+32,13,cor[j],'left',T.text);
+    Tx('5 V',SX0-8,yH,10,T.mute,'right');Tx('0',SX0-8,yL,10,T.mute,'right');
+    // onda do pino: três períodos, parada como num osciloscópio com gatilho
+    const pts=[];for(let q=0;q<3;q++){const a=q/S.f,b=(q+dp)/S.f,e=(q+1)/S.f;if(dp>=1){pts.push([a,5],[e,5]);}else if(dp<=0){pts.push([a,0],[e,0]);}else pts.push([a,5],[b,5],[b,0],[e,0]);}
+    const desenha=(lim,alfa)=>{c.save();c.beginPath();c.rect(SX0,y0-10,X(lim)-SX0,SH+20);c.clip();c.globalAlpha=alfa;c.strokeStyle=cor[j];c.lineWidth=2.4;c.beginPath();
+      pts.forEach(([t,v],i)=>{const x=X(t),y=Y(v);if(i===0)c.moveTo(x,y);else{const yp=Y(pts[i-1][1]);if(yp!==y)c.lineTo(x,yp);c.lineTo(x,y);}});c.stroke();c.restore();c.globalAlpha=1;};
+    desenha(Wt,.3);desenha(u*Wt,1);
+    // média
+    const ym=Y(dp*5);Ln([[SX0,ym],[SX1,ym]],T.ink,1,[5,4]);
+    Tx(pct(dp),SX1+14,y0+12,16,cor[j],'left');Tx(`média ${fV(dp*5)}`,SX1+14,y0+32,11,T.mute,'left');
+    // um período anotado
+    if(!anotou&&dp>0&&dp<1){anotou=true;const xa=X(0),xb=X(dp/S.f),xe=X(1/S.f),yb=yL+16;
+      Ln([[xa,yb-4],[xa,yb+4]],T.mute,1);Ln([[xe,yb-4],[xe,yb+4]],T.mute,1);Ln([[xa,yb],[xe,yb]],T.mute,1);Tx(`período ${fT(1/S.f)}`,(xa+xe)/2,yb+11,11,T.mute,'center');
+      Tx(`HIGH ${fT(dp/S.f)}`,(xa+xb)/2,yH-14,11,cor[j],'center');}
+    // cursor: o instante mostrado no LED da direita
+    const xc=X(u*Wt),v=pinoHigh(j,S.t)?5:0;ponto(xc,Y(v),T.hot);});
+  const xc=X(u*Wt);Ln([[xc,SY0+2],[xc,SY0+8+2*SG+SH+6]],T.hot,1,[1,3]);
+  Tx(`3 períodos = ${fT(Wt)}${S.lento>1?` · na tela, ${fT(Wt*S.lento)}`:''}`,SX1,SY0+8+2*SG+SH+30,12,T.mute,'right',T.text);
+  Tx('o ponto marca o instante do LED da direita',VW<800?SX1:SX0,SY0+8+2*SG+SH+(VW<800?50:30),12,T.mute,VW<800?'right':'left',T.text);}
+
+/* ---------- quadro ---------- */
+let tAnt=performance.now()/1000;
+function quadro(){const t=performance.now()/1000,dt=Math.min(.1,t-tAnt);tAnt=t;avanca(dt);
+  c.setTransform(1,0,0,1,0,0);c.fillStyle=T.bg;c.fillRect(0,0,cv.width,cv.height);c.setTransform(dpr*k,0,0,dpr*k,dpr*ox,dpr*oy);
+  circuito();leds();osc();requestAnimationFrame(quadro);}
+function disposicao(estreita){if(estreita){VW=640;VH=930;BX0=20;BX1=318;XR0=346;XR1=414;XD=462;XBUS=520;LX1=170;LX2=470;LY=430;LR=66;SX0=112;SX1=516;SY0=610;}
+  else{VW=1200;VH=660;BX0=30;BX1=400;XR0=436;XR1=516;XD=574;XBUS=640;LX1=830;LX2=1068;LY=170;LR=68;SX0=200;SX1=1050;SY0=362;}}
+function ajusta(){const st=cv.parentElement,estreita=st.clientWidth<760;disposicao(estreita);
+  if(estreita){const h=Math.round(st.clientWidth*VH/VW);if(Math.abs(st.offsetHeight-h)>2)st.style.height=h+'px';}else if(st.style.height)st.style.height='';
+  const r=cv.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  k=Math.min(W/VW,H/VH);ox=(W-VW*k)/2;oy=Math.max(0,(H-VH*k)/2);}
+addEventListener('resize',ajusta);new ResizeObserver(ajusta).observe(cv);
+
+/* ---------- legenda ---------- */
+function legenda(){const v=S.v,nome=nomeCor(v),f=S.f;$('#cap-h').textContent=`${nome} · ${hex(v)}`;
+  const ligados=CH.map((ch,j)=>[ch,v[j]]).filter(x=>x[1]>0),mist=ligados.length?ligados.map(([ch,x])=>`${pct(x/255)} de ${ch.nome}`).join(ligados.length>2?', ':' e ').replace(/, ([^,]*)$/,' e $1'):'';
+  let p;
+  if(!ligados.length)p=`Os três valores em 0: os pinos ficam sempre em ${S.anodo?'HIGH':'LOW'}, e o LED, apagado.`;
+  else if(f>=80)p=`A ${f} Hz, cada pino liga e desliga ${f} vezes por segundo, rápido demais para o olho, que vê a média: ${mist}${ligados.length>1?` formam ${nome==='cor intermediária'||nome==='quase apagado'||nome==='branco mais fraco'?'esta cor':/^(apagado)$/.test(nome)?'nada':'o '+nome}`:''}.`;
+  else if(f>=25)p=`A ${f} Hz, o olho quase acompanha: a mistura aparece, mas tremendo. Abaixo de uns 60 a 80 Hz, o pisca-pisca fica visível.`;
+  else p=`A ${f} Hz, o olho acompanha cada pulso: o LED pisca. ${S.anodo?'As cores ligadas apagam juntas no fim de cada período, e cada uma acende quando o seu pino desce para LOW':'As cores ligadas acendem juntas no começo de cada período, e cada uma apaga quando acaba a sua parte do ciclo'}; por isso a cor muda durante a piscada.`;
+  if(v.some(x=>x===255)&&ligados.length)p+=` Em 255 o pino fica ${S.anodo?'sempre em LOW':'sempre em HIGH'}: não há pulso.`;
+  if(S.anodo)p+=' No anodo comum, cada cor acende com o pino em LOW, por isso o código escreve 255 − valor.';
+  $('#cap-p').textContent=p;$('#live').textContent=`${nome}, ${CH.map((ch,j)=>`${ch.nome} ${v[j]}`).join(', ')}.`;}
+
+/* ---------- interface ---------- */
+function ui(){CH.forEach((ch,j)=>{const id='rgb'[j];$('#'+id).value=S.v[j];$('#'+id+'-v').textContent=S.v[j];});
+  document.querySelectorAll('#pre button').forEach(b=>{const p=PRE[+b.dataset.i][1];b.setAttribute('aria-pressed',String(p.every((x,j)=>x===S.v[j])));});
+  $('#comum').textContent=S.anodo?'anodo comum':'catodo comum';$('#comum').setAttribute('aria-pressed',String(S.anodo));
+  $('#tema').textContent=T===TH.fosforo?'papel':'fósforo';legenda();}
+$('#pre').innerHTML=PRE.map(([n,p],i)=>`<button data-i="${i}" aria-pressed="false"><i style="background:rgb(${p.join(',')})"></i>${n}</button>`).join('');
+$('#pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.v=PRE[+b.dataset.i][1].slice();ui();});
+CH.forEach((ch,j)=>$('#'+'rgb'[j]).addEventListener('input',e=>{S.v[j]=+e.target.value;ui();}));
+$('#freq').innerHTML=FREQS.map(([f,t])=>`<option value="${f}"${f===S.f?' selected':''}>${t}</option>`).join('');
+const lentos=()=>{$('#lento').innerHTML=LENTOS.map(([l,t])=>`<option value="${l}"${l===S.lento?' selected':''}>${t}</option>`).join('');};lentos();
+// ao trocar a frequência, escolhe a câmera lenta que deixa o pulso visível na tela (entre 0,5 e 6 piscadas por segundo)
+$('#freq').addEventListener('change',e=>{S.f=+e.target.value;const ok=LENTOS.find(([l])=>S.f/l<=6&&S.f/l>=.5)||LENTOS[0];S.lento=ok[0];S.t=0;lentos();ui();});
+$('#lento').addEventListener('change',e=>{S.lento=+e.target.value;ui();});
+$('#comum').addEventListener('click',()=>{S.anodo=!S.anodo;ui();});
+$('#tema').addEventListener('click',()=>{T=T===TH.fosforo?TH.papel:TH.fosforo;document.documentElement.className=T===TH.fosforo?'fosforo':'papel';salva();ui();});
+$('#fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});});
+$('#cap-p').addEventListener('click',e=>e.currentTarget.classList.toggle('open'));
+let ajudaVolta=null;
+function abreAjuda(o){const h=$('#help'),era=!h.hidden;h.hidden=!o;$('#helpb').setAttribute('aria-expanded',String(o));
+  if(o&&!era){ajudaVolta=document.activeElement;$('#help-x').focus();}else if(!o&&era){(ajudaVolta&&ajudaVolta!==document.body?ajudaVolta:$('#helpb')).focus();}}
+$('#helpb').addEventListener('click',()=>abreAjuda($('#help').hidden));$('#help-x').addEventListener('click',()=>abreAjuda(false));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#help').hidden)abreAjuda(false);});
+document.documentElement.className=T===TH.fosforo?'fosforo':'papel';
+ui();ajusta();requestAnimationFrame(quadro);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ajusta);
+</script>
+</body>
+</html>

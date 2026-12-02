@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capacitores e indutores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Uma cena por circuito: carga e descarga, onda quadrada, PWM com filtro RC, bobina de relé e associações.
+   Cada componente abre os próprios ajustes ao ser clicado; o tempo corre em cada cena e o gráfico mostra a janela atual. */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#8c8c8c;--line:#e4e4e4;--hot:#ff3d00;
+  --ft:'Instrument Serif',Georgia,'Times New Roman',serif;--fm:'DM Mono',ui-monospace,Menlo,Consolas,monospace}
+html.fosforo{color-scheme:dark;--bg:#020a04;--ink:#2fdc62;--mute:#1c9447;--line:#0f5a28;--hot:#c9ffd8;--ft:VT323,ui-monospace,monospace;--fm:VT323,ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--fm);display:flex;flex-direction:column;overflow:hidden}
+html.fosforo body{text-shadow:0 0 7px rgba(60,255,120,.55)}
+button,input,select{font:inherit;color:inherit;background:none}
+select{background:var(--bg)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between;padding:14px 20px 6px}
+h1{font:400 1.75rem/1 var(--ft);margin:0;letter-spacing:-.01em}
+html.fosforo h1{font-size:2rem;letter-spacing:.04em}
+.ctl{display:flex;gap:10px;align-items:center}
+.rb{width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);cursor:pointer;font-size:1.05rem;line-height:1;padding:0}
+.rb:hover,.rb[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+html.fosforo .rb{border-radius:0;font-size:1.4rem}
+.lk{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.lk:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .ctl{font-size:1.3rem}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,440px);overflow:hidden;border-top:1px solid var(--line)}
+.stage{min-width:0;min-height:0;position:relative}
+#cir{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+html.fosforo .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+.hint{position:absolute;left:20px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:.82rem;color:var(--mute);z-index:2}
+.hint button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.hint button:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .hint{font-size:1.15rem}
+footer{display:flex;flex-direction:column;gap:14px;padding:12px 20px 18px;border-left:1px solid var(--line);overflow-y:auto;min-height:0}
+.ctx{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:.84rem;line-height:1.42;color:var(--mute)}
+.ctx summary{cursor:pointer;color:var(--ink);font-weight:500;list-style:none}.ctx summary::-webkit-details-marker{display:none}.ctx summary::before{content:'+ ';color:var(--mute)}.ctx details[open] summary::before{content:'− '}.ctx details[open] summary{margin-bottom:4px}
+html.fosforo .ctx{font-size:1.18rem;line-height:1.1}
+.cap{min-width:0;padding-top:6px}
+.cap h2{font:400 2.1rem/1.05 var(--ft);margin:0;letter-spacing:-.015em}
+.cap p{font:italic 400 1.2rem/1.25 var(--ft);margin:4px 0 0;max-width:46ch;text-wrap:pretty}
+html.fosforo .cap h2{font-size:2.4rem;letter-spacing:.03em}html.fosforo .cap p{font-style:normal;font-size:1.4rem;line-height:1.05}
+#av{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;max-width:52ch;font-size:.85rem;line-height:1.35}
+#av li{padding-left:14px;position:relative;color:var(--mute)}
+#av li::before{content:"";position:absolute;left:0;top:.5em;width:6px;height:6px;background:currentColor}
+#av li.q{color:var(--hot)}
+html.fosforo #av{font-size:1.2rem;line-height:1.05}
+.gbox{min-width:0;border-top:1px solid var(--line);padding-top:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;font-size:.92rem}
+.tabs button{border:0;border-bottom:1px solid transparent;padding:2px 0;cursor:pointer;color:var(--mute)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+html.fosforo .tabs{font-size:1.3rem}
+#gleg{font:italic 400 1.02rem/1.25 var(--ft);color:var(--mute);margin:6px 0 2px;min-height:2.5em}
+html.fosforo #gleg{font-style:normal;font-size:1.2rem;line-height:1.05}
+#gr{display:block;width:100%;cursor:zoom-in}
+.gtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+html.fosforo .gtop .lk{font-size:1.3rem}
+#zoom{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:16px 22px 14px}
+#zoom[hidden]{display:none}
+.zh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#zoom .tabs{font-size:1.05rem}html.fosforo #zoom .tabs{font-size:1.45rem}
+#zleg{font:italic 400 1.25rem/1.3 var(--ft);color:var(--mute);margin:8px 0 4px;max-width:80ch}
+html.fosforo #zleg{font-style:normal;font-size:1.45rem;line-height:1.05}
+.zc{flex:1;min-height:0;position:relative}
+#zg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+html.fosforo #zoom .zc::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}
+/* ajustes do componente */
+.pop{position:fixed;z-index:8;background:var(--bg);border:1px solid var(--ink);padding:12px 16px 14px;width:310px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+html.fosforo .pop{border-radius:0;box-shadow:0 0 0 1px var(--line),0 0 24px rgba(47,220,98,.15)}
+.pop[hidden]{display:none}
+.pop .ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.pop h3{font:400 1.55rem/1.05 var(--ft);margin:0}
+html.fosforo .pop h3{font-size:1.8rem}
+.pop small{display:block;color:var(--mute);font-size:.78rem;margin-bottom:4px}
+html.fosforo .pop small{font-size:1.1rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.row>span:first-child{color:var(--mute);white-space:nowrap}
+html.fosforo .row{font-size:1.25rem}
+.seg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:flex-end}
+.seg button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.seg button:hover{color:var(--ink);border-color:var(--ink)}
+.seg button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+.row select{border:0;border-bottom:1px solid var(--ink);padding:2px 0;text-align:right;border-radius:0;max-width:190px}
+.stp{display:flex;align-items:center;gap:8px}
+.stp button{border:1px solid var(--line);width:26px;height:24px;padding:0;cursor:pointer;line-height:1}
+.stp button:hover:not(:disabled){border-color:var(--ink)}
+.stp button:disabled{opacity:.3;cursor:default}
+.stp b{font-weight:400;min-width:4.6em;text-align:center}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--hot)}
+.row .val{min-width:4.6em;text-align:right;white-space:nowrap}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.pre button{border:1px solid var(--line);padding:3px 9px;border-radius:999px;cursor:pointer;font-size:.82rem;color:var(--mute)}
+.pre button:hover{border-color:var(--ink);color:var(--ink)}
+.pre button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+html.fosforo .pre button{border-radius:0;font-size:1.15rem}
+.nota{color:var(--mute);font-size:.8rem;line-height:1.35;margin:8px 0 0}
+html.fosforo .nota{font-size:1.15rem;line-height:1.05}
+/* painéis laterais: ajuda e cálculo */
+.dw{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);z-index:9;background:var(--bg);border-left:1px solid var(--ink);padding:20px 24px 40px;overflow:auto}
+.dw[hidden]{display:none}
+.dw .hh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.dw small{color:var(--mute);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.dw h2{font:400 2rem/1.05 var(--ft);margin:2px 0 0}
+.dw h3{font:500 1.25rem/1.2 var(--ft);margin:18px 0 6px}
+.dw p{font:400 1.1rem/1.45 var(--ft);margin:0 0 12px}
+.dw p.s{color:var(--mute);font-size:.95rem}
+html.fosforo .dw p{font-size:1.32rem;line-height:1.12}html.fosforo .dw h3{font-size:1.5rem}
+.conta{white-space:pre-wrap;font-size:.95rem;line-height:1.55;margin:10px 0 16px}
+.conta .c{color:var(--mute)}
+.conta .h{color:var(--hot)}
+html.fosforo .conta{font-size:1.3rem;line-height:1.15}
+#alvo{width:4em;border:0;border-bottom:1px solid var(--ink);text-align:center;border-radius:0;padding:2px 0}
+#usar{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%}
+#usar:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+#usar:disabled{opacity:.3;cursor:default}
+@media (max-width:1080px){
+  body{overflow:auto;height:auto;min-height:100%}
+  .workspace{display:block;overflow:visible}
+  .stage{height:64vh;min-height:360px}
+  footer{border-left:0;border-top:1px solid var(--line);overflow:visible;display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,520px);gap:14px 28px}
+  .gbox{border-top:0;padding-top:0}
+}
+@media (max-width:760px){
+  footer{grid-template-columns:1fr}
+  .hint{bottom:2px}
+}
+
+.cenas{position:absolute;left:20px;top:6px;z-index:2;font-size:.92rem}
+html.fosforo .cenas{font-size:1.3rem}
+.subtabs{position:absolute;left:20px;top:36px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.subtabs[hidden]{display:none}
+.subtabs button{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;color:var(--mute);cursor:pointer;background:var(--bg)}
+.subtabs button:hover{border-color:var(--ink);color:var(--ink)}
+.subtabs button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+.subtabs .sep{width:1px;height:14px;background:var(--line);margin:0 2px}
+html.fosforo .subtabs{top:42px}
+html.fosforo .subtabs button{border-radius:0;font-size:1.12rem}
+#desb[aria-expanded="true"]{color:var(--hot);border-color:var(--hot)}
+.task{font:400 1.1rem/1.45 var(--ft);margin:6px 0 10px}
+html.fosforo .task{font-size:1.32rem;line-height:1.12}
+.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.fld>span{color:var(--mute)}
+.fld select,.fld input{border:0;border-bottom:1px solid var(--ink);padding:2px 0;border-radius:0;max-width:230px;text-align:right}
+.fld input{width:6em}
+html.fosforo .fld{font-size:1.25rem}
+.crit{display:flex;gap:8px;margin:6px 0;font-size:.88rem;line-height:1.35}
+.crit b{font-weight:500}
+.crit .ic{width:1em;flex:none}
+.crit.ok .ic{color:var(--ink)}.crit.no .ic,.crit.no b{color:var(--hot)}
+html.fosforo .crit{font-size:1.2rem;line-height:1.05}
+.dw .bt{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%;margin-top:10px}
+.dw .bt:hover{background:var(--ink);color:var(--bg)}
+.placar{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem;margin:6px 0}
+html.fosforo .placar{font-size:1.2rem}
+#gt{font:600 .78rem/1 var(--fm);color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin:4px 0 0}
+html.fosforo #gt{font-size:1.1rem}
+
+.passos{margin:8px 0 12px;padding-left:1.4em;font-size:.84rem;color:var(--mute);line-height:1.5}
+.passos li.feito{color:var(--ink)}.passos li.feito::marker{content:'✓ '}
+.passos li.agora{color:var(--hot)}
+html.fosforo .passos{font-size:1.15rem;line-height:1.1}
+.fb{font-size:.9rem;margin:6px 0;padding-left:10px;border-left:2px solid var(--ink)}
+.fb.no{color:var(--hot);border-color:var(--hot)}
+html.fosforo .fb{font-size:1.25rem}
+@media (max-width:760px){.stage{overflow-x:auto;overflow-y:hidden}#cir{right:auto}.cenas{position:sticky;left:0;top:0;padding:6px 20px 0;width:max-content;max-width:100vw}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Capacitores e indutores</h1>
+  <div class="ctl">
+    <button class="lk" id="passb" aria-expanded="false" aria-controls="passp">passo a passo</button>
+    <button class="lk" id="desb" aria-expanded="false" aria-controls="desp">desafio</button>
+    <button class="rb" id="calcb" aria-expanded="false" aria-controls="calcp" title="As contas do circuito">τ</button>
+    <button class="rb" id="helpb" aria-expanded="false" aria-controls="help" title="Como funciona">?</button>
+    <button class="lk" id="fs">tela cheia</button>
+    <button class="lk" id="tema">fósforo</button>
+  </div>
+</header>
+<div class="workspace">
+<main class="stage" id="stage">
+  <nav class="tabs cenas" id="cenas" aria-label="circuito"><button data-v="rc">carga e descarga</button><button data-v="onda">onda quadrada</button><button data-v="pwm">PWM e filtro</button><button data-v="filtros">filtros</button><button data-v="rl">bobina do relé</button><button data-v="assoc">associações</button></nav>
+  <div class="subtabs" id="subtabs" hidden aria-label="modo do circuito"></div>
+  <canvas id="cir" role="img" aria-label="circuito"></canvas>
+  <div class="hint" id="hint"></div>
+</main>
+<footer>
+  <div class="cap"><h2 id="cap-h"></h2><p id="cap-p"></p><ul id="av"></ul><div class="ctx" id="ctx"></div></div>
+  <div class="gbox"><div class="gtop"><div class="tabs" id="gtabs"></div><button class="lk" id="entrar" title="Ver o gráfico em detalhe">entrar no gráfico ⤢</button></div><p id="gleg"></p><canvas id="gr" role="img" aria-label="gráfico"></canvas></div>
+</footer>
+</div>
+<section id="zoom" hidden aria-label="gráfico em detalhe">
+  <div class="zh"><div class="tabs" id="ztabs"></div><button class="rb" id="zx" title="Voltar ao circuito">−</button></div>
+  <p id="zleg"></p>
+  <div class="zc"><canvas id="zg" role="img" aria-label="gráfico em detalhe"></canvas></div>
+  <p class="nota" id="zdica"></p>
+</section>
+<div class="pop" id="pop" hidden role="dialog" aria-label="ajustes do componente"></div>
+<aside class="dw" id="calcp" hidden aria-label="As contas">
+  <div class="hh"><div><small>as contas</small><h2 id="calc-h">Carga</h2></div><button class="lk" id="calc-x">fechar</button></div>
+  <div id="calc-c"></div>
+</aside>
+<aside class="dw" id="passp" hidden aria-label="Passo a passo">
+  <div class="hh"><div><small>passo a passo</small><h2 id="pass-h">Uma conta de cada vez</h2></div><button class="lk" id="pass-x">fechar</button></div>
+  <div id="pass-c"></div>
+</aside>
+<aside class="dw" id="desp" hidden aria-label="Desafio">
+  <div class="hh"><div><small>desafio</small><h2>Seis tarefas</h2></div><button class="lk" id="des-x">fechar</button></div>
+  <div id="des-c"></div>
+</aside>
+<aside class="dw" id="help" hidden aria-label="Como funciona">
+  <div class="hh"><div><small>como funciona</small><h2>Capacitores e indutores</h2></div><button class="lk" id="help-x">fechar</button></div>
+  <h3>Como usar</h3>
+  <p>Escolha o circuito no alto da cena. As chaves mudam com um clique; os outros componentes abrem os próprios ajustes. O tempo corre sozinho, e a janela do gráfico é percorrida em cerca de 6 s, qualquer que seja a constante de tempo; o tempo marcado é sempre o do circuito. Para ver a duração verdadeira, use “tempo real”, disponível em janelas de 1 s ou mais. O botão τ mostra as contas; o passo a passo resolve o circuito aberto uma conta de cada vez; o desafio traz seis tarefas. Em “entrar no gráfico”, passe o mouse para ler cada ponto, como com os cursores do osciloscópio.</p>
+  <h3>Capacitor</h3>
+  <p>Duas placas condutoras, as armaduras, separadas por um isolante, o dielétrico. Ligado a uma fonte, acumula carga positiva numa placa e negativa na outra. A capacitância C é medida em farad (F); na prática usam-se µF, nF e pF. Q = C · V, e a energia guardada é W = C · V² ÷ 2.</p>
+  <h3>Carga e descarga</h3>
+  <p>Ao fechar a chave do circuito RC, a tensão no capacitor não salta de uma vez: cresce depressa no início e cada vez mais devagar, até igualar a da fonte. A corrente faz o contrário: começa em E ÷ R e cai a zero. A rapidez é dada pela constante de tempo τ = R · C, em segundos, com R em ohms e C em farads. Em 1τ, o capacitor chega a 63% da tensão final na carga, ou cai a 37% na descarga; depois de 5τ, considera-se o processo concluído (99%). Exemplo: 10 kΩ e 100 µF dão τ = 1 s e 5τ = 5 s.</p>
+  <h3>Descarga segura</h3>
+  <p>Antes de mexer num circuito, desligue-o e descarregue os capacitores grandes por um resistor de cerca de 1 kΩ e 5 W, por alguns segundos, e confira com o voltímetro na função de tensão contínua. Um capacitor de 4 700 µF com 25 V, por 1 kΩ: τ = 4,7 s, 5τ ≈ 24 s, e o pico de potência no resistor é 25² ÷ 1 000 = 0,63 W. Nunca curto-circuite os terminais com uma chave de fenda: a faísca danifica o capacitor e a ferramenta e pode queimar a mão.</p>
+  <h3>Onda quadrada</h3>
+  <p>Carregado, o capacitor não deixa passar corrente contínua. Com uma tensão que varia, ele se carrega e se descarrega o tempo todo. Com uma onda quadrada, se o semiperíodo T/2 for de pelo menos 5τ, o capacitor completa a carga e a descarga a cada semiciclo. Se for muito menor que τ, a tensão no capacitor fica perto do valor médio, com pequena ondulação: é o princípio do capacitor de filtro.</p>
+  <h3>PWM e filtro RC passa-baixas</h3>
+  <p>O PWM liga e desliga o pino numa frequência fixa; o ciclo ativo D é a fração do período em nível alto. A tensão média é D · E. Um filtro RC passa-baixas, com o resistor em série e o capacitor para o GND, deixa passar a média e atenua a parte que oscila. A frequência de corte é fc = 1 ÷ (2π · R · C): abaixo dela o sinal passa; acima, cai 10 vezes a cada década. Com a frequência do PWM bem acima de fc, a ondulação de pico a pico na saída é cerca de E · D · (1 − D) ÷ (f · R · C), maior com D = 50%. Exemplo: 5 V, 490 Hz, D = 50%, 10 kΩ e 1 µF dão fc = 15,9 Hz e ondulação de 0,26 V. Aumentar R · C reduz a ondulação, mas a saída passa a demorar 5τ para acompanhar uma mudança de D: é a troca entre ondulação e velocidade.</p>
+  <h3>Filtros (passa-baixas, passa-altas, passa-faixa e rejeita-faixa)</h3>
+  <p>Na aba “filtros”, um gerador senoidal aplica um sinal de frequência ajustável a quatro topologias clássicas. No <b>passa-baixas RC</b> (saída no capacitor), frequências abaixo de fc = 1 ÷ (2π · R · C) passam e as altas são atenuadas. No <b>passa-altas RC</b> (saída no resistor), ocorre o inverso: o capacitor bloqueia CC e baixas frequências e deixa passar as altas. No <b>passa-faixa RLC</b> (L e C em série, saída em R), na frequência de ressonância f0 = 1 ÷ (2π · √(L · C)) as reatâncias de L e C se cancelam e o ganho chega a 0 dB; fora da faixa (largura BW = R ÷ (2π · L)), o sinal cai. No <b>rejeita-faixa / notch RLC</b> (saída sobre L + C em série), a ressonância cria um curto para o GND em f0, rejeitando aquela frequência e deixando passar as demais.</p>
+  <h3>Indutor</h3>
+  <p>Bobina de fio que guarda energia no campo magnético, W = L · I² ÷ 2, e se opõe às variações da corrente: vL = L · Δi ÷ Δt. Ao ligar um circuito RL, a corrente cresce com constante de tempo τ = L ÷ R. Exemplo: 100 mH e 70 Ω dão τ = 1,43 ms e 5τ = 7,1 ms. Na aba “carga e descarga”, o modo Indutor (RL) mostra o comportamento dual do capacitor: a corrente sobe com τ = L ÷ R1 enquanto vL cai a zero; na descarga por R2, a corrente cai com τ = L ÷ R2 e vL inverte de sinal. Abrir S1 sem S2 interrompe a corrente, e a bobina real gera um pico.</p>
+  <h3>O pico de tensão da bobina</h3>
+  <p>Ao desligar o transistor, a corrente da bobina não pode parar de repente. Sem caminho, ela carrega a pequena capacitância do transistor e da fiação, e a energia L · I² ÷ 2 vira C · V² ÷ 2: o pico fica perto de E + I · √(L ÷ C). Na bobina de 100 mH e 70 Ω com 5 V, I = 71 mA; com 1 nF, o pico passa de 700 V, muito acima dos 45 V do BC337: o transistor rompe, e um contato faiscaria. O diodo de roda livre, em paralelo com a bobina e com o catodo no positivo, dá caminho à corrente: o transistor fica com só E + 0,7 V. O preço é a demora: a corrente cai com τ = L ÷ R, e o relé solta alguns milissegundos depois. Um zener em série com o diodo limita a tensão em E + Vz + 0,7 V e faz a corrente cair mais depressa.</p>
+  <h3>Relé e solenoide</h3>
+  <p>O relé é uma chave acionada por um eletroímã: a corrente na bobina move a armadura, e o comum passa do contato NF para o NA. Bobina de válvula de 24 V e 4,8 W: I = P ÷ V = 0,2 A; R = V ÷ I = 120 Ω. Uma leitura perto disso no ohmímetro indica bobina boa; OL, bobina aberta.</p>
+  <h3>Associações</h3>
+  <p>Resistores e indutores em série se somam; em paralelo, soma-se o inverso. Com capacitores é o contrário: em paralelo se somam; em série, soma-se o inverso. Capacitores em série recebem a mesma carga, Q = Ceq · E, e a tensão se divide na razão inversa das capacitâncias: o menor fica com a maior tensão. Em paralelo, todos ficam com a mesma tensão, e a tensão de trabalho da associação é a menor entre as dos capacitores. As fórmulas dos indutores valem sem acoplamento magnético entre eles.</p>
+  <h3>Tipos de capacitores</h3>
+  <p>Cerâmico: de pF a alguns µF, não polarizado; desacoplamento de CIs e altas frequências. Filme (poliéster, polipropileno): de nF a alguns µF, não polarizado; filtros, temporização, circuitos ligados à rede. Eletrolítico de alumínio: de 1 µF a dezenas de milhares de µF, polarizado; filtros de fontes. Tântalo: décimos a centenas de µF, polarizado; menor e mais estável, mais caro. Supercapacitor: décimos a milhares de farads; reserva de energia e retenção de memória.</p>
+  <h3>Simplificações</h3>
+  <p class="s">Fonte, gerador, chaves e fios ideais; capacitores sem fuga e sem resistência série; indutores sem saturação. Na bobina, R é a resistência do enrolamento. O transistor saturado tem 0 V; cortado, é uma capacitância parasita (1 nF, ajustável clicando no transistor) com perdas de 100 kΩ, sem ruptura: o pico mostrado é o que a bobina produziria, e o simulador avisa quando passa da tensão máxima do transistor. Abaixo de −0,7 V, a junção base-coletor conduz e segura o coletor. Diodo com 0,7 V; zener de 24 V. O relé fecha o NA com 70% da corrente nominal e solta abaixo de 30%; o tempo mecânico da armadura não é simulado. No desafio, a leitura do gráfico tem tolerância de 6%; as contas, de 2%.</p>
+  <h3>Vocabulário</h3>
+  <p class="s">Capacitor = condensador · armadura = placa · dielétrico = isolante entre as placas · indutor = bobina · NA / NF = normalmente aberto / fechado · diodo de roda livre = flyback · τ = constante de tempo · D = ciclo ativo (duty cycle) · fc = frequência de corte.</p>
+</aside>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const tema=()=>document.documentElement.classList.contains('fosforo');
+try{if((localStorage.getItem('sim-tema')||localStorage.getItem('ci-tema'))==='fosforo')document.documentElement.className='fosforo';}catch(e){}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const vir=s=>String(s).replace('.',',');
+const sig3=(x,n)=>vir(+x.toPrecision(n||3));
+function si(v,u,n){if(!isFinite(v))return '—';if(Math.abs(v)<1e-13)v=0;const a=Math.abs(v);const P=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+  let m=[1,''];if(a>0)m=P.find(p=>a>=p[0]*.99995)||P[P.length-1];return sig3(v/m[0],n||3)+' '+m[1]+u;}
+const fV=v=>!isFinite(v)?'—':Math.abs(v)<1e-4?'0,00 V':Math.abs(v)<.1?si(v,'V'):vir(Math.abs(v)<10?v.toFixed(2):Math.abs(v)<100?v.toFixed(1):v.toFixed(0))+' V';
+const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v,'H'),fQ=v=>si(v,'C'),fW=v=>si(v,'J'),fHz=v=>si(v,'Hz');
+const fR=r=>r===Infinity?'sem':si(r,'Ω');
+const fE=v=>vir(+v.toFixed(1))+' V';
+const pct=x=>vir(Math.round(x*100))+'%';
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
+  'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3};
+const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
+const nice=x=>{const e=10**Math.floor(Math.log10(x)),m=x/e;return (m<=1?1:m<=2?2:m<=5?5:10)*e;};
+
+/* ---------- listas de valores ---------- */
+const E12=[10,12,15,18,22,27,33,39,47,56,68,82];
+const RLIST=[10,100,1000,10000,100000].flatMap(d=>E12.map(m=>m*d)).filter(r=>r>=100).concat([1e6]);
+const CLIST=[1e-9,1e-8,1e-7,1e-6,1e-5,1e-4,1e-3].flatMap(d=>[1,2.2,4.7].map(m=>+(m*d).toPrecision(3)));
+const ELIST=[];for(let v=1;v<=30.001;v+=.5)ELIST.push(+v.toFixed(1));
+const FLIST=[.1,1,10,100,1000].flatMap(d=>[1,2,5].map(m=>+(m*d).toPrecision(3))).concat([10000]);
+const PWMF=[50,100,245,490,980,2000,5000,10000,20000,50000];
+const LLIST=[.01,.022,.047,.1,.22,.47,1];
+const RLR=[10,22,47,70,100,120,220,400,470,1000];
+const CPLIST=[1e-10,4.7e-10,1e-9,4.7e-9];
+const ACLIST=[1e-8,2.2e-8,4.7e-8,1e-7,2.2e-7,4.7e-7,1e-6,2e-6,2.2e-6,4.7e-6,1e-5,2.2e-5,4.7e-5,1e-4,2.2e-4,4.7e-4,1e-3];
+const ALLIST=[.001,.0022,.0047,.01,.015,.022,.047,.1,.22,.47];
+const VTLIST=[6.3,10,16,25,35,50,63,100];
+const ix=(L,v)=>{let b=0,bd=1e99;L.forEach((x,i)=>{const d=Math.abs(Math.log(x/v));if(d<bd){bd=d;b=i;}});return b;};
+
+/* ---------- linha do tempo de um capacitor ---------- */
+// Cada manobra abre um trecho: vC tende a vf com constante tau a partir de v0. A corrente sai da fonte do trecho (vs) pelo R do trecho.
+const linha=()=>({t:0,segs:[],win:null,tEv:null});
+const vSeg=(s,t)=>s.tau===Infinity?s.v0:s.tau<=0?s.vf:s.vf+(s.v0-s.vf)*Math.exp(-(t-s.t0)/s.tau);
+const iSeg=(s,t)=>s.ifix!==undefined?s.ifix:s.R===Infinity?0:(s.vs-vSeg(s,t))/s.R;
+function segEm(o,t){const S_=o.segs;if(!S_.length)return null;let lo=0,hi=S_.length-1;if(t<S_[0].t0)return null;while(lo<hi){const m=(lo+hi+1)>>1;if(S_[m].t0<=t)lo=m;else hi=m-1;}return S_[lo];}
+const vEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?vSeg(s,Math.max(t,s.t0)):0;};
+const iEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?iSeg(s,Math.max(t,s.t0)):0;};
+function trecho(o,p,v0){const v=v0!==undefined?v0:vEm(o,o.t);const s=Object.assign({t0:o.t,v0:v},p);if(s.tau===Infinity)s.vf=v;
+  const L=o.segs;if(L.length&&L[L.length-1].t0>=o.t)L.pop();L.push(s);
+  if(L.length>6000){const lim=o.t-(o.win?o.win.W:0)*1.6;let n=0;while(n<L.length-2&&L[n+1].t0<lim)n++;if(n)L.splice(0,n);}}
+// manobra: nova janela se a anterior acabou ou se a escala mudou muito
+function manobra(o,W){if(!o.win||o.t>=o.win.t0+o.win.W)o.win={t0:o.t,W};o.tEv=o.t;}
+const desde=o=>o.tEv==null?0:o.t-o.tEv;
+
+/* ---------- carga e descarga (circuito RC unificado) ---------- */
+const ELS={r10k:{n:'resistor de 10 kΩ, 1/4 W',c:'10 kΩ · 1/4 W',R:10000,P:.25},r1k:{n:'resistor de 1 kΩ, 5 W',c:'1 kΩ · 5 W',R:1000,P:5},r10:{n:'resistor de 10 Ω, 1/4 W',c:'10 Ω · 1/4 W',R:10,P:.25},fenda:{n:'chave de fenda (curto)',c:'chave de fenda',R:.02,P:0}};
+const RC=Object.assign(linha(),{E:12,R1:10000,C:100e-6,el:'r10k',s1:false,s2:false,dmg:false,burn:false,faisca:0,vEv:0});
+const elRC=()=>ELS[RC.el];
+const tauC=()=>RC.R1*RC.C, tauD=()=>elRC().R*RC.C;
+const tauRC=()=>{const R1=RC.R1,R2=elRC().R;if(RC.s1&&RC.s2)return (R1*R2/(R1+R2))*RC.C;return RC.s2?R2*RC.C:R1*RC.C;};
+function reRC(){const R1=RC.R1,R2=elRC().R;
+  if(RC.s1&&RC.s2){const Req=R1*R2/(R1+R2),Vth=RC.E*R2/(R1+R2);trecho(RC,{vf:Vth,tau:Req*RC.C,vs:Vth,R:Req,s1:true,s2:true,R1,R2,E:RC.E});}
+  else if(RC.s1)trecho(RC,{vf:RC.E,tau:R1*RC.C,vs:RC.E,R:R1,s1:true,s2:false,R1,R2,E:RC.E});
+  else if(RC.s2)trecho(RC,{vf:0,tau:R2*RC.C,vs:0,R:R2,s1:false,s2:true,R1,R2,E:RC.E});
+  else trecho(RC,{tau:Infinity,R:Infinity,s1:false,s2:false,R1,R2,E:RC.E});}
+const i1RC=(t)=>{const s=segEm(RC,t)||RC.segs[0];return s&&s.s1?(s.E-vSeg(s,Math.max(t,s.t0)))/s.R1:0;};
+const i2RC=(t)=>{const s=segEm(RC,t)||RC.segs[0];return s&&s.s2?vSeg(s,Math.max(t,s.t0))/s.R2:0;};
+/* ---------- carga e descarga de indutor (RL) ---------- */
+const RLc=Object.assign(linha(),{E:12,R1:100,R2:100,L:.1,s1:false,s2:false,iEv:0,pico:false});
+const tauLC=()=>RLc.L/RLc.R1, tauLD=()=>RLc.L/RLc.R2;
+const tauRLc=()=>{const R1=RLc.R1,R2=RLc.R2;if(RLc.s1&&RLc.s2)return RLc.L/(R1*R2/(R1+R2));return RLc.s2?RLc.L/R2:RLc.L/R1;};
+function reRLc(){const R1=RLc.R1,R2=RLc.R2;
+  if(RLc.s1&&RLc.s2){const Rth=R1*R2/(R1+R2),Vth=RLc.E*R2/(R1+R2);trecho(RLc,{vf:Vth/Rth,tau:RLc.L/Rth,vs:Vth,R:Rth,s1:true,s2:true,R1,R2,E:RLc.E});}
+  else if(RLc.s1)trecho(RLc,{vf:RLc.E/R1,tau:RLc.L/R1,vs:RLc.E,R:R1,s1:true,s2:false,R1,R2,E:RLc.E});
+  else if(RLc.s2)trecho(RLc,{vf:0,tau:RLc.L/R2,vs:0,R:R2,s1:false,s2:true,R1,R2,E:RLc.E});
+  else trecho(RLc,{vf:0,tau:0,vs:0,R:Infinity,s1:false,s2:false,R1,R2,E:RLc.E},0);}
+// em RLc, vEm(RLc,t) guarda a corrente iL(t); a tensão no indutor é vL = vs - iL * R
+const iL_Em=t=>vEm(RLc,t);
+const vL_Em=t=>{const s=segEm(RLc,t)||RLc.segs[0];if(!s||s.R===Infinity)return 0;return s.vs-vSeg(s,Math.max(t,s.t0))*s.R;};
+
+/* ---------- filtros (passa-baixas, passa-altas, passa-faixa, rejeita-faixa) ---------- */
+const FFLIST=[10,15,22,33,47,68,100,150,220,330,470,680,1000,1500,2200,3300,4700,6800,10000,15000,22000,33000,47000,68000,100000];
+const FL={tipo:'pb',E:5,f:1000,R:1000,C:100e-9,L:10e-3,t:0};
+const f0FL=()=>FL.tipo==='pb'||FL.tipo==='pa'?1/(2*Math.PI*FL.R*FL.C):1/(2*Math.PI*Math.sqrt(FL.L*FL.C));
+const bwFL=()=>FL.R/(2*Math.PI*FL.L);
+const qFL=()=>Math.sqrt(FL.L/FL.C)/FL.R;
+function respFL(f){const w=2*Math.PI*f;
+  if(FL.tipo==='pb'){const x=w*FL.R*FL.C;return {mag:1/Math.sqrt(1+x*x),phi:-Math.atan(x)};}
+  if(FL.tipo==='pa'){const x=w*FL.R*FL.C;return {mag:x/Math.sqrt(1+x*x),phi:Math.PI/2-Math.atan(x)};}
+  const X=w*FL.L-1/(w*FL.C),R=FL.R,Z=Math.hypot(R,X);
+  if(FL.tipo==='pf')return {mag:R/Z,phi:-Math.atan2(X,R)};
+  return {mag:Math.abs(X)/Z,phi:(X>=0?Math.PI/2:-Math.PI/2)-Math.atan2(X,R)};}
+const dbFL=f=>{const m=Math.max(1e-5,respFL(f).mag);return 20*Math.log10(m);};
+
+
+/* ---------- gerador: onda quadrada e PWM ---------- */
+// alto: nível do gerador agora; prox: instante da próxima borda
+const gerador=(o)=>Object.assign(linha(),o,{alto:false,prox:Infinity,regime:false});
+const ON=gerador({E:5,R:10000,C:100e-9,f:10,D:.5,on:false});
+const PW=gerador({E:5,R:10000,C:1e-6,f:490,D:.5,on:true});
+const tauG=o=>o.R*o.C;
+const vinG=o=>o.on&&o.alto?o.E:0;
+function reG(o){trecho(o,{vf:vinG(o),tau:tauG(o),vs:vinG(o),R:o.R});}
+function bordaG(o){const T=1/o.f;if(!o.on||o.D<=0||o.D>=1){o.alto=o.on&&o.D>=1;o.prox=Infinity;return;}o.prox=o.t+(o.alto?o.D:1-o.D)*T;}
+function ligaG(o,on){o.on=on;o.alto=on;o.regime=false;bordaG(o);reG(o);}
+function avancaG(o,dt){const fim=o.t+dt;let n=0;while(o.prox<=fim&&n++<200000){o.t=o.prox;o.alto=!o.alto;bordaG(o);reG(o);}o.t=fim;}
+function regimeG(o){const s=ssG(o),T=1/o.f,W=janG(o),k=Math.ceil(W/T)+2,t1=o.t;o.segs=[];o.on=true;o.t=t1-k*T;o.alto=true;bordaG(o);reG(o);o.segs[0].v0=s.min;avancaG(o,t1-o.t);o.regime=true;}
+// regime permanente: vmáx no fim do nível alto, vmín no fim do baixo
+function ssG(o){const T=1/o.f,tau=tauG(o),a=Math.exp(-o.D*T/tau),b=Math.exp(-(1-o.D)*T/tau);if(o.D<=0)return {max:0,min:0,med:0};if(o.D>=1)return {max:o.E,min:o.E,med:o.E};
+  const max=o.E*(1-a)/(1-a*b);return {max,min:max*b,med:o.D*o.E};}
+const janG=o=>o===ON?4/o.f:10/o.f;
+const fcPW=()=>1/(2*Math.PI*PW.R*PW.C);
+const ondAprox=o=>o.E*o.D*(1-o.D)/(o.f*o.R*o.C);
+
+/* ---------- bobina do relé ---------- */
+// O transistor saturado tem 0 V. Cortado, sem proteção, é a capacitância parasita Cp com perdas RPAR: a bobina forma um circuito LC amortecido.
+const VD=.7,VZ=24,RPAR=1e5,VCEO=45;
+const RL={E:5,L:.1,R:70,on:false,prot:'diodo',Cp:1e-9,t:0,ev:null,win:null,tEv:null,ultimo:null,pico:null};
+const IRL=()=>RL.E/RL.R,tauRL=()=>RL.L/RL.R;
+const picoEst=(o,i0)=>o.E+i0*Math.sqrt(o.L/o.Cp);
+function lc(o,i0){const T0=2*Math.PI*Math.sqrt(o.L*o.Cp),h=T0/160,al=o.R/(2*o.L)+1/(2*RPAR*o.Cp),dur=Math.min(Math.max(12/al,8*o.L/o.R),T0*4000),n=Math.min(60000,Math.ceil(dur/h));
+  const ts=new Float64Array(n+1),is=new Float64Array(n+1),vs=new Float64Array(n+1);let i=i0,v=0;
+  // abaixo de −0,7 V, a junção base-coletor conduz e segura a tensão (o coletor não desce mais)
+  const f=(i,v)=>{const dv=(i-v/RPAR)/o.Cp;return [(o.E-i*o.R-v)/o.L,v<=-VD&&dv<0?0:dv];};
+  for(let k=0;k<=n;k++){ts[k]=k*h;is[k]=i;vs[k]=v;const a=f(i,v),b=f(i+a[0]*h/2,v+a[1]*h/2),c=f(i+b[0]*h/2,v+b[1]*h/2),d=f(i+c[0]*h,v+c[1]*h);
+    i+=h/6*(a[0]+2*b[0]+2*c[0]+d[0]);v=Math.max(-VD,v+h/6*(a[1]+2*b[1]+2*c[1]+d[1]));}
+  let pk=0,tp=0,tr=Infinity;for(let k=0;k<=n;k++){if(vs[k]>pk){pk=vs[k];tp=ts[k];}if(tr===Infinity&&is[k]<.3*o.E/o.R)tr=ts[k];}
+  return {h,n,ts,is,vs,pk,tp,tr,T0};}
+// estado da bobina num instante relativo ao último evento
+function ivRL(ev,tr){const o=ev.p;
+  if(ev.on){const I=o.E/o.R;return [I+(ev.i0-I)*Math.exp(-tr/(o.L/o.R)),0];}
+  if(ev.i0<=1e-9)return [0,o.E];
+  if(ev.prot!=='nenhuma'){const k=ev.vc/o.R;if(tr>=ev.tf)return [0,o.E];return [(ev.i0+k)*Math.exp(-tr/(o.L/o.R))-k,o.E+ev.vc];}
+  const A=ev.lc;if(tr>=A.ts[A.n])return [o.E/(o.R+RPAR),o.E*RPAR/(o.R+RPAR)];const k=Math.min(A.n-1,Math.floor(tr/A.h)),f=(tr-A.ts[k])/A.h;return [A.is[k]+(A.is[k+1]-A.is[k])*f,A.vs[k]+(A.vs[k+1]-A.vs[k])*f];}
+const agoraRL=()=>RL.ev?ivRL(RL.ev,RL.t-RL.ev.t0):[0,RL.on?0:RL.E];
+function releRL(ev,tr){const I=ev.p.E/ev.p.R;if(ev.on)return ev.rel0||ivRL(ev,tr)[0]>=.7*I;return ev.rel0&&tr<ev.trel;}
+const releAgora=()=>RL.ev?releRL(RL.ev,RL.t-RL.ev.t0):false;
+function eventoRL(on){const [i0]=agoraRL(),rel0=releAgora(),p={E:RL.E,L:RL.L,R:RL.R,Cp:RL.Cp},ev={t0:RL.t,on,i0,rel0,p,prot:RL.prot};
+  if(!on){const I=RL.E/RL.R,tau=RL.L/RL.R;
+    if(RL.prot!=='nenhuma'){ev.vc=RL.prot==='zener'?VD+VZ:VD;const k=ev.vc/RL.R;ev.tf=i0>1e-9?tau*Math.log((i0+k)/k):0;ev.trel=i0>.3*I?tau*Math.log((i0+k)/(.3*I+k)):0;ev.pk=i0>1e-9?RL.E+ev.vc:RL.E;}
+    else if(i0>1e-9){ev.lc=lc(p,i0);ev.pk=ev.lc.pk;ev.trel=ev.lc.tr===Infinity?0:ev.lc.tr;}
+    else{ev.pk=RL.E;ev.trel=0;}
+    RL.ultimo={prot:RL.prot,pk:ev.pk,i0,est:i0>1e-9?(RL.prot==='nenhuma'?picoEst(RL,i0):RL.E+ev.vc):RL.E,trel:ev.trel};}
+  RL.ev=ev;RL.evs=(RL.evs||[]);RL.evs.push(ev);if(RL.evs.length>40)RL.evs.splice(0,RL.evs.length-40);}
+function mudaRL(on){RL.on=on;eventoRL(on);manobra(RL,6*tauRL());}
+// mudar a bobina ou a fonte com o transistor ligado recomeça a subida a partir da corrente atual
+function reRL(){if(RL.on){eventoRL(true);}}
+
+/* ---------- associações ---------- */
+const AS={kind:'C',mode:'serie',n:2,vals:[1e-6,2e-6,4.7e-6],vt:[25,25,25],E:12,lv:[.01,.015,.022]};
+function assoc(){const isC=AS.kind==='C',v=(isC?AS.vals:AS.lv).slice(0,AS.n),vt=AS.vt.slice(0,AS.n);const sumInv=a=>1/a.reduce((s,x)=>s+1/x,0),sum=a=>a.reduce((s,x)=>s+x,0);
+  const eq=isC?(AS.mode==='serie'?sumInv(v):sum(v)):(AS.mode==='serie'?sum(v):sumInv(v)),r={eq,v,vt,isC};
+  if(isC){r.Q=eq*AS.E;if(AS.mode==='serie'){r.V=v.map(c=>r.Q/c);r.Qi=v.map(()=>r.Q);r.over=r.V.map((x,i)=>x>vt[i]);}else{r.V=v.map(()=>AS.E);r.Qi=v.map(c=>c*AS.E);r.vtmin=Math.min(...vt);r.over=vt.map(x=>AS.E>x);}}
+  return r;}
+
+/* ---------- estado geral ---------- */
+const S={cena:'rc',rcModo:'rc',g:{pwm:'t',filtros:'f',rl:'t'},real:false,pausa:false,des:null,congela:false};
+// durante uma tarefa do desafio, os valores calculados ficam escondidos
+const oc=()=>!!(S.des&&!S.des.done&&!S.des.last),q=s=>oc()?'?':s;
+const objCena=()=>S.cena==='rc'?(S.rcModo==='rl'?RLc:RC):S.cena==='filtros'?FL:({onda:ON,pwm:PW,rl:RL})[S.cena];
+reRC();reRLc();reG(ON);ligaG(PW,true);regimeG(PW);
+
+/* ---------- desenho: base ---------- */
+function cores(){const f=tema();return {ink:f?'#2fdc62':'#111',mute:f?'#1c9447':'#8c8c8c',dim:f?'#0f5a28':'#d6d6d6',band:f?'#062312':'#f4f4f4',hot:f?'#c9ffd8':'#ff3d00',bg:f?'#020a04':'#fff',
+  carga:f?'rgba(201,255,216,':'rgba(255,61,0,',lamp:f?'#c9ffd8':'#ffc400',mono:f?'VT323,monospace':'"DM Mono",ui-monospace,monospace',text:f?'VT323,monospace':'"Instrument Serif",Georgia,serif',fs:f?1.28:1,f};}
+let C=cores();
+function mk(g){return {
+  T:(s,x,y,sz,col,al,f,maxw)=>{g.font=`${sz*C.fs}px ${f||C.mono}`;g.fillStyle=col||C.ink;g.textAlign=al||'center';g.textBaseline='middle';if(maxw){const w=g.measureText(s).width;if(w>maxw){g.save();g.translate(x,y);g.scale(maxw/w,1);g.fillText(s,0,0);g.restore();return;}}g.fillText(s,x,y);},
+  L:(p,col,lw,dash)=>{g.strokeStyle=col;g.lineWidth=lw||1.6;g.setLineDash(dash||[]);g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([]);},
+  P:(x,y,r,col)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=col;g.fill();},
+  B:(x,y,w,h)=>{g.fillStyle=C.bg;g.fillRect(x,y,w,h);}};}
+function prep(cv,vw,vh){const w=cv.getBoundingClientRect().width||600,k=Math.min(1.2,w/vw),h=Math.round(vh*k),d=Math.min(2,devicePixelRatio||1);cv.style.height=h+'px';
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  const g=cv.getContext('2d');g.setTransform(d*k,0,0,d*k,(w-vw*k)/2*d,0);g.fillStyle=C.bg;g.fillRect(-2000,-10,6000,4000);return g;}
+let HIT=[],TR={k:1,ox:0,oy:0},HOV=null,SEL=null;
+function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas').offsetHeight||24)+(sub&&!sub.hidden?(sub.offsetHeight||28)+16:10);
+  // no celular a cena fica larga e rola de lado, para o texto do esquema continuar legível
+  if(matchMedia('(max-width:760px)').matches){const w=Math.max(st.clientWidth,860),h=Math.round(tp+w/vw*vh+64);cv.style.width=w+'px';if(Math.abs(st.offsetHeight-h)>2)st.style.height=h+'px';}
+  else{if(st.style.height)st.style.height='';cv.style.width='';cv.style.height='';}
+  const r=cv.getBoundingClientRect(),W=r.width||800,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
+const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+const casa=(a,r)=>a&&a.k===r.k;
+function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
+  g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
+
+/* ---------- componentes ---------- */
+function resZ(g,x0,y0,x1,y1,col){const n=6,dx=(x1-x0)/n,dy=(y1-y0)/n,len=Math.hypot(x1-x0,y1-y0),nx=-(y1-y0)/len*7,ny=(x1-x0)/len*7;
+  g.strokeStyle=col||C.ink;g.lineWidth=1.6;g.beginPath();g.moveTo(x0,y0);for(let i=0;i<n;i++){g.lineTo(x0+dx*(i+.25)+nx,y0+dy*(i+.25)+ny);g.lineTo(x0+dx*(i+.75)-nx,y0+dy*(i+.75)-ny);}g.lineTo(x1,y1);g.stroke();}
+// calor no resistor: fundo laranja proporcional a P ÷ Pnominal
+function resH(g,u,x,y,calor){u.B(x-40,y-11,80,22);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-38,y-10,76,20);g.globalAlpha=1;}resZ(g,x-36,y,x+36,y);u.L([[x-40,y],[x-36,y]],C.ink);u.L([[x+36,y],[x+40,y]],C.ink);}
+function resV(g,u,x,y,calor){u.B(x-11,y-40,22,80);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-10,y-38,20,76);g.globalAlpha=1;}resZ(g,x,y-36,x,y+36);u.L([[x,y-40],[x,y-36]],C.ink);u.L([[x,y+36],[x,y+40]],C.ink);}
+// bateria vertical: placa longa (positivo) em cima
+function fonteV(g,u,x,y,txt,sub){u.B(x-24,y-18,48,36);u.L([[x-20,y-6],[x+20,y-6]],C.ink,2);u.L([[x-10,y+6],[x+10,y+6]],C.ink,5);u.T('+',x+26,y-14,13,C.mute);
+  u.T(txt,x-30,y-6,15,C.ink,'right');if(sub)u.T(sub,x-30,y+12,12,C.mute,'right');}
+function chaveH(g,u,x1,x2,y,fech,lab,sub){u.B(x1-3,y-30,x2-x1+6,36);u.P(x1,y,3.6,C.ink);u.P(x2,y,3.6,C.ink);
+  if(fech)u.L([[x1,y],[x2,y]],C.ink,2.6);else u.L([[x1,y],[x2-6,y-24]],C.ink,2.6);u.T(lab,(x1+x2)/2,y+18,14,C.ink);if(sub)u.T(sub,(x1+x2)/2,y+34,11.5,fech?C.hot:C.mute);}
+// capacitor com as placas horizontais, num fio vertical; frac é a carga relativa, para pintar entre as placas
+function capV(g,u,x,y,frac,pol){const w=44,gp=7;u.B(x-w/2-4,y-gp-4,w+8,2*gp+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-w/2+3,y-gp+2,w-6,2*gp-4);}
+  u.L([[x-w/2,y-gp],[x+w/2,y-gp]],C.ink,3);if(pol){g.beginPath();g.moveTo(x-w/2,y+gp+3);g.quadraticCurveTo(x,y+gp-5,x+w/2,y+gp+3);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-w/2-8,y-gp-6,13,C.ink);}
+  else u.L([[x-w/2,y+gp],[x+w/2,y+gp]],C.ink,3);
+  const n=Math.round(5*a);for(let k=0;k<n;k++){const xx=x-w/2+6+k*(w-12)/4;u.T(frac>0?'+':'−',xx,y-gp-8,10,C.hot);u.T(frac>0?'−':'+',xx,y+gp+9,10,C.hot);}}
+function capH(g,u,x,y,frac,pol){const h=44,gp=7;u.B(x-gp-4,y-h/2-4,2*gp+8,h+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-gp+2,y-h/2+3,2*gp-4,h-6);}
+  u.L([[x-gp,y-h/2],[x-gp,y+h/2]],C.ink,3);if(pol){g.beginPath();g.moveTo(x+gp+3,y-h/2);g.quadraticCurveTo(x+gp-5,y,x+gp+3,y+h/2);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-gp-8,y-h/2-6,13,C.ink);}
+  else u.L([[x+gp,y-h/2],[x+gp,y+h/2]],C.ink,3);}
+function bobV(g,u,x,y0,y1){u.B(x-12,y0,24,y1-y0);const n=4,h=(y1-y0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x,y0);for(let k=0;k<n;k++)g.arc(x,y0+h*k+h/2,h/2,-Math.PI/2,Math.PI/2,false);g.stroke();}
+function bobH(g,u,x0,x1,y){u.B(x0,y-14,x1-x0,16);const n=4,w=(x1-x0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x0,y);for(let k=0;k<n;k++)g.arc(x0+w*k+w/2,y,w/2,Math.PI,0,false);g.stroke();}
+// diodo vertical com o catodo para cima; zener com o catodo para baixo
+function diodoV(g,u,x,y){u.B(x-12,y-12,24,24);g.beginPath();g.moveTo(x-10,y+9);g.lineTo(x+10,y+9);g.lineTo(x,y-8);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-10,y-8],[x+10,y-8]],C.ink,1.8);}
+function zenerV(g,u,x,y){u.B(x-14,y-12,28,24);g.beginPath();g.moveTo(x-10,y-8);g.lineTo(x+10,y-8);g.lineTo(x,y+9);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-14,y+5],[x-10,y+9],[x+10,y+9],[x+14,y+13]],C.ink,1.8);}
+function tbj(g,u,x,y,morto){g.beginPath();g.arc(x,y,24,0,7);g.fillStyle=morto?C.band:C.bg;g.fill();g.strokeStyle=morto?C.hot:C.ink;g.lineWidth=1.6;g.stroke();
+  u.L([[x-8,y-13],[x-8,y+13]],C.ink,3);u.L([[x-30,y],[x-8,y]],C.ink,1.6);u.L([[x-8,y-6],[x+10,y-20],[x+10,y-30]],C.ink,1.6);u.L([[x-8,y+6],[x+10,y+20],[x+10,y+30]],C.ink,1.6);
+  const a=Math.atan2(10,14),bx=x+8,by=y+18;g.beginPath();g.moveTo(bx,by);g.lineTo(bx-8*Math.cos(a-.45),by-8*Math.sin(a-.45));g.lineTo(bx-8*Math.cos(a+.45),by-8*Math.sin(a+.45));g.closePath();g.fillStyle=C.ink;g.fill();}
+function lampada(g,u,x,y,on){if(on){const gr=g.createRadialGradient(x,y,4,x,y,46);gr.addColorStop(0,C.lamp);gr.addColorStop(1,C.f?'rgba(201,255,216,0)':'rgba(255,196,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,46,0,7);g.fill();}
+  g.beginPath();g.arc(x,y,16,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-11,y-11],[x+11,y+11]],on?C.lamp:C.ink,1.6);u.L([[x-11,y+11],[x+11,y-11]],on?C.lamp:C.ink,1.6);}
+function vazio(g,u,x,y,w,h,t){g.setLineDash([4,4]);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();g.setLineDash([]);u.T(t,x+w/2,y+h/2,10.5,C.mute,'center',C.mono,w-6);}
+// caixa de um gerador: ícone da onda conforme o ciclo ativo
+function caixaG(g,u,x,y,w,h,tit,D,on,linhas){g.strokeStyle=C.ink;g.lineWidth=1.6;u.B(x,y,w,h);g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();u.T(tit,x+w/2,y+16,15,C.mute,'center',C.text);
+  const x0=x+14,x1=x+w-14,yb=y+50,yt=y+32,n=3,p=(x1-x0)/n,pts=[[x0,yb]];if(D>=1)pts.push([x0,yt],[x1,yt]);else if(D<=0)pts.push([x1,yb]);else for(let k=0;k<n;k++){const a=x0+k*p;pts.push([a,yb],[a,yt],[a+p*D,yt],[a+p*D,yb]);}pts.push([x1,yb]);
+  u.L(pts,on?C.hot:C.mute,1.8);(linhas||[]).forEach((l,i)=>u.T(l,x+w/2,y+70+i*17,i?12:14,i?C.mute:C.ink,'center',C.mono,w-8));}
+// rótulos: nome em cima, valores embaixo; corrente nos fios em laranja
+const F1=14,F2=12.5;
+function lab(u,x,y,linhas,al,mw){linhas.filter(Boolean).forEach((l,i)=>{const [t,k]=Array.isArray(l)?l:[l,i?'v':'n'];u.T(t,x,y+i*17,i===0?F1:F2,k==='h'?C.hot:k==='n'?C.ink:C.mute,al||'left',C.mono,mw||190);});}
+function cur(u,x,y,i,seta,al){if(!(Math.abs(i)>1e-9))return;u.T(`${seta} ${fI(Math.abs(i))}`,x,y,F2,C.hot,al||'left');}
+function leituras(u,x,y,w,linhas){linhas.filter(Boolean).forEach(([a,b,q],i)=>{const yy=y+i*21;u.T(a,x,yy,12.5,C.mute,'left',C.mono,w*.52);u.T(b,x+w,yy,13,q?C.hot:C.ink,'right',C.mono,w*.44);});}
+const titulo=(u,t)=>u.T(t,0,14,13,C.mute,'left',C.text);
+// pontos de corrente: andam pelo fio com velocidade proporcional à corrente relativa
+const FX={};let dtR=0;
+function fluxo(g,key,pts,rel){if(!isFinite(rel)||Math.abs(rel)<.004)return;const sp=24;FX[key]=((FX[key]||0)+Math.sign(rel)*Math.min(1,Math.sqrt(Math.abs(rel)))*80*dtR)%sp;
+  let L=0;const seg=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(l);L+=l;}
+  g.fillStyle=C.hot;g.globalAlpha=.85;for(let s=((FX[key]%sp)+sp)%sp;s<L;s+=sp){let r=s,i=0;while(i<seg.length-1&&r>seg[i]){r-=seg[i];i++;}const f=r/seg[i],a=pts[i],b=pts[i+1];g.beginPath();g.arc(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,2.4,0,7);g.fill();}g.globalAlpha=1;}
+
+/* ---------- cenas ---------- */
+const VW=900,VH=380;
+const relT=(o,tau)=>o.tEv==null?'—':oc()?fT(desde(o)):`${fT(desde(o))} · ${vir((desde(o)/tau).toFixed(2))} τ`;
+function cenaRC(){const o=RC,el=elRC(),g=prepCena($('#cir'),VW,VH),u=mk(g),tau=tauRC(),v=vEm(o,o.t),ic=iEm(o,o.t),i1=i1RC(o.t),i2=i2RC(o.t),x0=86,xc=366,xe=536,yT=90,yB=290,yc=190;HIT=[];
+  u.L([[x0,yT],[xe,yT],[xe,yB],[x0,yB],[x0,yT]],C.ink);u.L([[xc,yT],[xc,yB]],C.ink);u.P(xc,yT,3,C.ink);u.P(xc,yB,3,C.ink);
+  if(o.s1){const rel=i1/Math.max(o.E/o.R1,1e-9);fluxo(g,'rc1',[[x0,yc-20],[x0,yT],[xc,yT]],rel);fluxo(g,'rc1b',[[xc,yB],[x0,yB],[x0,yc+20]],rel);}
+  if(o.s2){const rel=i2/Math.max(o.E/el.R,1e-9);fluxo(g,'rc2',[[xc,yT],[xe,yT],[xe,yc-42]],rel);fluxo(g,'rc2b',[[xe,yc+42],[xe,yB],[xc,yB]],rel);}
+  if(Math.abs(ic)>1e-9){const rel=ic/Math.max(o.E/Math.min(o.R1,el.R),1e-9);fluxo(g,'rcc',[[xc,yT],[xc,yc-12]],rel);fluxo(g,'rccb',[[xc,yc+12],[xc,yB]],rel);}
+  fonteV(g,u,x0,yc,'E '+fE(o.E));hit('fonte',x0-78,yc-24,108,48);
+  chaveH(g,u,130,186,yT,o.s1,'S1',o.s1?'carga ligada':'aberta');hit('s1',122,yT-32,72,72);
+  resH(g,u,266,yT,0);u.T('R1 '+fR(o.R1),266,yT-30,F1,C.ink);u.T(o.s1?`${fV(o.E-v)} · ${fP(i1*i1*o.R1)}`:'sem corrente',266,yT+28,F2,C.mute);hit('r1',222,yT-44,88,82);
+  cur(u,316,yT-14,i1,'→');
+  capV(g,u,xc,yc,v/Math.max(o.E,.1),o.C>=1e-6);lab(u,xc-46,yc-18,['C '+(oc()&&S.congela?'?':fC(o.C)),['vC '+fV(v),'h'],oc()?'':`Q ${fQ(o.C*v)}`,oc()?'':`W ${fW(o.C*v*v/2)}`],'right',136);hit('c',xc-30,yc-26,60,52);
+  chaveH(g,u,420,476,yT,o.s2,'S2',o.s2?'descarga':'aberta');hit('s2',412,yT-32,72,72);
+  const Pw=o.s2?v*v/el.R:0;
+  if(o.el==='fenda'){u.B(xe-14,yc-44,28,88);g.fillStyle=C.f?C.dim:'#c0392b';g.beginPath();g.roundRect(xe-9,yc-44,18,42,4);g.fill();u.L([[xe,yc-2],[xe,yc+44]],C.mute,5);}
+  else resV(g,u,xe,yc,o.s2?Pw/(el.P*2):0);
+  lab(u,xe+24,yc-22,['R2 · '+el.c,o.s2?`${fV(v)} · ${fP(Pw)}`:'sem corrente',o.burn&&o.s2?['acima da potência','h']:''],'left',104);hit('el',xe-24,yc-48,48,96);
+  cur(u,xe-10,yT-14,i2,'→','right');
+  if(o.faisca>0){for(let k=0;k<12;k++){const a=Math.random()*6.28,r=8+Math.random()*44*o.faisca;u.L([[xe,yT+6],[xe+Math.cos(a)*r,yT+6+Math.sin(a)*r]],C.hot,1.6);}}
+  if(o.dmg)u.T('faísca: capacitor e ferramenta danificados',(xc+xe)/2,yB+30,13,C.hot);
+  leituras(u,686,74,200,[['vC (voltímetro)',`${fV(v)} · ${pct(v/o.E)}`,1],['i no capacitor',fI(ic)],['τ carga (R1·C)',q(fT(tauC()))],['τ descarga (R2·C)',q(fT(tauD()))],['desde a manobra',relT(o,tau)],
+    ['P em R2',fP(Pw),o.burn&&o.s2],['Q = C · vC',q(fQ(o.C*v))],['W = C · vC² ÷ 2',q(fW(o.C*v*v/2))]]);
+  desenhaSel(g);}
+
+function cenaG(o){const pw=o===PW,g=prepCena($('#cir'),VW,VH),u=mk(g),tau=tauG(o),v=vEm(o,o.t),i=iEm(o,o.t),vin=vinG(o),x0=110,x1=470,yT=90,yB=290,yc=190;HIT=[];
+  u.L([[x0,yT],[x1,yT],[x1,yB],[x0,yB],[x0,yT]],C.ink);if(pw){u.L([[x1,yT],[x1+80,yT]],C.ink);g.beginPath();g.arc(x1+84,yT,4,0,7);g.strokeStyle=C.ink;g.stroke();u.T('vout',x1+94,yT,14,C.ink,'left');u.L([[x1,yB],[x1+80,yB]],C.ink);g.beginPath();g.arc(x1+84,yB,4,0,7);g.stroke();u.T('GND',x1+94,yB,13,C.mute,'left');}
+  const rel=i/(o.E/o.R);fluxo(g,'g1',[[x0,yT+40],[x0,yT],[x1,yT],[x1,yc-12]],rel);fluxo(g,'g2',[[x1,yc+12],[x1,yB],[x0,yB],[x0,yB-40]],rel);
+  caixaG(g,u,x0-62,130,124,118,pw?'PWM':'gerador',o.D,o.on,pw?[`${fHz(o.f)} · D ${pct(o.D)}`,`0 a ${fE(o.E)}`]:[o.on?fHz(o.f):'desligado',`0 a ${fE(o.E)}`]);hit('ger',x0-62,130,124,118);
+  u.P(190,yT,4.5,C.ink);u.T('CH1 · vin '+fV(vin),190,yT-22,12.5,C.ink);u.P(x1,yT,4.5,C.hot);u.T((pw?'CH2 · vout ':'CH2 · vC ')+fV(v),x1-6,yT-22,12.5,C.hot,'right');
+  resH(g,u,320,yT,0);u.T('R '+fR(o.R),320,yT+26,F1,C.ink);hit('r',276,yT-16,88,54);cur(u,370,yT+44,i,i>=0?'→':'←');
+  capV(g,u,x1,yc,v/Math.max(o.E,.1),o.C>=1e-6);lab(u,x1+34,yc-10,['C '+fC(o.C),q(pw?`fc ${fHz(fcPW())}`:`τ ${fT(tau)}`)]);hit('c',x1-30,yc-26,60,52);
+  const s=ssG(o),T=1/o.f;
+  if(pw)leituras(u,650,74,220,[['média D · E',q(fV(o.D*o.E)),1],['fc = 1 ÷ (2π R C)',q(fHz(fcPW()))],['f do PWM ÷ fc',q(sig3(o.f/fcPW(),3)+'×')],['ondulação (regime)',q(fV(s.max-s.min)),1],['ondulação aprox.',q(fV(ondAprox(o)))],['vout agora',fV(v)],['τ = R · C',q(fT(tau))],['5τ para acomodar',q(fT(5*tau))]]);
+  else leituras(u,650,74,220,[['τ = R · C',fT(tau)],['T = 1 ÷ f',fT(T)],['T/2',fT(T/2)],['T/2 ÷ τ',sig3(T/2/tau,3),1],['vin',fV(vin)],['vC',fV(v),1],['i',fI(i)],['vC máx. em regime',fV(s.max)],['vC mín. em regime',fV(s.min)]]);
+  desenhaSel(g);}
+
+function cenaRL(){const o=RL,g=prepCena($('#cir'),VW,VH),u=mk(g),[i,v]=agoraRL(),I=IRL(),tau=tauRL(),rele=releAgora(),xb=90,xl=380,xp=500,yT=60,yN=230,yG=340,yc=200;HIT=[];
+  u.L([[xb,yT],[xp,yT]],C.ink);u.L([[xb,yT],[xb,yG],[490,yG]],C.ink);u.L([[xl,yT],[xl,96]],C.ink);u.L([[xl,184],[xl,yN],[xl,240]],C.ink);u.L([[xl,300],[xl,yG]],C.ink);u.P(xl,yN,3,C.ink);u.P(xl,yT,3,C.ink);
+  const morto=o.ultimo&&o.ultimo.prot==='nenhuma'&&o.ultimo.pk>VCEO;
+  // bobina
+  if(o.on)fluxo(g,'rl1',[[xb,yc-20],[xb,yT],[xl,yT],[xl,96]],i/I);if(o.on)fluxo(g,'rl2',[[xl,184],[xl,240]],i/I);
+  bobV(g,u,xl,96,184);lab(u,xl-22,114,['bobina',`L ${fL(o.L)}`,`R ${fR(o.R)}`],'right');hit('bob',xl-140,96,166,88);
+  cur(u,xl+12,206,i,'↓');
+  // proteção
+  if(o.prot==='nenhuma'){vazio(g,u,xp-30,100,60,90,'sem proteção');hit('prot',xp-34,96,68,98);}
+  else{u.L([[xl,yN],[xp,yN],[xp,yT]],C.ink);u.P(xp,yT,3,C.ink);u.P(xl,yN,3,C.ink);if(!o.on&&i>1e-6){fluxo(g,'rl3',[[xl,240],[xl,yN],[xp,yN],[xp,yT],[xl,yT],[xl,96]],i/I);}
+    if(o.prot==='zener'){diodoV(g,u,xp,118);zenerV(g,u,xp,176);u.T('D + Z 24 V',xp+20,148,12.5,C.ink,'left');}else{diodoV(g,u,xp,145);u.T('D',xp+18,145,14,C.ink,'left');}
+    hit('prot',xp-20,96,92,104);}
+  // capacitância parasita do transistor
+  u.L([[xl,yN+4],[490,yN+4],[490,276]],C.dim,1,[3,3]);u.L([[490,292],[490,yG]],C.dim,1,[3,3]);u.L([[478,276],[502,276]],C.dim,2);u.L([[478,292],[502,292]],C.dim,2);u.T('Cp '+fC(o.Cp),508,284,11,C.mute,'left');
+  // transistor e comando
+  tbj(g,u,xl-10,270,morto);u.T('BC337',xl+20,262,12,C.ink,'left');u.T(o.on?'saturado':'cortado',xl+20,278,11.5,o.on?C.hot:C.mute,'left');hit('q',xl-40,240,104,64);
+  resH(g,u,290,270,0);u.L([[330,270],[xl-40,270]],C.ink);u.T('1 kΩ',290,250,11,C.mute);
+  g.strokeStyle=C.ink;g.lineWidth=1.6;u.B(150,240,100,62);g.beginPath();g.roundRect(150,240,100,62,6);g.stroke();u.T('comando',200,254,13,C.mute,'center',C.text);u.T(o.on?'5 V':'0 V',200,276,19,o.on?C.hot:C.ink);u.T('clique para trocar',200,293,10.5,C.mute,'center',C.mono,92);hit('cmd',150,240,100,62);
+  u.L([[200,302],[200,yG]],C.ink);
+  fonteV(g,u,xb,yc,'E '+fE(o.E));hit('fonte',xb-76,yc-24,106,48);
+  // tensão no transistor e pico
+  u.T('vCE '+fV(v),xl-14,yN-10,13,v>o.E+1?C.hot:C.ink,'right');
+  if(o.ultimo)u.T(`pico no último desligamento: ${fV(o.ultimo.pk)}`,xl+14,yG+22,12.5,o.ultimo.pk>VCEO?C.hot:C.mute,'left');
+  // contato do relé e lâmpada
+  u.L([[xl+14,120],[600,72]],C.dim,1,[5,4]);
+  g.strokeStyle=C.ink;g.lineWidth=1.2;g.beginPath();g.roundRect(600,46,270,104,6);g.stroke();u.T('contato do relé',614,60,12,C.mute,'left',C.text);
+  u.P(630,98,3.4,C.ink);u.P(690,98,3.4,C.ink);u.T('C',630,84,11,C.mute);u.T('NA',690,84,11,C.mute);
+  if(rele)u.L([[630,98],[690,98]],C.hot,2.6);else u.L([[630,98],[684,80]],C.ink,2);
+  u.L([[690,98],[790,98]],C.ink,1.2);lampada(g,u,810,98,rele);u.L([[826,98],[850,98],[850,136],[616,136],[616,98],[630,98]],C.ink,1.2);u.T(rele?'NA fechado: lâmpada acesa':'NA aberto',735,126,11.5,rele?C.hot:C.mute);
+  const U=o.ultimo;
+  leituras(u,620,178,250,[['τ = L ÷ R',q(fT(tau))],['I final = E ÷ R',q(fI(I))],['i na bobina',fI(i),1],['vCE agora',fV(v),v>o.E+1],['W = L · i² ÷ 2',q(fW(o.L*i*i/2))],
+    ['último pico',U?fV(U.pk):'—',U&&U.pk>VCEO],['pico estimado',U?q(fV(U.est)):'—'],['relé soltou em',U?(U.trel<1e-6?'na hora':fT(U.trel)):'—'],['VCEO do BC337','45 V']]);
+  desenhaSel(g);}
+
+function cenaAS(){const r=assoc(),n=AS.n,isC=r.isC,ser=AS.mode==='serie',g=prepCena($('#cir'),VW,VH),u=mk(g);HIT=[];
+  const nm=i=>(isC?'C':'L')+(i+1),val=i=>isC?`${fC(r.v[i])} · ${vir(AS.vt[i])} V`:fL(r.v[i]);
+  if(isC){fonteV(g,u,100,190,'E '+fE(AS.E));hit('fonte',24,166,106,48);}
+  else{u.P(100,90,4,C.ink);u.P(100,290,4,C.ink);u.T('A',86,90,15,C.ink,'right');u.T('B',86,290,15,C.ink,'right');}
+  if(ser){const xs=r.v.map((_,i)=>240+i*150),xe=xs[n-1]+90;u.L([[100,isC?172:90],[100,90],[xe,90],[xe,290],[100,290],[100,isC?208:290]],C.ink);
+    xs.forEach((x,i)=>{if(isC)capH(g,u,x,90,.6,r.v[i]>=1e-6);else bobH(g,u,x-34,x+34,90);u.T(nm(i),x,54,F1,C.ink);u.T(val(i),x,124,F2,C.mute);
+      if(isC)u.T('V '+q(fV(r.V[i])),x,144,13,r.over[i]&&!oc()?C.hot:C.ink);hit('k'+i,x-40,40,80,112);});}
+  else{const xs=r.v.map((_,i)=>260+i*130);u.L([[100,isC?172:90],[100,90],[xs[n-1],90]],C.ink);u.L([[100,isC?208:290],[100,290],[xs[n-1],290]],C.ink);
+    xs.forEach((x,i)=>{u.L([[x,90],[x,290]],C.ink);u.P(x,90,3,C.ink);u.P(x,290,3,C.ink);if(isC)capV(g,u,x,190,.6,r.v[i]>=1e-6);else bobV(g,u,x,150,230);
+      lab(u,x+22,isC?224:244,[nm(i),val(i),isC?[`Q ${q(fQ(r.Qi[i]))}`,r.over[i]?'h':'v']:''],'left');hit('k'+i,x-28,140,108,110);});}
+  const lin=[[isC?'Ceq':'Leq',q(isC?fC(r.eq):fL(r.eq)),1]];
+  if(isC){lin.push(['Q = Ceq · E',q(fQ(r.Q))]);if(ser)r.V.forEach((x,i)=>lin.push([`V em ${nm(i)}`,q(fV(x)),r.over[i]]));else{lin.push(['tensão nos capacitores',fV(AS.E)]);lin.push(['tensão de trabalho',q(vir(r.vtmin)+' V'),AS.E>r.vtmin]);}}
+  leituras(u,670,80,200,lin);
+  desenhaSel(g);}
+
+
+function cenaRLc(){const o=RLc,g=prepCena($('#cir'),VW,VH),u=mk(g),tau=tauRLc(),iL=iL_Em(o.t),vL=vL_Em(o.t),Imax=o.E/o.R1,x0=86,xl=366,xe=536,yT=90,yB=290,yc=190;HIT=[];
+  u.L([[x0,yT],[xe,yT],[xe,yB],[x0,yB],[x0,yT]],C.ink);u.L([[xl,yT],[xl,146]],C.ink);u.L([[xl,234],[xl,yB]],C.ink);u.P(xl,yT,3,C.ink);u.P(xl,yB,3,C.ink);
+  const i1=o.s1?(o.E-vL)/o.R1:0,i2=o.s2?vL/o.R2:0;
+  if(o.s1){fluxo(g,'rlc1',[[x0,yc-20],[x0,yT],[xl,yT]],i1/Imax);fluxo(g,'rlc1b',[[xl,yB],[x0,yB],[x0,yc+20]],i1/Imax);}
+  if(o.s2&&Math.abs(i2)>1e-9){fluxo(g,'rlc2',[[xl,yT],[xe,yT],[xe,yc-42]],i2/Imax);fluxo(g,'rlc2b',[[xe,yc+42],[xe,yB],[xl,yB]],i2/Imax);}
+  if(Math.abs(iL)>1e-9){fluxo(g,'rlcl',[[xl,yT],[xl,146]],iL/Imax);fluxo(g,'rlclb',[[xl,234],[xl,yB]],iL/Imax);}
+  fonteV(g,u,x0,yc,'E '+fE(o.E));hit('fonte',x0-78,yc-24,108,48);
+  chaveH(g,u,130,186,yT,o.s1,'S1',o.s1?'carga ligada':'aberta');hit('s1',122,yT-32,72,72);
+  resH(g,u,266,yT,0);u.T('R1 '+fR(o.R1),266,yT-30,F1,C.ink);u.T(o.s1?`${fV(o.E-vL)} · ${fP(i1*i1*o.R1)}`:'sem corrente',266,yT+28,F2,C.mute);hit('r1',222,yT-44,88,82);
+  cur(u,316,yT-14,i1,'→');
+  bobV(g,u,xl,146,234);lab(u,xl-22,164,['L '+fL(o.L),['iL '+fI(iL),'h'],'vL '+fV(vL),`W ${fW(o.L*iL*iL/2)}`],'right',140);hit('l',xl-30,142,60,96);
+  chaveH(g,u,420,476,yT,o.s2,'S2',o.s2?'descarga':'aberta');hit('s2',412,yT-32,72,72);
+  resV(g,u,xe,yc,0);lab(u,xe+24,yc-16,['R2 '+fR(o.R2),o.s2?`${fV(Math.abs(vL))} · ${fP(i2*i2*o.R2)}`:'sem corrente'],'left',104);hit('r2',xe-24,yc-48,48,96);
+  cur(u,xe-10,yT-14,Math.abs(i2),i2>=0?'→':'←','right');
+  if(o.pico)u.T('S1 aberta sem S2: corrente interrompida (pico de tensão)',(xl+xe)/2,yB+30,12.5,C.hot);
+  leituras(u,686,74,200,[['iL (corrente)',`${fI(iL)} · ${pct(iL/Imax)}`,1],['vL (tensão)',fV(vL),Math.abs(vL)>.1],['τ carga (L÷R1)',fT(tauLC())],['τ descarga (L÷R2)',fT(tauLD())],['desde a manobra',relT(o,tau)],['I final (E÷R1)',fI(Imax)],['W = L·iL²÷2',fW(o.L*iL*iL/2)]]);
+  desenhaSel(g);}
+
+function cenaFL(){const o=FL,g=prepCena($('#cir'),VW,VH),u=mk(g),rp=respFL(o.f),f0=f0FL(),x0=100,x1=470,yT=100,yB=280,yc=190;HIT=[];
+  u.L([[x0,yT],[x1+76,yT]],C.ink);u.L([[x0,yB],[x1+76,yB]],C.ink);u.L([[x0,yT],[x0,130]],C.ink);u.L([[x0,248],[x0,yB]],C.ink);u.L([[x1,yT],[x1,yB]],C.ink);
+  u.P(x1,yT,3.5,C.ink);u.P(x1,yB,3.5,C.ink);
+  g.beginPath();g.arc(x1+80,yT,4,0,7);g.strokeStyle=C.ink;g.stroke();u.T('vout',x1+90,yT,14,C.hot,'left');
+  g.beginPath();g.arc(x1+80,yB,4,0,7);g.strokeStyle=C.ink;g.stroke();u.T('GND',x1+90,yB,13,C.mute,'left');
+  // gerador senoidal
+  g.strokeStyle=C.ink;g.lineWidth=1.6;u.B(x0-60,130,120,118);g.beginPath();g.roundRect(x0-60,130,120,118,6);g.stroke();
+  u.T('senoide',x0,146,15,C.mute,'center',C.text);
+  const spts=[];for(let k=0;k<=40;k++){const xx=x0-42+k*84/40,yy=180-12*Math.sin(k/40*4*Math.PI);spts.push([xx,yy]);}u.L(spts,C.hot,1.8);
+  u.T(fHz(o.f),x0,210,14,C.ink);u.T(`pico ${fE(o.E)}`,x0,230,12,C.mute);hit('ger',x0-60,130,120,118);
+  if(o.tipo==='pb'){
+    resH(g,u,310,yT,0);u.T('R '+fR(o.R),310,yT-26,F1,C.ink);hit('r',266,yT-40,88,60);
+    capV(g,u,x1,yc,.45,false);lab(u,x1+32,yc-10,['C '+fC(o.C),`fc ${fHz(f0)}`]);hit('c',x1-30,yc-26,60,52);
+  }else if(o.tipo==='pa'){
+    capH(g,u,310,yT,.45,false);u.T('C '+fC(o.C),310,yT-34,F1,C.ink);hit('c',280,yT-46,60,80);
+    resV(g,u,x1,yc,0);lab(u,x1+24,yc-10,['R '+fR(o.R),`fc ${fHz(f0)}`]);hit('r',x1-24,yc-46,48,92);
+  }else if(o.tipo==='pf'){
+    bobH(g,u,205,275,yT);u.T('L '+fL(o.L),240,yT-28,F1,C.ink);hit('l',200,yT-40,80,58);
+    capH(g,u,365,yT,.45,false);u.T('C '+fC(o.C),365,yT-34,F1,C.ink);hit('c',335,yT-46,60,80);
+    resV(g,u,x1,yc,0);lab(u,x1+24,yc-10,['R '+fR(o.R),`f0 ${fHz(f0)}`]);hit('r',x1-24,yc-46,48,92);
+  }else{
+    resH(g,u,310,yT,0);u.T('R '+fR(o.R),310,yT-26,F1,C.ink);hit('r',266,yT-40,88,60);
+    bobV(g,u,x1,116,184);lab(u,x1+22,144,['L '+fL(o.L)]);hit('l',x1-20,114,88,72);
+    capV(g,u,x1,232,.45,false);lab(u,x1+32,226,['C '+fC(o.C)]);hit('c',x1-30,206,60,52);
+  }
+  const db=dbFL(o.f),phiDeg=Math.round(rp.phi*180/Math.PI),rlc=o.tipo==='pf'||o.tipo==='rf';
+  const lin=[['entrada (pico)',fV(o.E)],['saída (pico)',fV(o.E*rp.mag),1],['ganho |vout÷vin|',`${sig3(rp.mag,3)}× · ${vir(db.toFixed(1))} dB`,1],['fase',phiDeg+'°'],
+    [rlc?'ressonância f0':'corte fc (−3 dB)',fHz(f0)],['f ÷ '+(rlc?'f0':'fc'),sig3(o.f/f0,3)+'×']];
+  if(rlc){lin.push(['largura BW',fHz(bwFL())]);lin.push(['fator Q',sig3(qFL(),3)]);}
+  leituras(u,648,78,226,lin);
+  desenhaSel(g);}
+
+function cena(){({rc:()=>S.rcModo==='rl'?cenaRLc():cenaRC(),onda:()=>cenaG(ON),pwm:()=>cenaG(PW),filtros:cenaFL,rl:cenaRL,assoc:cenaAS})[S.cena]();}
+
+/* ---------- gráficos ---------- */
+// GB é a área do gráfico. No rodapé ele é pequeno; em "entrar no gráfico" o mesmo gráfico abre grande, com grade e leitura sob o mouse.
+let GB={},ZM={on:false,mx:null,my:null},ZT={k:1,ox:0,oy:0};
+function prepZoom(cv){const r=cv.getBoundingClientRect(),W=r.width||900,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const vw=980,vh=Math.max(380,Math.min(640,vw*H/W)),k=Math.min(W/vw,H/vh),ox=(W-vw*k)/2,oy=(H-vh*k)/2;ZT={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return {g,vh};}
+function quadroG(){if(ZM.on){const {g,vh}=prepZoom($('#zg'));GB={x0:96,x1:950,yT:40,yB:vh-62,det:true,mx:ZM.mx,my:ZM.my};return g;}
+  GB={x0:62,x1:470,yT:24,yB:226,det:false,mx:null,my:null};return prep($('#gr'),480,262);}
+const leg=t=>{$(ZM.on?'#zleg':'#gleg').textContent=t;};
+const fs=()=>GB.det?12.5:10;
+const dentroX=()=>GB.det&&GB.mx!=null&&GB.mx>=GB.x0&&GB.mx<=GB.x1&&GB.my>=GB.yT-10&&GB.my<=GB.yB;
+function caixa(g,u,linhas,x,y){linhas=linhas.filter(Boolean);g.font=`${13*C.fs}px ${C.mono}`;const w=Math.max(...linhas.map(l=>g.measureText(l.t||l).width))+20,h=linhas.length*20+12;
+  let bx=x+18,by=y-h-12;if(bx+w>GB.x1)bx=x-18-w;if(by<GB.yT-6)by=y+14;if(by+h>GB.yB)by=GB.yB-h;
+  g.fillStyle=C.bg;g.fillRect(bx,by,w,h);g.strokeStyle=C.ink;g.lineWidth=1;g.strokeRect(bx,by,w,h);linhas.forEach((l,n)=>u.T(l.t||l,bx+10,by+16+n*20,13,l.c||C.ink,'left'));}
+function etiqueta(g,u,t,x,y,al,col){const z=GB.det?13:11;g.font=`${z*C.fs}px ${C.mono}`;const w=g.measureText(t).width,x0=al==='right'?x-w:al==='center'?x-w/2:x;g.fillStyle=C.bg;g.globalAlpha=.88;g.fillRect(x0-3,y-9,w+6,18);g.globalAlpha=1;u.T(t,x,y,z,col||C.hot,al||'left');}
+// interpolação numa série ordenada pelo tempo
+function valEm(pts,t){if(!pts.length)return NaN;let lo=0,hi=pts.length-1;if(t<pts[0][0]||t>pts[hi][0])return NaN;while(hi-lo>1){const m=(lo+hi)>>1;if(pts[m][0]<=t)lo=m;else hi=m;}const a=pts[lo],b=pts[hi];return b[0]===a[0]?b[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}
+// amostra uma função no tempo, com pontos extras nas manobras (para os degraus ficarem retos)
+function amostra(ta,tb,n,fn,quebras,ini){if(ini!==undefined)ta=Math.max(ta,ini);if(!(tb>ta))return [];const ts=[];for(let k=0;k<=n;k++)ts.push(ta+(tb-ta)*k/n);const e=(tb-ta)*1e-7;
+  (quebras||[]).forEach(t=>{if(t>ta&&t<tb){ts.push(t-e,t);}});ts.sort((a,b)=>a-b);return ts.map(t=>[t,fn(t)]);}
+const quebrasDe=(o,ta,tb)=>o.segs.filter(s=>s.t0>ta&&s.t0<tb).map(s=>s.t0);
+const ini=o=>o.segs.length?o.segs[0].t0:Infinity;
+/* gráfico no tempo, com um ou dois painéis empilhados que dividem o eixo do tempo
+   p: {lab,un,min,max,ser:[{n,c,d,pts}],refs:[{y,t}]} · o.mk: marcas de τ a partir de um instante */
+function plotT(o){const g=quadroG(),u=mk(g),np=o.panels.length,gap=GB.det?40:26,H=(GB.yB-GB.yT-gap*(np-1))/np,X=t=>GB.x0+(t-o.t0)/o.W*(GB.x1-GB.x0);
+  const dt=nice(o.W/(GB.det?10:5)),off=o.zero===undefined?o.t0:o.zero;
+  o.panels.forEach((p,k)=>{const yT=GB.yT+k*(H+gap),yB=yT+H,Y=v=>yB-(v-p.min)/(p.max-p.min)*H;p.Y=Y;p.yT=yT;p.yB=yB;
+    if(GB.det){g.strokeStyle=C.f?'#0a3a1a':'#ececec';g.lineWidth=1;g.beginPath();for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);g.moveTo(x,yT);g.lineTo(x,yB);}for(let q=1;q<4;q++){const y=yT+q*H/4;g.moveTo(GB.x0,y);g.lineTo(GB.x1,y);}g.stroke();}
+    u.L([[GB.x0,yT],[GB.x0,yB],[GB.x1,yB]],C.mute,1);if(p.min<0&&p.max>0)u.L([[GB.x0,Y(0)],[GB.x1,Y(0)]],C.dim,1);
+    const nt=GB.det||np===1?4:2;for(let q=0;q<=nt;q++){const v=p.min+q*(p.max-p.min)/nt;u.T(si(v,p.un,2),GB.x0-6,Y(v),fs(),C.mute,'right');}
+    u.T(p.lab,GB.x0+6,yT-(GB.det?14:9),GB.det?13:10.5,C.mute,'left',C.text);
+    g.save();g.beginPath();g.rect(GB.x0,yT-4,GB.x1-GB.x0,H+8);g.clip();
+    (p.refs||[]).forEach(r=>{const y=Y(r.y);u.L([[GB.x0,y],[GB.x1,y]],r.c||C.mute,1,[4,4]);if(r.t&&GB.det)etiqueta(g,u,r.t,GB.x1-4,y-9,'right',r.c||C.mute);});
+    p.ser.forEach(s=>{if(s.pts.length<2)return;u.L(s.pts.map(q=>[X(q[0]),Y(q[1])]),s.c,s.w||(GB.det?2:1.7),s.d);});
+    p.ser.forEach(s=>{const q=s.pts[s.pts.length-1];if(q&&o.ponto)u.P(X(q[0]),Y(q[1]),GB.det?4.5:3.4,s.c);});
+    g.restore();
+    let lx=GB.x1;[...p.ser].reverse().forEach(s=>{if(!s.n)return;g.font=`${(GB.det?13:10.5)*C.fs}px ${C.mono}`;const w=g.measureText(s.n).width;lx-=w+(GB.det?30:22);u.L([[lx,yT-(GB.det?14:9)],[lx+(GB.det?16:12),yT-(GB.det?14:9)]],s.c,2,s.d);u.T(s.n,lx+(GB.det?20:15),yT-(GB.det?14:9),GB.det?13:10.5,s.c,'left');});});
+  for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);if(x<GB.x0-1)continue;u.T(fT(Math.abs(t)<dt*1e-6?0:t),x,GB.yB+(GB.det?16:12),fs(),C.mute);}
+  u.T(o.xlab||'t',GB.x1,GB.yB+(GB.det?36:26),GB.det?13:10.5,C.mute,'right',C.text);
+  if(o.mk){const m=o.mk;for(let k=1;k<=5;k++){const x=X(m.t+k*m.tau);if(x>GB.x1)break;u.L([[x,GB.yT],[x,GB.yB]],C.dim,1,[3,4]);u.T(k+'τ',x+3,GB.yT+6,fs(),C.mute,'left');}
+    if(m.y!=null){const p=o.panels[0],y=p.Y(m.y);u.L([[X(m.t),y],[GB.x1,y]],C.dim,1,[6,4]);etiqueta(g,u,m.yt,GB.x1-4,y-9,'right',C.mute);}}
+  (o.notas||[]).forEach(nt=>{const p=o.panels[nt.p||0];etiqueta(g,u,nt.t,Math.min(GB.x1-4,Math.max(GB.x0+4,X(nt.x)+(nt.dx||0))),Math.max(p.yT+8,p.Y(nt.y)+(nt.dy||0)),nt.al||'left',nt.c||C.hot);});
+  if(o.vazio)u.T(o.vazio,(GB.x0+GB.x1)/2,o.panels[0].yT+(o.panels[0].yB-o.panels[0].yT)/2,GB.det?16:12,C.mute,'center',C.text);
+  if(dentroX()){const t=o.t0+(GB.mx-GB.x0)/(GB.x1-GB.x0)*o.W,x=GB.mx;u.L([[x,GB.yT],[x,GB.yB]],C.mute,1);
+    const lin=[{t:'t = '+fT(t-off)}];o.panels.forEach(p=>p.ser.forEach(s=>{const v=valEm(s.pts,t);if(isFinite(v))lin.push({t:`${s.n||p.lab} = ${si(v,p.un,4)}`,c:s.c});}));if(lin.length>1)caixa(g,u,lin,x,GB.my);}
+  return g;}
+
+const serV=(n,c,pts,d)=>({n,c,pts,d});
+function gRC(){const o=RC,W=o.win?o.win.W:6*tauRC(),t0=o.win?o.win.t0:o.t,tb=Math.min(o.t,t0+W),qs=quebrasDe(o,t0,tb);
+  const pv=amostra(t0,tb,360,t=>vEm(o,t),qs,ini(o)),pr=amostra(t0,tb,360,t=>{const s=segEm(o,t);return !s||!s.s1?0:s.E-vSeg(s,t);},qs,ini(o)),pi=amostra(t0,tb,360,t=>iEm(o,t),qs,ini(o));
+  let imin=0,imax=o.E/o.R1;pi.forEach(([,v])=>{if(v<imin)imin=v;if(v>imax)imax=v;});
+  if(o.s2&&!o.s1){imin=Math.min(imin,-Math.max(o.vEv,o.E)/elRC().R);}
+  const pad=Math.max(imax,-imin,1e-9)*.1;
+  let mk_=null;
+  if(!oc()&&o.tEv!=null&&o.tEv>=t0){
+    if(o.s1&&!o.s2)mk_={t:o.tEv,tau:tauC(),y:o.vEv<.05*o.E?o.E*.632:null,yt:'63% de E'};
+    else if(!o.s1&&o.s2)mk_={t:o.tEv,tau:tauD(),y:o.vEv>.05*o.E?o.vEv*.368:null,yt:'37% de V0'};
+  }
+  const serV_=[serV('vC',C.hot,pv)];if(o.s1||pr.some(q=>q[1]>1e-4))serV_.push(serV('vR1',C.ink,pr,[5,4]));
+  plotT({t0,W,ponto:true,panels:[{lab:'tensões',un:'V',min:0,max:Math.max(o.E,.1)*1.1,ser:serV_},{lab:'corrente no capacitor (iC)',un:'A',min:imin<0?imin-pad:0,max:imax+pad,ser:[serV('iC',C.ink,pi)]}],mk:mk_,vazio:o.tEv==null?'feche S1 para carregar ou S2 para descarregar':''});
+  leg(oc()?'Leia no gráfico o instante em que vC chega a 63% de E: esse tempo é τ.':o.s1&&o.s2?'Com S1 e S2 fechadas juntas, o capacitor não vai a 0 V: estabiliza no divisor R1/R2 enquanto a fonte alimenta R2.':o.s1?'Na carga, vC sobe com τ = R1 · C (63% em 1τ, 99% em 5τ), enquanto vR1 e iC caem a zero.':o.s2?'Na descarga, a corrente iC inverte de sentido (negativa) e cai junto com vC: 37% em 1τ, 1% em 5τ.':'Com as duas chaves abertas, iC = 0 e vC fica parado onde estava.');}
+function gG(o){const pw=o===PW,W=janG(o),t0=o.t-W,tb=o.t,qs=quebrasDe(o,t0,tb),n=Math.min(1600,400+qs.length*4);
+  const pv=amostra(t0,tb,n,t=>vEm(o,t),qs,ini(o)),pin=amostra(t0,tb,n,t=>{const s=segEm(o,t);return s?s.vs:0;},qs,ini(o)),pi=amostra(t0,tb,n,t=>iEm(o,t),qs,ini(o)),s=ssG(o),Im=o.E/o.R;
+  const refs=pw?[{y:o.D*o.E,t:'média',c:C.hot}]:o.on?[{y:s.max,t:'máx. em regime'},{y:s.min,t:'mín. em regime'}]:[];
+  const ps=[{lab:'tensões (como no osciloscópio)',un:'V',min:0,max:o.E*1.1,ser:[serV('vin',C.ink,pin),serV(pw?'vout':'vC',C.hot,pv)],refs}];
+  if(!pw)ps.push({lab:'corrente',un:'A',min:-Im*1.1,max:Im*1.1,ser:[serV('i',C.ink,pi)]});
+  plotT({t0,W,zero:t0,ponto:true,panels:ps});
+  const T=1/o.f,h=T/2/tauG(o);
+  if(pw&&oc())leg('Leia no gráfico a média e a ondulação, ou calcule pelas fórmulas.');else if(pw)leg(`O PWM vai de 0 a ${fE(o.E)}; a saída sobe até a média D · E = ${fV(o.D*o.E)} em cerca de 5τ = ${fT(5*tauG(o))} e fica oscilando em volta dela.${o.regime?'':' Use “ir para o regime” para pular a subida.'}`);
+  else leg(!o.on?'Ligue o gerador clicando nele.':h>=5?'T/2 ≥ 5τ: o capacitor completa a carga e a descarga a cada semiciclo, e vC acompanha a onda com as curvas exponenciais.':h<1?'T/2 < τ: não há tempo para carregar nem descarregar, e vC fica perto da média, E/2, com pequena ondulação: é o capacitor de filtro.':'τ < T/2 < 5τ: a carga e a descarga ficam incompletas a cada semiciclo.');}
+// ondulação: os últimos três períodos, com o eixo de tensão ampliado
+function gPWo(){const o=PW,T=1/o.f,W=3*T,t0=o.t-W,tb=o.t,qs=quebrasDe(o,t0,tb),pv=amostra(t0,tb,500,t=>vEm(o,t),qs,ini(o)),s=ssG(o);
+  let lo=Math.min(...pv.map(q=>q[1]),s.min),hi=Math.max(...pv.map(q=>q[1]),s.max);if(!isFinite(lo)){lo=0;hi=o.E;}const m=Math.max((hi-lo)*.35,o.E*1e-4);lo=Math.max(0,lo-m);hi=hi+m;
+  plotT({t0,W,zero:t0,ponto:true,panels:[{lab:'vout ampliado',un:'V',min:lo,max:hi,ser:[serV('vout',C.hot,pv)],refs:[{y:s.max,t:'máx '+q(fV(s.max))},{y:s.min,t:'mín '+q(fV(s.min))},{y:o.D*o.E,t:'média',c:C.hot}]}]});
+  if(oc()){leg('Ampliado em volta da média: use o cursor para medir a ondulação de pico a pico.');return;}
+  leg(`Ondulação de pico a pico em regime: ${fV(s.max-s.min)}. A conta aproximada, E · D · (1 − D) ÷ (f · R · C), dá ${fV(ondAprox(o))}; ela vale quando f do PWM fica bem acima de fc.${o.regime?'':' A saída ainda está subindo: use “ir para o regime”.'}`);}
+// resposta em frequência do filtro: ganho em dB, eixo de frequência em escala log
+function gPWf(){const o=PW,fc=fcPW(),g=quadroG(),u=mk(g),lo=Math.floor(Math.log10(Math.min(fc,o.f))-1),hi=Math.ceil(Math.log10(Math.max(fc,o.f))+1),X=f=>GB.x0+(Math.log10(f)-lo)/(hi-lo)*(GB.x1-GB.x0),
+    dbmin=-Math.max(40,Math.ceil((20*Math.log10(o.f/fc)+12)/20)*20),Y=d=>GB.yT+(0-d)/(0-dbmin)*(GB.yB-GB.yT),H=f=>-10*Math.log10(1+(f/fc)**2);
+  if(GB.det){g.strokeStyle=C.f?'#0a3a1a':'#ececec';g.lineWidth=1;g.beginPath();for(let e=lo;e<=hi;e++)for(let m=1;m<10;m++){const x=X(m*10**e);if(x>GB.x1)break;g.moveTo(x,GB.yT);g.lineTo(x,GB.yB);}for(let d=0;d>=dbmin;d-=10){g.moveTo(GB.x0,Y(d));g.lineTo(GB.x1,Y(d));}g.stroke();}
+  u.L([[GB.x0,GB.yT],[GB.x0,GB.yB],[GB.x1,GB.yB]],C.mute,1);
+  for(let e=lo;e<=hi;e++)u.T(fHz(10**e),X(10**e),GB.yB+(GB.det?16:12),fs(),C.mute);for(let d=0;d>=dbmin;d-=20)u.T(d+' dB',GB.x0-6,Y(d),fs(),C.mute,'right');
+  u.T('ganho de vout ÷ vin',GB.x0+6,GB.yT-(GB.det?14:9),GB.det?13:10.5,C.mute,'left',C.text);u.T('f',GB.x1,GB.yB+(GB.det?36:26),GB.det?13:10.5,C.mute,'right',C.text);
+  g.save();g.beginPath();g.rect(GB.x0,GB.yT-4,GB.x1-GB.x0,GB.yB-GB.yT+8);g.clip();
+  u.L([[X(fc),Y(0)],[X(10**hi),Y(-20*(hi-Math.log10(fc)))]],C.dim,1,[5,4]);u.L([[X(10**lo),Y(0)],[X(fc),Y(0)]],C.dim,1,[5,4]);
+  const pts=[];for(let k=0;k<=300;k++){const f=10**(lo+(hi-lo)*k/300);pts.push([X(f),Y(H(f))]);}u.L(pts,C.ink,GB.det?2:1.7);
+  u.L([[X(fc),GB.yT],[X(fc),GB.yB]],C.mute,1,[3,4]);u.P(X(fc),Y(-3),GB.det?4.5:3.4,C.ink);
+  const gp=H(o.f);u.L([[X(o.f),GB.yT],[X(o.f),GB.yB]],C.hot,1,[3,4]);u.P(X(o.f),Y(gp),GB.det?5:4,C.hot);g.restore();
+  etiqueta(g,u,`fc ${fHz(fc)} · −3 dB`,X(fc)+6,Y(-3)-12,'left',C.ink);etiqueta(g,u,`PWM ${fHz(o.f)} · ${vir(gp.toFixed(1))} dB`,Math.min(X(o.f)+6,GB.x1-4),Y(gp)+16,X(o.f)>GB.x1-150?'right':'left',C.hot);
+  if(dentroX()){const f=10**(lo+(GB.mx-GB.x0)/(GB.x1-GB.x0)*(hi-lo));u.L([[GB.mx,GB.yT],[GB.mx,GB.yB]],C.mute,1);caixa(g,u,[`f = ${fHz(f)}`,{t:`ganho = ${vir(H(f).toFixed(1))} dB`,c:C.hot},`= ${sig3(10**(H(f)/20),3)} ×`],GB.mx,GB.my);}
+  const at=10**(-gp/20);leg(`Abaixo de fc o sinal passa; acima, o ganho cai 20 dB por década (10 vezes a cada década). A média do PWM, em 0 Hz, passa inteira; a oscilação, em ${fHz(o.f)}, sai ${sig3(at,3)} vezes menor.`);}
+function rlSerie(ta,tb){const evs=RL.evs||[],at=t=>{let e=null;for(const x of evs){if(x.t0<=t)e=x;else break;}return e?ivRL(e,t-e.t0):[0,RL.E];};
+  const qs=evs.filter(e=>e.t0>ta&&e.t0<tb).map(e=>e.t0);let pts=amostra(ta,tb,500,t=>at(t),qs).map(([t,a])=>[t,a[0],a[1]]);
+  evs.forEach(e=>{if(!e.lc||e.t0>=tb||e.t0+e.lc.ts[e.lc.n]<=ta)return;const A=e.lc,st=Math.max(1,Math.floor(A.n/1500));for(let k=0;k<=A.n;k+=st){const t=e.t0+A.ts[k];if(t>ta&&t<tb){const a=at(t);pts.push([t,a[0],a[1]]);}}});
+  pts.sort((a,b)=>a[0]-b[0]);return pts;}
+function gRLt(){const o=RL,W=o.win?o.win.W:6*tauRL(),t0=o.win?o.win.t0:o.t,tb=Math.min(o.t,t0+W),pts=rlSerie(t0,tb),vmax=Math.max(o.E*1.4,...pts.map(p=>p[2]))*1.08,I=IRL();
+  const pv=pts.map(p=>[p[0],p[2]]),pi=pts.map(p=>[p[0],p[1]]);const pk=pv.reduce((a,b)=>b[1]>a[1]?b:a,[0,0]);
+  plotT({t0,W,ponto:true,panels:[{lab:'tensão no transistor',un:'V',min:0,max:vmax,ser:[serV('vCE',C.hot,pv)],refs:vmax>VCEO*1.2?[{y:VCEO,t:'45 V: máximo do BC337'}]:[]},
+    {lab:'corrente na bobina',un:'A',min:Math.min(0,...pi.map(p=>p[1]))*1.1,max:I*1.1,ser:[serV('i',C.ink,pi)],refs:[{y:.7*I,t:'fecha (70%)'},{y:.3*I,t:'solta (30%)'}]}],
+    mk:o.on&&o.tEv!=null&&o.tEv>=t0?{t:o.tEv,tau:tauRL()}:null,notas:pk[1]>o.E*1.5?[{t:'pico '+fV(pk[1]),x:pk[0],y:pk[1],dx:8,dy:6}]:[],vazio:o.tEv==null?'ligue o transistor pelo comando':''});
+  leg(o.on?'Ao ligar, a corrente sobe com τ = L ÷ R até E ÷ R, e o relé fecha com 70% dela.':o.ultimo&&o.ultimo.prot==='nenhuma'?'Sem proteção, o desligamento é um pico estreito e alto: veja-o de perto na aba “desligamento”.':'Com o diodo, vCE fica em E + 0,7 V e a corrente cai devagar, com τ = L ÷ R: o relé demora para soltar.');}
+// desligamento: escala de microssegundos em volta do último corte
+function gRLd(){const o=RL,evs=(o.evs||[]).filter(e=>!e.on);const e=evs[evs.length-1],T0=2*Math.PI*Math.sqrt(o.L*o.Cp);
+  if(!e){plotT({t0:0,W:4*T0,panels:[{lab:'tensão no transistor',un:'V',min:0,max:o.E*1.4,ser:[]}],vazio:'ligue e desligue o transistor para ver o pico'});leg('O pico aparece no instante em que o transistor desliga.');return;}
+  const Tl=e.lc?e.lc.T0:T0,W=3.3*Tl,t0=e.t0-.3*Tl,tb=Math.min(o.t,t0+W),pts=rlSerie(t0,tb),pv=pts.map(p=>[p[0],p[2]]),pi=pts.map(p=>[p[0],p[1]]),vmax=Math.max(e.pk,VCEO,o.E*1.4)*1.1;
+  plotT({t0,W,zero:e.t0,ponto:true,xlab:'t desde o desligamento',panels:[{lab:'tensão no transistor',un:'V',min:Math.min(0,...pv.map(p=>p[1])),max:vmax,ser:[serV('vCE',C.hot,pv)],refs:[{y:VCEO,t:'45 V: máximo do BC337'}]},
+    {lab:'corrente na bobina',un:'A',min:Math.min(0,...pi.map(p=>p[1]))*1.1,max:Math.max(e.i0,1e-6)*1.1,ser:[serV('i',C.ink,pi)]}],
+    notas:[{t:`pico ${fV(e.pk)}`+(e.prot==='nenhuma'&&!oc()?` · estimado ${fV(picoEst(e.p,e.i0))}`:''),x:e.lc?e.t0+e.lc.tp:e.t0,y:e.pk,dx:e.lc?14:4,dy:e.prot==='nenhuma'?4:-14}]});
+  leg(e.prot==='nenhuma'?`Sem caminho, a corrente da bobina carrega a capacitância do transistor e da fiação: em ${fT(e.lc?e.lc.tp:0)}, vCE passa de ${fV(e.pk)}, muito acima dos 45 V do BC337. Depois, a tensão desce e a junção base-coletor segura o coletor em −0,7 V; o circuito oscila até gastar a energia.`:
+    `Com ${e.prot==='zener'?'o diodo e o zener, vCE fica em E + 24,7 V':'o diodo, vCE fica em E + 0,7 V'}: a corrente continua pela proteção, sem pico. Na escala de microssegundos, ela quase não cai.`);}
+function gAS(){const r=assoc(),g=quadroG(),u=mk(g),isC=r.isC,ser=AS.mode==='serie',nm=i=>(isC?'C':'L')+(i+1);
+  const it=isC?(ser?r.V.map((v,i)=>({l:nm(i),v,lim:AS.vt[i],q:r.over[i]})):r.Qi.map((v,i)=>({l:nm(i),v}))):r.v.map((v,i)=>({l:nm(i),v})).concat([{l:'Leq',v:r.eq,eq:1}]);
+  const un=isC?(ser?'V':'C'):'H',mx=Math.max(...it.map(x=>Math.max(x.v,x.lim||0)))*1.15,n=it.length,bw=Math.min(GB.det?120:60,(GB.x1-GB.x0)/n-30),Y=v=>GB.yB-v/mx*(GB.yB-GB.yT);
+  u.L([[GB.x0,GB.yT],[GB.x0,GB.yB],[GB.x1,GB.yB]],C.mute,1);u.T(isC?(ser?'tensão em cada capacitor':'carga em cada capacitor'):'indutâncias',GB.x0+6,GB.yT-(GB.det?14:9),GB.det?13:10.5,C.mute,'left',C.text);
+  it.forEach((x,k)=>{const cx=GB.x0+(k+.5)*(GB.x1-GB.x0)/n,y=Y(x.v);g.fillStyle=x.q||x.eq?C.hot:C.ink;g.globalAlpha=x.eq?.5:.85;g.fillRect(cx-bw/2,y,bw,GB.yB-y);g.globalAlpha=1;
+    u.T(x.l,cx,GB.yB+(GB.det?16:12),GB.det?13:11,C.ink);u.T(q(si(x.v,un)),cx,y-(GB.det?12:9),GB.det?13:10.5,x.q&&!oc()?C.hot:C.ink);
+    if(x.lim){const yl=Y(x.lim);u.L([[cx-bw/2-6,yl],[cx+bw/2+6,yl]],C.hot,1.4,[5,3]);u.T(vir(x.lim)+' V',cx+bw/2+8,yl,fs(),C.hot,'left');}});
+  leg(isC?(ser?'Em série, todos recebem a mesma carga; V = Q ÷ C: o menor capacitor fica com a maior tensão. A linha tracejada é a tensão de trabalho de cada um.':'Em paralelo, todos ficam com a mesma tensão; Q = C · E: o maior guarda mais carga. Vale a menor tensão de trabalho.'):(ser?'Em série, as indutâncias se somam: Leq é maior que a maior delas.':'Em paralelo, soma-se o inverso: Leq é menor que a menor delas.'));}
+
+
+function gRLc(){const o=RLc,W=o.win?o.win.W:6*tauRLc(),t0=o.win?o.win.t0:o.t,tb=Math.min(o.t,t0+W),qs=quebrasDe(o,t0,tb);
+  const pi=amostra(t0,tb,360,t=>iL_Em(t),qs,ini(o)),pv=amostra(t0,tb,360,t=>vL_Em(t),qs,ini(o));
+  let vmin=0,vmax=o.E;pv.forEach(([,v])=>{if(v<vmin)vmin=v;if(v>vmax)vmax=v;});
+  if(o.s2&&!o.s1)vmin=Math.min(vmin,-Math.max(o.iEv,o.E/o.R1)*o.R2);
+  const pad=Math.max(vmax,-vmin,.1)*.1;
+  let mk_=null;
+  if(o.tEv!=null&&o.tEv>=t0){
+    if(o.s1&&!o.s2)mk_={t:o.tEv,tau:tauLC(),y:o.iEv<.05*(o.E/o.R1)?(o.E/o.R1)*.632:null,yt:'63% de E÷R1'};
+    else if(!o.s1&&o.s2)mk_={t:o.tEv,tau:tauLD(),y:o.iEv>.05*(o.E/o.R1)?o.iEv*.368:null,yt:'37% de I0'};
+  }
+  plotT({t0,W,ponto:true,panels:[{lab:'corrente no indutor (iL)',un:'A',min:0,max:Math.max(o.E/o.R1,1e-6)*1.12,ser:[serV('iL',C.hot,pi)]},{lab:'tensão no indutor (vL)',un:'V',min:vmin<0?vmin-pad:0,max:vmax+pad,ser:[serV('vL',C.ink,pv)]}],mk:mk_,vazio:o.tEv==null?'feche S1 para carregar o indutor':''});
+  leg(o.s1&&o.s2?'Com S1 e S2 fechadas, a corrente ainda vai a E ÷ R1, mas mais devagar (τ = L ÷ Rth).':o.s1?'Na carga do indutor, iL sobe com τ = L ÷ R1 (63% em 1τ, 99% em 5τ), enquanto vL começa em E e cai a 0 V.':o.s2?'Na descarga por R2, iL cai a 37% em 1τ e a tensão vL = −iL · R2 inverte de sinal (lei de Lenz).':'Com as duas chaves abertas, iL = 0 e vL = 0.');}
+
+function gFLf(){const o=FL,f0=f0FL(),g=quadroG(),u=mk(g),lo=Math.floor(Math.log10(Math.min(f0,o.f))-1.5),hi=Math.ceil(Math.log10(Math.max(f0,o.f))+1.5),X=f=>GB.x0+(Math.log10(f)-lo)/(hi-lo)*(GB.x1-GB.x0);
+  const dbmin=-40,Y=d=>GB.yT+(0-Math.max(dbmin,d))/(0-dbmin)*(GB.yB-GB.yT);
+  if(GB.det){g.strokeStyle=C.f?'#0a3a1a':'#ececec';g.lineWidth=1;g.beginPath();for(let e=lo;e<=hi;e++)for(let m=1;m<10;m++){const x=X(m*10**e);if(x>GB.x1)break;g.moveTo(x,GB.yT);g.lineTo(x,GB.yB);}for(let d=0;d>=dbmin;d-=10){g.moveTo(GB.x0,Y(d));g.lineTo(GB.x1,Y(d));}g.stroke();}
+  u.L([[GB.x0,GB.yT],[GB.x0,GB.yB],[GB.x1,GB.yB]],C.mute,1);
+  for(let e=lo;e<=hi;e++)u.T(fHz(10**e),X(10**e),GB.yB+(GB.det?16:12),fs(),C.mute);
+  for(let d=0;d>=dbmin;d-=10)u.T(d+' dB',GB.x0-6,Y(d),fs(),C.mute,'right');
+  u.T('ganho |vout ÷ vin|',GB.x0+6,GB.yT-(GB.det?14:9),GB.det?13:10.5,C.mute,'left',C.text);u.T('f',GB.x1,GB.yB+(GB.det?36:26),GB.det?13:10.5,C.mute,'right',C.text);
+  g.save();g.beginPath();g.rect(GB.x0,GB.yT-4,GB.x1-GB.x0,GB.yB-GB.yT+8);g.clip();
+  u.L([[GB.x0,Y(-3)],[GB.x1,Y(-3)]],C.dim,1,[4,4]);
+  const pts=[];for(let k=0;k<=360;k++){const f=10**(lo+(hi-lo)*k/360);pts.push([X(f),Y(dbFL(f))]);}u.L(pts,C.ink,GB.det?2.2:1.8);
+  u.L([[X(f0),GB.yT],[X(f0),GB.yB]],C.mute,1,[3,4]);
+  const gp=dbFL(o.f);u.L([[X(o.f),GB.yT],[X(o.f),GB.yB]],C.hot,1,[3,4]);u.P(X(o.f),Y(gp),GB.det?5:4,C.hot);g.restore();
+  etiqueta(g,u,(o.tipo==='pb'||o.tipo==='pa'?'fc ':'f0 ')+fHz(f0),X(f0)+6,GB.yT+12,X(f0)>GB.x1-130?'right':'left',C.ink);
+  etiqueta(g,u,`${fHz(o.f)} · ${vir(gp.toFixed(1))} dB`,Math.min(X(o.f)+6,GB.x1-4),Math.min(GB.yB-14,Y(gp)+16),X(o.f)>GB.x1-150?'right':'left',C.hot);
+  if(dentroX()){const f=10**(lo+(GB.mx-GB.x0)/(GB.x1-GB.x0)*(hi-lo)),r=respFL(f),d=dbFL(f);u.L([[GB.mx,GB.yT],[GB.mx,GB.yB]],C.mute,1);
+    caixa(g,u,[`f = ${fHz(f)}`,{t:`ganho = ${vir(d.toFixed(1))} dB`,c:C.hot},`|H| = ${sig3(r.mag,3)} ×`,`fase = ${Math.round(r.phi*180/Math.PI)}°`],GB.mx,GB.my);}
+  const nm={pb:'Passa-baixas: abaixo de fc passa (0 dB); acima, cai 20 dB/década.',pa:'Passa-altas: acima de fc passa (0 dB); abaixo, cai 20 dB/década.',pf:`Passa-faixa: máximo (0 dB) na ressonância f0 = ${fHz(f0)}, com largura BW = ${fHz(bwFL())}.`,rf:`Rejeita-faixa (notch): atenua fortemente na ressonância f0 = ${fHz(f0)} e deixa passar o resto.`}[o.tipo];
+  leg(nm);}
+
+function gFLt(){const o=FL,rp=respFL(o.f),T=1/o.f,W=3*T,t0=o.t-W,tb=o.t,w=2*Math.PI*o.f;
+  const pin=amostra(t0,tb,360,t=>o.E*Math.sin(w*t)),pout=amostra(t0,tb,360,t=>o.E*rp.mag*Math.sin(w*t+rp.phi));
+  plotT({t0,W,zero:t0,ponto:true,panels:[{lab:'senoides (entrada e saída)',un:'V',min:-o.E*1.15,max:o.E*1.15,ser:[serV('vin',C.ink,pin),serV('vout',C.hot,pout)]}]});
+  leg(`Entrada de pico ${fE(o.E)} em ${fHz(o.f)} → saída de pico ${fV(o.E*rp.mag)} (${pct(rp.mag)}), defasada em ${Math.round(rp.phi*180/Math.PI)}°.`);}
+
+const GRAFS={rc:[['t','vC, vR1 e iC × t']],rc_rl:[['t','iL e vL × t']],onda:[['t','vin, vC e i × t']],pwm:[['t','tempo'],['o','ondulação'],['f','frequência']],filtros:[['f','frequência (Bode)'],['t','tempo (senoide)']],rl:[['t','tempo'],['d','desligamento']],assoc:[['b','barras']]};
+function grafico(){const gk=S.cena==='rc'&&S.rcModo==='rl'?'rc_rl':S.cena,L=GRAFS[gk],cur=S.g[S.cena]||L[0][0],tk=gk+'|'+cur;
+  ['#gtabs','#ztabs'].forEach(id=>{const el=$(id);if(el.dataset.k!==tk){el.dataset.k=tk;el.innerHTML=L.map(([v,t])=>`<button data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('');}});
+  ({rc:()=>S.rcModo==='rl'?gRLc():gRC(),onda:()=>gG(ON),pwm:()=>({t:()=>gG(PW),o:gPWo,f:gPWf})[cur](),filtros:()=>(cur==='t'?gFLt:gFLf)(),rl:()=>(cur==='d'?gRLd:gRLt)(),assoc:gAS})[S.cena]();
+  if(ZM.on)$('#zdica').textContent=S.cena==='assoc'?'As barras mudam com os valores do circuito.':'Passe o mouse sobre o gráfico para ler cada ponto, como com os cursores do osciloscópio.';}
+function entra(){fecha();ZM.on=true;ZM.mx=ZM.my=null;$('#zoom').hidden=false;grafico();$('#zx').focus();}
+function sai(){ZM.on=false;$('#zoom').hidden=true;grafico();}
+
+/* ---------- textos ---------- */
+const avisos=[];const av=(q,t)=>avisos.push([q?'q':'',t]);
+const CTX={rc:['Onde se usa e por que descarregar por resistor?','A carga com τ = R · C aparece em temporizadores (como o 555), no reset de microcontroladores e no filtro contra repique de botões. Já capacitores grandes de fontes guardam energia mesmo depois de desligados: abra o circuito (S1) e descarregue por um resistor de ~1 kΩ e 5 W (S2) em vez de dar curto com chave de fenda.'],
+  rc_rl:['Onde aparece a carga do indutor?','Em toda bobina: relés, solenoides, motores e reatores. A corrente não muda de repente; por isso, antes de abrir o circuito, a bobina precisa de outro caminho para a corrente, como o S2 e o R2 aqui, ou um diodo de roda livre.'],
+  onda:['Onde aparece?','Num sinal digital que passa por uma trilha ou cabo com resistência e capacitância: se a frequência é alta demais para o τ, as bordas se arredondam e o sinal some. O mesmo efeito, usado de propósito, é o capacitor de filtro.'],
+  filtros:['Onde se usa cada filtro?','Passa-baixas tira ruído de alta frequência e filtra PWM; passa-altas bloqueia nível CC (acoplamento de áudio); passa-faixa sintoniza uma estação ou faixa de som; rejeita-faixa (notch) elimina um ruído pontual, como o zumbido de 60 Hz da rede elétrica.'],
+  pwm:['Para que filtrar um PWM?','Um microcontrolador sem conversor digital-analógico gera uma tensão contínua ajustável com PWM e um filtro RC: serve como referência de tensão ou um DAC simples. Para LEDs e motores, o filtro não é necessário, porque o olho ou a inércia do motor já fazem a média.'],
+  rl:['Por que o diodo de roda livre?','Toda bobina acionada por transistor, como relé, solenoide, válvula e motor, gera um pico ao desligar. O diodo custa centavos e protege o transistor; nos módulos de relé prontos, ele já vem montado. Quando o relé precisa soltar depressa, usa-se o diodo com um zener.'],
+  assoc:['Quando associar?','Para chegar a um valor que não existe no comércio, para aumentar a tensão de trabalho (capacitores em série, com resistores de equalização) ou a capacitância (em paralelo, como nos bancos de capacitores das fontes).']};
+let ctxAberto=false;
+function textos(){avisos.length=0;let h='',p='';const c=S.cena;
+  if(oc()){h='tarefa do desafio';p=c==='rc'&&S.congela?'O gráfico mostra a carga pelo resistor indicado. Entre no gráfico e leia com o cursor o instante em que vC chega a 63% de E: é a constante de tempo. Depois, C = τ ÷ R.':'Responda no painel do desafio. Os valores calculados ficam escondidos até você conferir; as medidas da cena e do gráfico continuam valendo.';}
+  else if(c==='rc'&&S.rcModo==='rl'){const o=RLc,iL=iL_Em(o.t),vL=vL_Em(o.t),I=o.E/o.R1,tau=tauRLc(),n=desde(o)/tau;
+    if(o.pico){h='corrente interrompida';p='S1 foi aberta com S2 aberta: num indutor real, interromper a corrente sem caminho gera um pico de tensão alto. Feche S2 antes de abrir S1 para descarregar com segurança.';}
+    else if(o.s1&&o.s2){h='carga e descarga ligadas';p=`Com S1 e S2 fechadas juntas, a corrente tende a E ÷ R1 = ${fI(I)}, mas com τ maior (${fT(tau)}), porque R1 e R2 ficam em paralelo vistos pelo indutor.`;}
+    else if(o.s1&&iL<.99*I){h=`carregando indutor · ${vir(n.toFixed(1))} τ`;p=`A corrente sobe com τ1 = L ÷ R1 = ${fT(tauLC())} até E ÷ R1 = ${fI(I)} (63% em 1τ, 99% em 5τ). A tensão vL começa em ${fE(o.E)} e cai a 0 V.`;}
+    else if(o.s1){h='indutor carregado';p=`iL chegou a ${fI(I)} e vL caiu a 0 V: em regime CC, um indutor ideal age como curto-circuito e guarda W = L · I² ÷ 2 = ${fW(o.L*iL*iL/2)}. Feche S2 e abra S1 para ver a descarga.`;}
+    else if(o.s2&&iL>.01*I){h=`descarregando indutor · ${vir(n.toFixed(1))} τ`;p=`S2 dá caminho à corrente por R2: iL cai com τ2 = L ÷ R2 = ${fT(tauLD())} (37% em 1τ, 1% em 5τ), e vL = −iL · R2 inverte de polaridade.`;}
+    else{h='sem corrente';p=`Feche S1 para carregar o indutor de ${fL(o.L)} por R1 (${fR(o.R1)}, τ = ${fT(tauLC())}). Para descarregar sem pico, feche S2 antes de abrir S1.`;}
+    if(o.s1&&!o.s2&&iL>.05*I)av(0,'Para descarregar sem interromper a corrente, feche S2 antes de abrir S1.');}
+  else if(c==='filtros'){const o=FL,rp=respFL(o.f),f0=f0FL(),db=dbFL(o.f),nm={pb:'Passa-baixas RC',pa:'Passa-altas RC',pf:'Passa-faixa RLC',rf:'Rejeita-faixa RLC'}[o.tipo];
+    h=`${nm} · ${vir(db.toFixed(1))} dB`;
+    p=o.tipo==='pb'?`fc = ${fHz(f0)}. Em ${fHz(o.f)}, a saída tem ${pct(rp.mag)} da entrada (${fV(o.E*rp.mag)} de pico). Clique no gerador para varrer a frequência.`
+      :o.tipo==='pa'?`fc = ${fHz(f0)}. Em ${fHz(o.f)}, a saída tem ${pct(rp.mag)} da entrada (${fV(o.E*rp.mag)} de pico). Frequências baixas são bloqueadas pelo capacitor em série.`
+      :o.tipo==='pf'?`Ressonância em f0 = ${fHz(f0)} (BW = ${fHz(bwFL())}, Q = ${sig3(qFL(),3)}). Em ${fHz(o.f)}, a saída tem ${pct(rp.mag)} da entrada.`
+      :`Rejeição em f0 = ${fHz(f0)} (BW = ${fHz(bwFL())}, Q = ${sig3(qFL(),3)}). Em ${fHz(o.f)}, a saída tem ${pct(rp.mag)} da entrada.`;}
+  else if(c==='rc'){const o=RC,el=elRC(),v=vEm(o,o.t),tau=tauRC(),n=desde(o)/tau,Pp=Math.max(o.vEv,v)**2/el.R,Vth=o.E*el.R/(o.R1+el.R);
+    if(o.dmg){h='faísca';p=`A chave de fenda curto-circuitou o capacitor: a energia de ${fW(o.C*Math.max(o.vEv,o.E)**2/2)} saiu de uma vez, num arco que danifica o capacitor e a ferramenta e pode queimar a mão.`;}
+    else if(o.s1&&o.s2){h='carga e descarga ligadas';p=`Com S1 e S2 fechadas ao mesmo tempo, a fonte continua alimentando o circuito: o capacitor não zera e tende ao divisor R1/R2 = ${fV(Vth)}. Abra S1 primeiro para descarregar o capacitor.`;}
+    else if(o.s1&&v<.99*o.E){h=`carregando · ${vir(n.toFixed(1))} τ`;p=`S1 fechada carrega C por R1: τ = R1 · C = ${fT(tauC())}. Em 1τ, vC chega a 63% de E; em 5τ = ${fT(5*tauC())}, a 99%. Agora está em ${pct(v/o.E)}.`;}
+    else if(o.s1){h='carregado';p=`vC = E e a corrente parou: carregado, o capacitor age como circuito aberto em CC e guarda Q = ${fQ(o.C*v)} e W = ${fW(o.C*v*v/2)}. Abra S1 e feche S2 para ver a descarga.`;}
+    else if(o.s2&&v>.01*o.E){h=`descarregando · ${vir(n.toFixed(1))} τ`;p=`S2 fechada descarrega C pelo ${el.n}: τ = R2 · C = ${fT(tauD())}, vC cai a 37% em 1τ e a praticamente zero em 5τ = ${fT(5*tauD())}. A corrente iC sai do capacitor (negativa no gráfico).`;}
+    else if(o.s2){h='descarregado';p=`O voltímetro marca ${fV(v)}: praticamente 0 V. O capacitor já pode ser manuseado com segurança.`;}
+    else if(v>.02*o.E){h='chaves abertas · carga guardada';p=`Sem caminho para a corrente, o capacitor segura ${fV(v)} (${fQ(o.C*v)} e ${fW(o.C*v*v/2)}). Feche S2 para descarregá-lo ou S1 para completar a carga.`;}
+    else{h='descarregado';p=`Feche S1 para carregar o capacitor de ${fC(o.C)} por R1 (${fR(o.R1)}, τ = ${fT(tauC())}). Depois, abra S1 e feche S2 para descarregá-lo por R2 (${el.c}, τ = ${fT(tauD())}).`;}
+    if(o.el==='fenda')av(1,'Nunca descarregue um capacitor curto-circuitando os terminais com a chave de fenda: use um resistor de cerca de 1 kΩ e 5 W.');
+    else if(o.s2&&Pp>el.P)av(1,`O pico de potência em R2 (${fP(Pp)}) passa da potência nominal do resistor (${el.P<1?'1/4':vir(el.P)} W): ele aquece demais e pode queimar.`);
+    if(o.s1&&o.s2)av(1,'Abra S1 antes de descarregar: com a fonte ligada, o capacitor não chega a 0 V.');
+    if(o.C>=1e-6)av(0,'Acima de 1 µF, o capacitor costuma ser eletrolítico: polarizado, com o + no lado positivo.');}
+  else if(c==='onda'){const o=ON,tau=tauG(o),T=1/o.f,r=T/2/tau,s=ssG(o);
+    if(!o.on){h='gerador desligado';p=`Clique no gerador para ligá-lo. Ele aplica uma onda quadrada de 0 a ${fE(o.E)} ao circuito com τ = ${fT(tau)}.`;}
+    else if(r>=5){h='carga completa a cada semiciclo';p=`T/2 = ${fT(T/2)} é ${sig3(r,2)} vezes τ: há tempo de sobra, e o capacitor se carrega e se descarrega por inteiro em cada semiciclo. vC acompanha a onda, com as bordas arredondadas pelas exponenciais.`;}
+    else if(r<1){h='vC perto da média';p=`T/2 = ${fT(T/2)} é menor que τ = ${fT(tau)}: não há tempo para carregar nem descarregar. Em regime, vC fica entre ${fV(s.min)} e ${fV(s.max)}, em volta da média, E/2. É o princípio do capacitor de filtro.`;}
+    else{h='carga incompleta';p=`T/2 = ${fT(T/2)} fica entre τ e 5τ: o capacitor começa a se carregar e a se descarregar, mas não chega ao fim. Em regime, vC vai de ${fV(s.min)} a ${fV(s.max)}.`;}
+    if(o.on&&!o.regime&&r<1)av(0,'A subida até o regime leva vários τ: use “ir para o regime” para pular.');}
+  else if(c==='pwm'){const o=PW,fc=fcPW(),s=ssG(o),rip=s.max-s.min,k=o.f/fc;
+    h=`média ${fV(o.D*o.E)}`;
+    p=`O PWM de ${fHz(o.f)} com D = ${pct(o.D)} tem média D · E = ${fV(o.D*o.E)}. `+(k>=10?`A frequência de corte, fc = 1 ÷ (2π · R · C) = ${fHz(fc)}, fica ${sig3(k,2)} vezes abaixo da do PWM: o filtro deixa passar a média e corta a oscilação, e sobra uma ondulação de ${fV(rip)} de pico a pico.`
+      :k>=2?`A frequência de corte, ${fHz(fc)}, fica só ${sig3(k,2)} vezes abaixo da do PWM: a ondulação ainda é grande, ${fV(rip)}.`:`A frequência de corte, ${fHz(fc)}, está perto ou acima da do PWM: o filtro quase não filtra, e a saída segue o PWM, com ${fV(rip)} de ondulação.`)
+      +(o.regime?'':` A saída leva cerca de 5τ = ${fT(5*tauG(o))} para chegar à média.`);
+    if(o.D>0&&o.D<1&&rip>.1*o.E)av(1,'Ondulação acima de 10% de E: aumente R · C ou a frequência do PWM.');
+    if(5*tauG(o)>1)av(0,`A saída demora ${fT(5*tauG(o))} para acompanhar uma mudança de D: o filtro ficou lento.`);
+    if(o.R<1000)av(0,`Com R de ${fR(o.R)}, o pino fornece até ${fI(o.E/o.R)} nas bordas: confira o limite do microcontrolador.`);}
+  else if(c==='rl'){const o=RL,[i,v]=agoraRL(),I=IRL(),tau=tauRL(),U=o.ultimo;
+    if(o.on&&i<.99*I){h='corrente subindo';p=`Ao ligar o transistor, a bobina se opõe à variação: a corrente sobe com τ = L ÷ R = ${fT(tau)} até E ÷ R = ${fI(I)}. O relé fecha o contato NA quando ela passa de 70%.`;}
+    else if(o.on){h='relé ligado';p=`A corrente chegou a E ÷ R = ${fI(I)}, e a bobina guarda W = L · I² ÷ 2 = ${fW(o.L*I*I/2)}. Essa energia precisa sair por algum caminho quando o transistor desligar.`;}
+    else if(U&&U.i0>1e-6){const kd=VD/o.R,tdio=U.i0>.3*I?tau*Math.log((U.i0+kd)/(.3*I+kd)):0;
+      if(U.prot==='nenhuma'){h=`pico de ${fV(U.pk)}`;p=`Sem caminho, a corrente de ${fI(U.i0)} carregou a capacitância do transistor e da fiação, de ${fC(o.Cp)}: a energia L · I² ÷ 2 virou C · V² ÷ 2, e vCE chegou a ${fV(U.pk)}. A estimativa E + I · √(L ÷ C) dá ${fV(U.est)}; as perdas tiram um pouco. Acima dos 45 V do BC337, o transistor rompe; num contato, vira faísca.`;}
+      else if(U.prot==='diodo'){h='desligado com diodo';p=`A corrente da bobina continua pelo diodo e cai com τ = L ÷ R: vCE fica em E + 0,7 V = ${fV(o.E+VD)}, sem pico. O preço é a demora: o relé soltou ${fT(U.trel)} depois do comando.`;}
+      else{h='desligado com diodo e zener';p=`A corrente passa pelo diodo e pelo zener, e vCE fica em E + 24 + 0,7 = ${fV(o.E+VD+VZ)}, abaixo dos 45 V do BC337. Como a tensão que freia a corrente é maior, ela cai mais depressa: o relé soltou em ${fT(U.trel)}, contra ${fT(tdio)} só com o diodo.`;}}
+    else{h='desligado';p=`Ligue o transistor pelo comando. A bobina de ${fL(o.L)} e ${fR(o.R)} vai puxar E ÷ R = ${fI(I)}, com τ = L ÷ R = ${fT(tau)}.`;}
+    if(o.prot==='nenhuma')av(1,'Sem proteção: ao desligar, o pico passa dos 45 V do BC337.');
+    if(U&&U.prot==='nenhuma'&&U.pk>VCEO)av(1,'O último desligamento passou da tensão máxima do transistor: num circuito real, ele estaria danificado.');
+    if(o.prot==='zener'&&o.E+VD+VZ>VCEO)av(1,'Com essa fonte, E + 24,7 V passa dos 45 V do BC337: use um zener menor.');}
+  else{const r=assoc(),isC=r.isC,ser=AS.mode==='serie';
+    h=isC?`Ceq = ${fC(r.eq)}`:`Leq = ${fL(r.eq)}`;
+    p=isC?(ser?`Em série, soma-se o inverso: Ceq fica menor que o menor capacitor. Todos recebem a mesma carga, Q = Ceq · E = ${fQ(r.Q)}, e cada um fica com V = Q ÷ C: o menor fica com a maior tensão.`:`Em paralelo, as capacitâncias se somam. Todos ficam com os mesmos ${fE(AS.E)}, e cada um guarda Q = C · E. A tensão de trabalho da associação é a menor entre as dos capacitores: ${vir(r.vtmin)} V.`)
+      :(ser?'Em série, as indutâncias se somam, como os resistores. Vale sem acoplamento magnético: bobinas afastadas ou em ângulo reto.':'Em paralelo, soma-se o inverso, como nos resistores: Leq fica menor que o menor indutor. Vale sem acoplamento magnético entre as bobinas.');
+    if(isC&&r.over.some(Boolean))av(1,'Tensão de trabalho excedida: o capacitor aquece, estufa e pode romper.');}
+  const ck=c==='rc'&&S.rcModo==='rl'?'rc_rl':c,ch=`<details${ctxAberto?' open':''}><summary>${CTX[ck][0]}</summary>${CTX[ck][1]}</details>`;
+  const cap=$('#cap-h');if(cap.textContent!==h)cap.textContent=h;if($('#cap-p').textContent!==p)$('#cap-p').textContent=p;
+  const ah=avisos.map(([q,t])=>`<li class="${q}">${t}</li>`).join('');if($('#av').innerHTML!==ah)$('#av').innerHTML=ah;
+  if($('#ctx').dataset.h!==ch){$('#ctx').innerHTML=ch;$('#ctx').dataset.h=ch;}}
+
+/* ---------- ajustes do componente ---------- */
+const bt=(a,v,t,on,extra)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}"${extra||''}>${t}</button>`;
+const seg=(a,ops,cur)=>`<div class="seg">${ops.map(([v,t])=>bt(a,v,t,String(v)===String(cur))).join('')}</div>`;
+const sel=(a,ops,cur,k)=>`<select data-a="${a}"${k!==undefined?` data-k="${k}"`:''}>${ops.map(([v,t])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`).join('')}</select>`;
+const row=(l,h)=>`<div class="row"><span>${l}</span>${h}</div>`;
+const topo=(sm,t)=>`<div class="ph"><div><small>${sm}</small><h3>${t}</h3></div><button class="lk" data-a="fecha">fechar</button></div>`;
+const nota=t=>`<p class="nota">${t}</p>`;
+// valores ajustáveis: objeto, campo, lista e formato
+const PK={'RC.E':[RC,'E',ELIST,fE],'RC.R1':[RC,'R1',RLIST,fR],'RC.C':[RC,'C',CLIST,fC],'RLc.E':[RLc,'E',ELIST,fE],'RLc.R1':[RLc,'R1',RLR,fR],'RLc.R2':[RLc,'R2',RLR,fR],'RLc.L':[RLc,'L',LLIST,fL],'FL.E':[FL,'E',ELIST,fE],'FL.f':[FL,'f',FFLIST,fHz],'FL.R':[FL,'R',RLIST,fR],'FL.C':[FL,'C',CLIST,fC],'FL.L':[FL,'L',ALLIST,fL],
+  'ON.E':[ON,'E',ELIST,fE],'ON.f':[ON,'f',FLIST,fHz],'ON.R':[ON,'R',RLIST,fR],'ON.C':[ON,'C',CLIST,fC],'PW.f':[PW,'f',PWMF,fHz],'PW.R':[PW,'R',RLIST,fR],'PW.C':[PW,'C',CLIST,fC],
+  'RL.E':[RL,'E',ELIST,fE],'RL.L':[RL,'L',LLIST,fL],'RL.R':[RL,'R',RLR,fR],'AS.E':[AS,'E',ELIST,fE]};
+function lst(k,l){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);return row(l,`<div class="stp"><button data-a="ld" data-k="${k}" data-d="-1" aria-label="menos"${i<=0?' disabled':''}>−</button><b>${fm(o[f])}</b><button data-a="ld" data-k="${k}" data-d="1" aria-label="mais"${i>=L.length-1?' disabled':''}>+</button></div>`)
+  +row('',`<input type="range" data-a="lv" data-k="${k}" min="0" max="${L.length-1}" value="${i}" aria-label="${l}">`);}
+const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v=>bt('set',v,fm(v),near(o[f],v),` data-k="${k}"`)).join('')}</div>`;};
+function popHTML(k){const c=S.cena;
+  if(c==='rc'&&S.rcModo==='rl'){const o=RLc;
+    if(k==='fonte')return topo('fonte','E')+lst('RLc.E','tensão')+pre('RLc.E',[5,12,24])+nota(`Corrente final E ÷ R1 = ${fI(o.E/o.R1)}.`);
+    if(k==='r1')return topo('resistor de carga','R1')+lst('RLc.R1','valor')+pre('RLc.R1',[47,100,220])+nota(`τ de carga = L ÷ R1 = ${fT(tauLC())}; I final = ${fI(o.E/o.R1)}.`);
+    if(k==='r2')return topo('resistor de descarga','R2')+lst('RLc.R2','valor')+pre('RLc.R2',[47,100,470])+nota(`τ de descarga = L ÷ R2 = ${fT(tauLD())}. Quanto maior R2, mais rápido descarrega e maior o pico negativo −I · R2.`);
+    if(k==='l')return topo('indutor','L')+lst('RLc.L','valor')+pre('RLc.L',[.01,.1,.47,1])+nota(`τ carga = ${fT(tauLC())}; τ descarga = ${fT(tauLD())}.`);}
+  if(c==='filtros'){const o=FL,f0=f0FL();
+    if(k==='ger')return topo('gerador senoidal','vin')+lst('FL.E','amplitude')+lst('FL.f','frequência')+`<div class="pre">${bt('frel',.1,'0,1× '+(o.tipo==='pb'||o.tipo==='pa'?'fc':'f0'),false)}${bt('frel',1,'1× '+(o.tipo==='pb'||o.tipo==='pa'?'fc':'f0'),false)}${bt('frel',10,'10× '+(o.tipo==='pb'||o.tipo==='pa'?'fc':'f0'),false)}</div>`+nota(`Em ${fHz(o.f)}: ganho ${vir(dbFL(o.f).toFixed(1))} dB (${pct(respFL(o.f).mag)}).`);
+    if(k==='r')return topo('resistor','R')+lst('FL.R','valor')+pre('FL.R',[100,1000,10000])+nota(o.tipo==='pb'||o.tipo==='pa'?`fc = 1 ÷ (2π · R · C) = ${fHz(f0)}.`:`BW = R ÷ (2π · L) = ${fHz(bwFL())}; Q = ${sig3(qFL(),3)}.`);
+    if(k==='c')return topo('capacitor','C')+lst('FL.C','valor')+pre('FL.C',[1e-8,1e-7,1e-6])+nota(`${o.tipo==='pb'||o.tipo==='pa'?'fc':'f0'} = ${fHz(f0)}.`);
+    if(k==='l')return topo('indutor','L')+lst('FL.L','valor')+pre('FL.L',[.001,.01,.1])+nota(`f0 = 1 ÷ (2π · √(L·C)) = ${fHz(f0)}; Q = ${sig3(qFL(),3)}.`);}
+  if(c==='rc'){const o=RC;
+    if(k==='fonte')return topo('fonte','E')+lst('RC.E','tensão')+pre('RC.E',[5,12,25])+nota('Mudar E com S1 fechada continua a carga a partir da tensão atual do capacitor.');
+    if(k==='r1')return topo('resistor de carga','R1')+lst('RC.R1','valor')+pre('RC.R1',[1000,10000,100000])+nota(`τ de carga = R1 · C = ${fT(tauC())}; corrente inicial E ÷ R1 = ${fI(o.E/o.R1)}.`);
+    if(k==='c')return topo('capacitor','C')+lst('RC.C','valor')+pre('RC.C',[1e-6,1e-4,1e-3,4.7e-3])+nota(`τ de carga = ${fT(tauC())}; τ de descarga = ${fT(tauD())}. Em ${fE(o.E)}, guarda Q = ${fQ(o.C*o.E)} e W = ${fW(o.C*o.E**2/2)}.`);
+    if(k==='el')return topo('descarga','R2 · elemento')+row('',seg('el',Object.entries(ELS).map(([v,e])=>[v,e.c]),o.el))
+      +nota(Object.values(ELS).map(e=>`${e.c}: pico ${fP(o.E**2/e.R)}${e.P?`, nominal ${e.P<1?'1/4':vir(e.P)} W`:''}; τ = ${fT(e.R*o.C)}.`).join('<br>'));}
+  if(c==='onda'||c==='pwm'){const o=c==='onda'?ON:PW,p=c==='onda'?'ON':'PW';
+    if(k==='ger'){if(c==='onda')return topo('gerador','onda quadrada')+row('saída',seg('ger',[[1,'ligada'],[0,'desligada']],o.on?1:0))+lst('ON.E','amplitude')+lst('ON.f','frequência')+row('',`<div class="pre">${bt('regime',1,'ir para o regime',o.regime)}</div>`)+nota(`T/2 = ${fT(.5/o.f)}; τ = ${fT(tauG(o))}. Carga completa a cada semiciclo se f ≤ 1 ÷ (10 τ) = ${fHz(1/(10*tauG(o)))}.`);
+      return topo('pino','PWM')+row('nível alto',seg('pE',[[3.3,'3,3 V'],[5,'5 V'],[12,'12 V']],o.E))+lst('PW.f','frequência')+`<div class="pre">${bt('set',490,'490 Hz · Uno',o.f===490,' data-k="PW.f"')}${bt('set',980,'980 Hz · Uno pinos 5 e 6',o.f===980,' data-k="PW.f"')}${bt('set',5000,'5 kHz · ESP32',o.f===5000,' data-k="PW.f"')}</div>`
+        +row('ciclo ativo D',`<span class="val">${pct(o.D)}</span>`)+row('',`<input type="range" data-a="D" min="0" max="100" value="${Math.round(o.D*100)}" aria-label="ciclo ativo">`)+`<div class="pre">${[10,25,50,75,90].map(d=>bt('Dset',d,d+'%',Math.round(o.D*100)===d)).join('')}</div>`
+        +nota(`Média D · E = ${fV(o.D*o.E)}. Ondulação maior com D = 50%.`);}
+    if(k==='r')return topo('resistor','R')+lst(p+'.R','valor')+nota(c==='pwm'?`fc = 1 ÷ (2π · R · C) = ${fHz(fcPW())}; τ = ${fT(tauG(o))}.`:`τ = R · C = ${fT(tauG(o))}.`);
+    if(k==='c')return topo('capacitor','C')+lst(p+'.C','valor')+nota(c==='pwm'?`fc = ${fHz(fcPW())}; ondulação aproximada ${fV(ondAprox(o))}; a saída leva 5τ = ${fT(5*tauG(o))} para acomodar.`:`τ = R · C = ${fT(tauG(o))}.`);}
+  if(c==='rl'){const o=RL;
+    if(k==='fonte')return topo('fonte','E')+lst('RL.E','tensão')+nota(`I = E ÷ R = ${fI(IRL())}.`);
+    if(k==='bob')return topo('bobina do relé',`${fL(o.L)} · ${fR(o.R)}`)+`<div class="pre">${bt('bobp','5',' relé de 5 V · 100 mH · 70 Ω',o.E===5&&o.L===.1&&o.R===70)}${bt('bobp','12','relé de 12 V · 470 mH · 400 Ω',o.E===12&&o.L===.47&&o.R===400)}${bt('bobp','24','válvula de 24 V · 1 H · 120 Ω',o.E===24&&o.L===1&&o.R===120)}</div>`
+      +lst('RL.L','indutância L')+lst('RL.R','resistência R')+nota(`τ = L ÷ R = ${fT(tauRL())}; corrente final E ÷ R = ${fI(IRL())}; energia guardada L · I² ÷ 2 = ${fW(o.L*IRL()**2/2)}.`);
+    if(k==='prot')return topo('proteção','em paralelo com a bobina')+row('',seg('prot',[['nenhuma','nenhuma'],['diodo','diodo'],['zener','diodo + zener 24 V']],o.prot))
+      +nota(o.prot==='nenhuma'?`Sem caminho para a corrente, o pico fica perto de E + I · √(L ÷ Cp) = ${fV(picoEst(o,IRL()))}.`:o.prot==='diodo'?'Diodo de roda livre com o catodo no positivo: vCE fica em E + 0,7 V, mas o relé demora para soltar.':`Diodo em série com zener: vCE fica em E + 24,7 V = ${fV(o.E+VD+VZ)}; a corrente cai mais depressa e o relé solta antes.`);
+    if(k==='q')return topo('transistor','BC337')+row('estado',seg('cmd',[[1,'saturado'],[0,'cortado']],o.on?1:0))+row('capacitância parasita',seg('Cp',CPLIST.map(x=>[x,fC(x)]),o.Cp))
+      +nota(`NPN · 45 V · 800 mA. Cortado, o transistor e a fiação formam uma pequena capacitância: sem proteção, ela recebe a energia da bobina. Pico estimado: ${fV(picoEst(o,IRL()))}.`);}
+  if(c==='assoc'){const isC=AS.kind==='C';
+    if(k==='fonte')return topo('fonte','E')+lst('AS.E','tensão');
+    const i=+k.slice(1);if(isC)return topo('capacitor','C'+(i+1))+row('valor',sel('av',ACLIST.map(x=>[x,fC(x)]),AS.vals[i]))+row('tensão de trabalho',sel('vt',VTLIST.map(x=>[x,vir(x)+' V']),AS.vt[i]));
+    return topo('indutor','L'+(i+1))+row('valor',sel('av',ALLIST.map(x=>[x,fL(x)]),AS.lv[i]));}
+  return topo('','');}
+const travado=()=>S.des&&!S.des.done&&!S.des.last;
+function abre(k){if(travado()){const sp=$('#hint span');if(sp)sp.textContent='durante a tarefa, responda no painel do desafio';return;}
+  if(['s1','s2','cmd'].includes(k)){alterna(k);return;}
+  const pop=$('#pop');SEL={k};pop.innerHTML=popHTML(k);pop.hidden=false;posiciona();}
+function fecha(){$('#pop').hidden=true;SEL=null;}
+function posiciona(){const pop=$('#pop'),rs=HIT.filter(r=>casa(SEL,r));if(!rs.length){fecha();return;}const cv=$('#cir').getBoundingClientRect(),r=rs[0];
+  const rx=cv.left+TR.ox+r.x*TR.k,ry=cv.top+TR.oy+r.y*TR.k,rw=r.w*TR.k,rh=r.h*TR.k,pw=pop.offsetWidth,ph=pop.offsetHeight;
+  let left=rx+rw+14,top=ry+rh/2-ph/2;if(left+pw>innerWidth-8){left=rx-pw-14;if(left<8){left=rx+rw/2-pw/2;top=ry+rh+12;if(top+ph>innerHeight-8)top=ry-ph-12;}}
+  pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,left))+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,top))+'px';}
+function redesenhaPop(){if(SEL)$('#pop').innerHTML=popHTML(SEL.k);}
+function remendaPop(){const pop=$('#pop'),t=document.createElement('div');t.innerHTML=popHTML(SEL.k);const a=[...pop.children],b=[...t.children];if(a.length!==b.length){redesenhaPop();return;}
+  a.forEach((el,k)=>{if(!el.querySelector('input[type=range]'))el.replaceWith(b[k]);});}
+// depois de mudar um valor, o trecho atual recomeça com os valores novos, a partir da tensão de agora
+function refaz(o){if(o===RC)reRC();else if(o===RLc)reRLc();else if(o===ON||o===PW){o.regime=false;bordaG(o);reG(o);}else if(o===RL)reRL();}
+// chaves e comando trocam com um clique
+function alterna(k){if(travado())return;
+  if(S.cena==='rc'&&S.rcModo==='rl'&&(k==='s1'||k==='s2')){
+    const i0=iL_Em(RLc.t);RLc.iEv=i0;
+    if(k==='s1'){RLc.s1=!RLc.s1;RLc.pico=!RLc.s1&&!RLc.s2&&i0>.02*(RLc.E/RLc.R1);}
+    else{RLc.s2=!RLc.s2;RLc.pico=!RLc.s1&&!RLc.s2&&i0>.02*(RLc.E/RLc.R1);}
+    if(RLc.s1||RLc.s2)RLc.pico=false;
+    if(!RLc.s1&&RLc.s2&&i0>.5*(RLc.E/RLc.R1))RLc.descBoa=true;
+    reRLc();manobra(RLc,6*tauRLc());
+  }else if(k==='s1'){RC.s1=!RC.s1;RC.vEv=vEm(RC,RC.t);if(RC.s1)RC.dmg=false;reRC();manobra(RC,6*tauRC());}
+  else if(k==='s2'){RC.s2=!RC.s2;const v=vEm(RC,RC.t);RC.vEv=v;if(RC.s2){const el=elRC(),P=v*v/el.R;if(RC.el==='fenda'&&v>1){RC.faisca=1;RC.dmg=true;}else if(el.P&&P>el.P)RC.burn=true;}reRC();manobra(RC,6*tauRC());}
+  else if(k==='cmd')mudaRL(!RL.on);
+  atualiza();redesenhaPop();}
+function age(a,v,d,k){const c=S.cena;
+  switch(a){
+    case 'fecha':fecha();return;
+    case 'ld':case 'lv':{const [o,f,L]=PK[k];o[f]=a==='lv'?L[+v]:L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+d)))];refaz(o);break;}
+    case 'set':{const [o,f]=PK[k];o[f]=+v;refaz(o);break;}
+    case 'el':RC.el=v;RC.burn=false;RC.dmg=false;reRC();break;
+    case 'ger':ligaG(ON,v==='1');manobra(ON,janG(ON));break;
+    case 'regime':regimeG(c==='onda'?ON:PW);break;
+    case 'pE':PW.E=+v;refaz(PW);break;
+    case 'D':PW.D=+v/100;refaz(PW);atualiza();remendaPop();return;
+    case 'Dset':PW.D=+v/100;refaz(PW);break;
+    case 'bobp':Object.assign(RL,{5:{E:5,L:.1,R:70},12:{E:12,L:.47,R:400},24:{E:24,L:1,R:120}}[v]);reRL();break;
+    case 'prot':RL.prot=v;break;
+    case 'cmd':if((v==='1')!==RL.on)mudaRL(v==='1');break;
+    case 'Cp':RL.Cp=+v;break;
+    case 'av':{const i=+SEL.k.slice(1);if(AS.kind==='C')AS.vals[i]=+v;else AS.lv[i]=+v;break;}
+    case 'vt':AS.vt[+SEL.k.slice(1)]=+v;break;
+    case 'frel':{const alvo=f0FL()*(+v);FL.f=FFLIST[ix(FFLIST,Math.max(10,Math.min(1e5,alvo)))];break;}
+  }
+  atualiza();if(a==='lv'){remendaPop();return;}redesenhaPop();}
+
+/* ---------- as contas (botão τ) ---------- */
+function calcHTML(){const c=S.cena,ln=(a,b)=>`${a}${b?`  <span class="c">${b}</span>`:''}`,H=t=>`<span class="h">${t}</span>`;let t='',L=[],p='';
+  if(c==='rc'&&S.rcModo==='rl'){const o=RLc,tc=tauLC(),td=tauLD(),I=o.E/o.R1;t='Carga e descarga do indutor';L=[
+      ln('carga (S1 fechada): τ1 = L ÷ R1',`${fL(o.L)} ÷ ${fR(o.R1)} = ${H(fT(tc))}`),ln('  5τ1 (99%)',H(fT(5*tc))),ln('  I final = E ÷ R1',H(fI(I))),ln('  em 1τ1: iL = 0,63 · I',fI(.632*I)),'',
+      ln('descarga (S2 fechada): τ2 = L ÷ R2',`${fL(o.L)} ÷ ${fR(o.R2)} = ${H(fT(td))}`),ln('  5τ2 (1%)',H(fT(5*td))),ln('  pico negativo vL = −I · R2',H(fV(-I*o.R2))),ln('  em 1τ2: iL = 0,37 · I0',fI(.368*I)),'',
+      ln('W = L · I² ÷ 2',fW(o.L*I*I/2))];
+    p='O indutor é o dual do capacitor: a corrente cresce exponencialmente enquanto a tensão cai a zero. Na descarga, a tensão inverte de sinal.';}
+  else if(c==='filtros'){const o=FL,f0=f0FL(),rp=respFL(o.f),rlc=o.tipo==='pf'||o.tipo==='rf';
+    t={pb:'Filtro passa-baixas RC',pa:'Filtro passa-altas RC',pf:'Filtro passa-faixa RLC',rf:'Filtro rejeita-faixa RLC'}[o.tipo];
+    L=rlc?[ln('ressonância f0 = 1 ÷ (2π · √(L·C))',H(fHz(f0))),ln('largura de faixa BW = R ÷ (2π · L)',H(fHz(bwFL()))),ln('fator de qualidade Q = f0 ÷ BW',sig3(qFL(),3)),'',ln(`em f = ${fHz(o.f)}: |H|`,H(`${sig3(rp.mag,3)}× · ${vir(dbFL(o.f).toFixed(1))} dB`)),ln('fase',Math.round(rp.phi*180/Math.PI)+'°')]
+      :[ln('corte fc = 1 ÷ (2π · R · C)',`${fR(o.R)} · ${fC(o.C)} → ${H(fHz(f0))}`),ln('em f = fc: ganho',H('0,707× · −3 dB')),'',ln(`em f = ${fHz(o.f)}: |H|`,H(`${sig3(rp.mag,3)}× · ${vir(dbFL(o.f).toFixed(1))} dB`)),ln('fase',Math.round(rp.phi*180/Math.PI)+'°')];
+    p='Na frequência de corte (−3 dB), a potência de saída cai à metade e a tensão cai a 70,7% da entrada.';}
+  else if(c==='rc'){const o=RC,el=elRC(),tc=tauC(),td=tauD();t='Carga e descarga';L=[
+      ln('carga (S1 fechada): τ1 = R1 · C',`${fR(o.R1)} × ${fC(o.C)} = ${H(fT(tc))}`),ln('  5τ1 (99%)',H(fT(5*tc))),ln('  i inicial = E ÷ R1',fI(o.E/o.R1)),ln('  em 1τ1: vC = 0,63 · E',fV(.632*o.E)),'',
+      ln('descarga (S2 fechada): τ2 = R2 · C',`${fR(el.R)} × ${fC(o.C)} = ${H(fT(td))}`),ln('  5τ2 (1%)',H(fT(5*td))),ln('  P pico em R2 = E² ÷ R2',H(fP(o.E**2/el.R))),ln('  em 1τ2: vC = 0,37 · V0',fV(.368*o.E)),'',
+      ln('Q = C · E',fQ(o.C*o.E)),ln('W = C · E² ÷ 2',fW(o.C*o.E**2/2))];
+    p='Com R em ohms e C em farads, τ sai em segundos. Na descarga de capacitores grandes, escolha R2 com potência acima do pico V² ÷ R2.';}
+  else if(c==='onda'){const o=ON,tau=tauG(o);t='Onda quadrada no RC';L=[ln('τ = R · C',`${fR(o.R)} × ${fC(o.C)} = ${H(fT(tau))}`),ln('T/2 = 1 ÷ (2 · f)',`1 ÷ (2 × ${fHz(o.f)}) = ${fT(.5/o.f)}`),ln('T/2 ÷ τ',sig3(.5/o.f/tau,3)),'',
+      ln('carga completa se T/2 ≥ 5τ',''),ln('  f ≤ 1 ÷ (10 · τ)',H(fHz(1/(10*tau))))];
+    p='Acima dessa frequência, a carga e a descarga ficam incompletas; bem acima, vC fica perto da média.';}
+  else if(c==='pwm'){const o=PW,tau=tauG(o),s=ssG(o);t='Filtro RC para PWM';L=[ln('média = D · E',`${pct(o.D)} × ${fE(o.E)} = ${H(fV(o.D*o.E))}`),ln('fc = 1 ÷ (2π · R · C)',`1 ÷ (2π × ${fR(o.R)} × ${fC(o.C)}) = ${H(fHz(fcPW()))}`),
+      ln('f ÷ fc',sig3(o.f/fcPW(),3)),'',ln('ondulação ≈ E · D · (1 − D) ÷ (f · R · C)',''),`  = ${vir(o.E)} × ${vir(+o.D.toFixed(2))} × ${vir(+(1-o.D).toFixed(2))} ÷ (${fHz(o.f)} × ${fT(tau)}) = ${H(fV(ondAprox(o)))}`,ln('ondulação exata em regime',fV(s.max-s.min)),'',
+      ln('τ = R · C',fT(tau)),ln('tempo para acomodar ≈ 5τ',fT(5*tau))];
+    p='Para uma ondulação máxima ΔV, R · C ≥ E ÷ (4 · f · ΔV), no pior caso, D = 50%. Quanto maior R · C, menor a ondulação e mais lenta a resposta.';}
+  else if(c==='rl'){const o=RL,I=IRL(),tau=tauRL();t='Bobina do relé';L=[ln('τ = L ÷ R',`${fL(o.L)} ÷ ${fR(o.R)} = ${H(fT(tau))}`),ln('5τ',fT(5*tau)),ln('I = E ÷ R',`${fE(o.E)} ÷ ${fR(o.R)} = ${H(fI(I))}`),ln('W = L · I² ÷ 2',fW(o.L*I*I/2)),'',
+      ln('sem proteção: ½ L I² = ½ C V²',''),ln('  pico ≈ E + I · √(L ÷ Cp)',`${fE(o.E)} + ${fI(I)} × √(${fL(o.L)} ÷ ${fC(o.Cp)}) = ${H(fV(picoEst(o,I)))}`),ln('com diodo: E + 0,7 V',fV(o.E+VD)),ln('com diodo e zener: E + Vz + 0,7 V',fV(o.E+VZ+VD)),'',
+      ln('o relé solta (30% de I) com diodo em',fT(tau*Math.log((I+VD/o.R)/(.3*I+VD/o.R)))),ln('com diodo e zener em',fT(tau*Math.log((I+(VD+VZ)/o.R)/(.3*I+(VD+VZ)/o.R))))];
+    p='O pico sem proteção é a energia da bobina passando para a capacitância do transistor e da fiação. As perdas reduzem um pouco o valor real.';}
+  else{const r=assoc(),isC=r.isC,ser=AS.mode==='serie',nm=i=>(isC?'C':'L')+(i+1),f=isC?fC:fL;t='Associação';
+    if(isC&&ser)L=[ln('1 ÷ Ceq = '+r.v.map((x,i)=>'1 ÷ '+nm(i)).join(' + '),''),ln('Ceq',H(fC(r.eq))),ln('Q = Ceq · E',fQ(r.Q)),...r.v.map((x,i)=>ln(`V${i+1} = Q ÷ ${nm(i)}`,fV(r.V[i])))];
+    else if(isC)L=[ln('Ceq = '+r.v.map((x,i)=>nm(i)).join(' + '),H(fC(r.eq))),ln('todos com',fE(AS.E)),...r.v.map((x,i)=>ln(`Q${i+1} = ${nm(i)} · E`,fQ(r.Qi[i]))),ln('tensão de trabalho (a menor)',vir(r.vtmin)+' V')];
+    else if(ser)L=[ln('Leq = '+r.v.map((x,i)=>nm(i)).join(' + '),H(fL(r.eq)))];
+    else L=[ln('1 ÷ Leq = '+r.v.map((x,i)=>'1 ÷ '+nm(i)).join(' + '),''),ln('Leq',H(f(r.eq)))];
+    p='Com dois componentes, a soma dos inversos se resume a produto ÷ soma: A · B ÷ (A + B).';}
+  return {t,h:`<div class="conta">${L.join('\n')}</div><p class="s">${p}</p>`};}
+function calcula(){if(oc()){$('#calc-h').textContent='Durante o desafio';$('#calc-c').innerHTML='<p>As contas ficam escondidas até você conferir a resposta da tarefa.</p>';return;}const c=calcHTML();$('#calc-h').textContent=c.t;$('#calc-c').innerHTML=c.h;}
+
+/* ---------- passo a passo ---------- */
+// cada cena tem um roteiro; os números ficam congelados no início
+let PP=null;
+const resetRC=(p,v0)=>{Object.assign(RC,{s1:false,s2:false,segs:[],win:null,tEv:null,dmg:false,burn:false,faisca:0,vEv:v0||0},p);reRC();const vi=v0!==undefined?v0:0;RC.segs[0].v0=vi;if(RC.segs[0].tau===Infinity)RC.segs[0].vf=vi;};
+const resetG=(o,p)=>{Object.assign(o,{segs:[],win:null,tEv:null},p);o.alto=false;ligaG(o,o.on);o.segs[0].v0=0;};
+const resetRL=p=>{Object.assign(RL,{on:false,ev:null,evs:[],win:null,tEv:null,ultimo:null},p);};
+function roteiro(){const c=S.cena;
+  if(c==='rc'&&S.rcModo==='rl'){const E=12,R1=100,R2=100,L=.1,I=E/R1,tau=L/R1;return {nome:'Carga e descarga do indutor: 100 mH e 100 Ω',inicio:()=>{Object.assign(RLc,{E,R1,R2,L,s1:false,s2:false,segs:[],win:null,tEv:null,iEv:0,pico:false,descBoa:false});reRLc();RLc.segs[0].v0=0;RLc.segs[0].vf=0;},passos:[
+    {t:'Constante de tempo',tx:'Com L = 100 mH e R1 = 100 Ω, calcule τ = L ÷ R1.',num:tau,un:['ms','s','µs'],ex:'τ = 0,1 ÷ 100 = 1 ms; 5τ = 5 ms.'},
+    {t:'Corrente final',tx:'Em regime CC, o indutor vira curto-circuito. Calcule I = E ÷ R1.',num:I,un:['mA','A'],ex:'I = 12 ÷ 100 = 120 mA.'},
+    {t:'Carregar o indutor',tx:'Feche S1 e acompanhe iL passar de 1τ.',ok:()=>RLc.s1&&!RLc.s2&&desde(RLc)>=tau,ex:'iL sobe como vC no capacitor, enquanto vL cai a zero.'},
+    {t:'Energia magnética',tx:'Calcule a energia guardada em regime: W = L · I² ÷ 2.',num:L*I*I/2,un:['µJ','mJ','J'],ex:'W = 0,1 × 0,12² ÷ 2 = 720 µJ.'},
+    {t:'Descarregar sem pico',tx:'Com a corrente estabilizada, feche S2 primeiro e depois abra S1 para descarregar o indutor por R2. Se abrir S1 antes, a corrente é interrompida: carregue de novo e repita.',ok:()=>!RLc.s1&&RLc.s2&&RLc.descBoa&&iL_Em(RLc.t)<.05*I,ex:'vL ficou negativa (−I · R2) e a corrente caiu suavemente a zero.'}]};}
+  if(c==='filtros'){const R=1000,C=1e-7,L=.01,fc=1/(2*Math.PI*R*C),f0=1/(2*Math.PI*Math.sqrt(L*C));return {nome:'Filtros RC e RLC',inicio:()=>Object.assign(FL,{tipo:'pb',E:5,f:100,R,C,L}),passos:[
+    {t:'Corte do passa-baixas',tx:'No passa-baixas RC com R = 1 kΩ e C = 100 nF, calcule fc = 1 ÷ (2π · R · C).',num:fc,un:['Hz','kHz'],ex:`fc ≈ ${fHz(fc)}.`},
+    {t:'Testar em 10× fc',tx:'Clique no gerador e ajuste f para cerca de 10× fc (15 kHz) para ver a atenuação de ~20 dB.',ok:()=>FL.tipo==='pb'&&FL.f>=10000,ex:'Uma década acima de fc, o ganho cai cerca de 20 dB (10 vezes).'},
+    {t:'Trocar para passa-altas',tx:'Escolha “Passa-altas” na barra abaixo das abas.',ok:()=>FL.tipo==='pa',ex:'Agora as altas frequências passam e as baixas são atenuadas.'},
+    {t:'Ressonância do passa-faixa',tx:'Troque para “Passa-faixa” (L = 10 mH, C = 100 nF) e calcule f0 = 1 ÷ (2π · √(L·C)).',num:f0,un:['Hz','kHz'],ex:`f0 ≈ ${fHz(f0)}: na ressonância, o ganho chega a 0 dB.`}]};}
+  if(c==='rc'){const E=12,R1=1e4,C=1e-4,R2=1e3,tau1=1,tau2=.1;return {nome:'Carga e descarga: 100 µF com 12 V',inicio:()=>resetRC({E,R1,C,el:'r10'},0),passos:[
+    {t:'Constante de tempo de carga',tx:'Com R1 = 10 kΩ e C = 100 µF, calcule τ1 = R1 · C.',num:tau1,un:['s','ms'],ex:'τ1 = 10 000 × 0,0001 = 1 s; carga completa em 5τ1 = 5 s.'},
+    {t:'Corrente inicial',tx:'Ao fechar S1 com C descarregado, toda a tensão fica em R1. Calcule i = E ÷ R1.',num:E/R1,un:['mA','A','µA'],ex:'i = 12 ÷ 10 000 = 1,2 mA.'},
+    {t:'Carregar o capacitor',tx:'Feche a chave S1 e acompanhe vC até passar de 1τ1.',ok:()=>RC.s1&&!RC.s2&&desde(RC)>=tau1,ex:'A linha 1τ marca o instante t = τ1.'},
+    {t:'Tensão em 1τ',tx:'Em 1τ1, vC chega a 63% de E. Qual é vC com E = 12 V?',num:.632*E,un:['V','mV'],ex:'vC = 0,63 × 12 ≈ 7,6 V.'},
+    {t:'Guardar a carga',tx:'Espere vC passar de 99% de E e abra S1: veja que o capacitor guarda a tensão.',ok:()=>!RC.s1&&!RC.s2&&vEm(RC,RC.t)>.98*E,ex:'Sem caminho para a corrente, a carga Q = 1,2 mC fica guardada.'},
+    {t:'Escolher resistor de descarga',tx:'Clique em R2 e troque o resistor de 10 Ω (1/4 W) pelo de 1 kΩ e 5 W.',ok:()=>RC.el==='r1k',ex:'Com 10 Ω, o pico seria 12² ÷ 10 = 14,4 W (muito acima de 1/4 W).'},
+    {t:'Pico de potência na descarga',tx:'Com 12 V e R2 = 1 kΩ, calcule o pico de potência V² ÷ R2.',num:E*E/R2,un:['W','mW'],ex:'P = 144 ÷ 1 000 = 144 mW, folgado num resistor de 5 W.'},
+    {t:'Descarregar',tx:'Com S1 aberta, feche S2 e espere o voltímetro cair abaixo de 1% de E. Repare que iC fica negativa no gráfico.',ok:()=>!RC.s1&&RC.s2&&RC.el==='r1k'&&vEm(RC,RC.t)<.01*E,ex:'Descarregado com segurança em 5τ2 = 500 ms.'}]};}
+  if(c==='onda'){const R=1e4,C=1e-7,tau=1e-3;return {nome:'Onda quadrada em 10 kΩ e 100 nF',inicio:()=>resetG(ON,{E:5,R,C,f:10,D:.5,on:false}),passos:[
+    {t:'Constante de tempo',tx:'O gerador aplica uma onda de 0 a 5 V ao circuito com R = 10 kΩ e C = 100 nF. Calcule τ.',num:tau,un:['ms','s','µs'],ex:'τ = 10 000 × 0,0000001 = 1 ms.'},
+    {t:'Ligar em 10 Hz',tx:'Ligue o gerador (clique nele) em 10 Hz: T/2 = 50 ms, muito mais que 5τ. Veja vC completar cada carga e descarga.',ok:()=>ON.on&&ON.f===10,ex:'Com tempo de sobra, vC acompanha a onda, só com as bordas arredondadas.'},
+    {t:'Frequência limite',tx:'Qual é a maior frequência em que o semiperíodo ainda vale 5τ? (T/2 = 5τ, logo T = 10τ.)',num:1/(10*tau),un:['Hz','kHz'],ex:'f = 1 ÷ (10 × 1 ms) = 100 Hz.'},
+    {t:'Ajustar 100 Hz',tx:'Ajuste o gerador para 100 Hz. vC ainda chega a 99% em cada semiciclo.',ok:()=>ON.on&&ON.f===100,ex:'No limite: a curva acaba de encostar no topo antes da borda seguinte.'},
+    {t:'Frequência alta',tx:'Ajuste 1 kHz (T/2 = 0,5 ms, metade de τ) e use “ir para o regime”.',ok:()=>ON.on&&ON.f===1000&&ON.regime,ex:'vC ficou numa faixa estreita em volta de 2,5 V.'},
+    {t:'O que aconteceu',tx:'Com T/2 menor que τ, vC…',sel:['fica perto de E/2, com pequena ondulação','segue a onda quadrada','fica em 0 V'],ans:0,ex:'É o capacitor de filtro: ele não tem tempo de acompanhar a variação e guarda a média.'}]};}
+  if(c==='pwm'){const E=5,f=490,R=1e4,C=1e-6,D=.5;return {nome:'PWM de 490 Hz com 10 kΩ e 1 µF',inicio:()=>{resetG(PW,{E,f,R,C,D,on:true});},passos:[
+    {t:'Tensão média',tx:'O pino gera PWM de 0 a 5 V em 490 Hz, com D = 50%. Qual é a tensão média?',num:D*E,un:['V','mV'],ex:'D · E = 0,5 × 5 = 2,5 V.'},
+    {t:'Frequência de corte',tx:'Calcule a frequência de corte do filtro: fc = 1 ÷ (2π · R · C).',num:1/(2*Math.PI*R*C),un:['Hz','kHz'],ex:'fc = 1 ÷ (2π × 10 000 × 0,000001) ≈ 15,9 Hz: 31 vezes abaixo de 490 Hz.'},
+    {t:'Ondulação',tx:'Estime a ondulação de pico a pico na saída: E · D · (1 − D) ÷ (f · R · C).',num:E*D*(1-D)/(f*R*C),un:['V','mV'],ex:'5 × 0,25 ÷ (490 × 0,01) ≈ 0,26 V.'},
+    {t:'Ver em regime',tx:'Clique em “ir para o regime” na faixa abaixo da cena e confira a ondulação na aba “ondulação” do gráfico.',ok:()=>PW.regime&&PW.R===R&&near(PW.C,C)&&PW.f===f,ex:'A saída oscila cerca de 0,25 V em volta de 2,5 V.'},
+    {t:'Reduzir a ondulação',tx:'Para reduzir a ondulação 10 vezes sem mudar o PWM, é preciso…',sel:['aumentar R · C 10 vezes','reduzir R · C 10 vezes','aumentar a tensão do pino'],ans:0,ex:'A ondulação cai na mesma proporção em que R · C sobe, e fc fica 10 vezes menor.'},
+    {t:'O preço',tx:'Com R · C 10 vezes maior, o tempo para a saída acompanhar uma mudança de D…',sel:['fica 10 vezes maior','não muda','fica 10 vezes menor'],ans:0,ex:'A saída leva 5τ para acomodar: de 50 ms passa a 0,5 s.'},
+    {t:'Conferir',tx:'Troque o capacitor por 10 µF, vá para o regime e confira a ondulação e o tempo de 5τ nas leituras.',ok:()=>near(PW.C,1e-5)&&PW.R===R&&PW.regime,ex:'Ondulação perto de 25 mV, mas 5τ = 0,5 s.'}]};}
+  if(c==='rl'){const E=5,L=.1,R=70,Cp=1e-9,I=E/R;return {nome:'Bobina de relé de 100 mH e 70 Ω com 5 V',inicio:()=>{resetRL({E,L,R,Cp,prot:'nenhuma'});},passos:[
+    {t:'Constante de tempo',tx:'A bobina tem 100 mH e 70 Ω. Calcule τ = L ÷ R.',num:L/R,un:['ms','s','µs'],ex:'τ = 0,1 ÷ 70 ≈ 1,43 ms; 5τ ≈ 7,1 ms.'},
+    {t:'Corrente final',tx:'Com 5 V, qual é a corrente final na bobina?',num:I,un:['mA','A'],ex:'I = 5 ÷ 70 ≈ 71 mA.'},
+    {t:'Ligar',tx:'Clique no comando para ligar o transistor e espere a corrente se estabilizar (5τ). O relé fecha o NA com 70% da corrente.',ok:()=>RL.on&&desde(RL)>=5*L/R,ex:'A corrente subiu com τ = L ÷ R, como a tensão no capacitor.'},
+    {t:'Energia guardada',tx:'Calcule a energia guardada na bobina: W = L · I² ÷ 2.',num:L*I*I/2,un:['µJ','mJ','J'],ex:'W = 0,1 × 0,0714² ÷ 2 ≈ 255 µJ.'},
+    {t:'Desligar sem proteção',tx:'Sem a proteção, clique no comando para desligar o transistor e veja a aba “desligamento”.',ok:()=>!RL.on&&RL.ultimo&&RL.ultimo.prot==='nenhuma'&&RL.ultimo.i0>.9*I,ex:'Um pico estreito, de centenas de volts.'},
+    {t:'Estimar o pico',tx:'A energia da bobina passa para a capacitância do transistor e da fiação, cerca de 1 nF: ½ · L · I² = ½ · C · V². Estime o pico: E + I · √(L ÷ C).',num:E+I*Math.sqrt(L/Cp),un:['V','mV'],ex:'5 + 0,0714 × √(0,1 ÷ 0,000000001) ≈ 719 V; o simulador mostra um pouco menos por causa das perdas. Muito acima dos 45 V do BC337.'},
+    {t:'Instalar o diodo',tx:'Clique na proteção e escolha o diodo de roda livre, com o catodo no positivo. Depois, ligue e desligue o transistor de novo.',ok:()=>!RL.on&&RL.prot==='diodo'&&RL.ultimo&&RL.ultimo.prot==='diodo'&&RL.ultimo.i0>.5*I,ex:'Agora a corrente continua pelo diodo.'},
+    {t:'Pico com diodo',tx:'Com o diodo, a tensão no transistor no desligamento fica em…',sel:['E + 0,7 V = 5,7 V','0 V','centenas de volts'],ans:0,ex:'O diodo conduz assim que o coletor passa 0,7 V acima da fonte.'},
+    {t:'O custo do diodo',tx:'Com o diodo, o relé…',sel:['demora mais para soltar, porque a corrente cai devagar','solta na hora','não chega a fechar'],ans:0,ex:'A corrente cai com τ = L ÷ R pelo diodo: o relé solta cerca de 1,7 ms depois. Com o zener em série, solta mais cedo.'}]};}
+  return {nome:'Capacitores de 1 µF e 2 µF com 12 V',inicio:()=>Object.assign(AS,{kind:'C',mode:'serie',n:2,vals:[1e-6,2e-6,4.7e-6],vt:[25,25,25],E:12}),passos:[
+    {t:'Capacitância em série',tx:'C1 = 1 µF e C2 = 2 µF estão em série. Calcule Ceq = C1 · C2 ÷ (C1 + C2).',num:2/3*1e-6,un:['µF','nF'],ex:'Ceq = 2 ÷ 3 ≈ 0,667 µF: menor que o menor.'},
+    {t:'Carga',tx:'Com 12 V, qual é a carga de cada um? (É a mesma nos dois.)',num:8e-6,un:['µC','mC'],ex:'Q = Ceq · E = 0,667 µF × 12 V = 8 µC.'},
+    {t:'Tensão em C1',tx:'Calcule a tensão no capacitor de 1 µF: V = Q ÷ C.',num:8,un:['V','mV'],ex:'8 µC ÷ 1 µF = 8 V.'},
+    {t:'Tensão em C2',tx:'E no capacitor de 2 µF?',num:4,un:['V','mV'],ex:'8 µC ÷ 2 µF = 4 V: o menor capacitor ficou com a maior tensão.'},
+    {t:'Ligar em paralelo',tx:'Use “ligar em paralelo” na faixa abaixo da cena.',ok:()=>AS.mode==='par'&&AS.kind==='C',ex:'Agora os dois ficam com os 12 V.'},
+    {t:'Capacitância em paralelo',tx:'Calcule Ceq em paralelo.',num:3e-6,un:['µF','nF'],ex:'Ceq = 1 + 2 = 3 µF.'},
+    {t:'Tensão de trabalho',tx:'Em paralelo, a tensão de trabalho da associação é…',sel:['a menor entre os capacitores','a soma das tensões','a maior entre os capacitores'],ans:0,ex:'Todos recebem a mesma tensão: o mais fraco manda.'}]};}
+const cenaPP=()=>S.cena==='rc'?'rc_'+S.rcModo:S.cena;
+function passoInicia(){const R=roteiro();if(R.inicio)R.inicio();PP={cena:cenaPP(),nome:R.nome,passos:R.passos,i:0,errs:0,fb:null,done:false};fecha();atualiza();desenhaPasso();}
+const passoAtual=()=>PP&&!PP.done?PP.passos[PP.i]:null;
+function passoAvanca(ex){PP.fb={ok:true,t:ex||'Certo.'};PP.i++;if(PP.i>=PP.passos.length)PP.done=true;}
+function passoTick(){const p=passoAtual();if(!p||PP.cena!==cenaPP())return;if(p.ok&&p.ok()){passoAvanca(p.ex);if(!$('#passp').hidden)desenhaPasso();}}
+function passoConfere(){const p=passoAtual();if(!p)return;
+  if(p.num!==undefined){const v=parseNum($('#pp-v').value)*UM[$('#pp-u').value];if(isFinite(v)&&Math.abs(v-p.num)<=Math.abs(p.num)*.03)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Confira a conta, as unidades e os prefixos.'};}}
+  else if(p.sel){const v=$('#pp-s').value;if(v!==''&&+v===p.ans)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Não é essa. Releia o passo.'};}}
+  desenhaPasso();}
+function passoHTML(){if(!PP||PP.cena!==cenaPP())return `<p class="task">O passo a passo resolve o circuito que está aberto, uma conta de cada vez, e pede as manobras na cena. Ele começa com valores próprios. Para outro circuito, escolha-o na cena antes de começar.</p><button class="bt" data-a="ppNovo">começar com este circuito</button>`;
+  let h=`<p class="nota">${PP.nome} · erros: ${PP.errs}</p><ol class="passos">${PP.passos.map((p,i)=>`<li class="${PP.done||i<PP.i?'feito':i===PP.i?'agora':''}">${p.t}</li>`).join('')}</ol>`;
+  if(PP.fb)h+=`<p class="fb ${PP.fb.ok?'ok':'no'}">${PP.fb.t}</p>`;
+  if(PP.done)return h+`<p class="task">Roteiro concluído com ${PP.errs} erro${PP.errs===1?'':'s'}.</p><button class="bt" data-a="ppNovo">recomeçar</button>`;
+  const p=PP.passos[PP.i];h+=`<h3>${PP.i+1}. ${p.t}</h3><p class="task">${p.tx}</p>`;
+  if(p.num!==undefined)h+=`<div class="fld"><span>valor</span><span><input id="pp-v" inputmode="decimal" autocomplete="off"> <select id="pp-u">${p.un.map(u=>`<option>${u}</option>`).join('')}</select></span></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else if(p.sel)h+=`<div class="fld"><span>resposta</span><select id="pp-s"><option value="">escolha…</option>${p.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else h+='<p class="nota">Faça isso na cena; o passo avança sozinho.</p>';
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="ppNovo">recomeçar</button></p>';}
+function desenhaPasso(){const a=document.activeElement,keep=a&&a.id==='pp-v'?a.value:null;$('#pass-c').innerHTML=passoHTML();const i=$('#pp-v');if(i){if(keep!==null)i.value=keep;i.focus();}}
+
+/* ---------- desafio ---------- */
+const RSEL=RLIST.filter(r=>r>=1000),CSEL=CLIST.filter(c=>c>=1e-6&&c<=1e-3);
+const dentro_=(a,b,tol)=>isFinite(a)&&Math.abs(a/b-1)<=tol;
+const TAREFAS={
+  tau(){const X=pick([1,2,5,10,20,30,60]),tau=X/5;
+    return {title:'Temporizador RC',tab:'rc',setup:()=>{S.rcModo='rc';resetRC({E:12,R1:10000,C:100e-6,el:'r1k'},0);},
+      text:`Um temporizador RC deve completar a carga do capacitor (5τ) em ${vir(X)} s. Escolha um resistor e um capacitor comerciais que deem a constante de tempo certa, com erro de até 10%.`,
+      fields:[{label:'resistor',sel:RSEL.map(fR)},{label:'capacitor',sel:CSEL.map(fC)}],
+      check(a){const ok=a[0]>=0&&a[1]>=0,t=ok?RSEL[a[0]]*CSEL[a[1]]:NaN;return [{name:'escolha feita',ok,msg:'Escolha o resistor e o capacitor.'},{name:'constante de tempo',ok:ok&&Math.abs(t/tau-1)<=.1,msg:`τ = 5τ ÷ 5 = ${fT(tau)}; R · C${ok?' = '+fT(t):''} deve ficar a até 10% disso.`}];},
+      ans:()=>{let b=null,bd=1e9;for(const r of RSEL)for(const c of CSEL){const d=Math.abs(r*c/tau-1);if(d<bd){bd=d;b=[r,c];}}return `τ = ${fT(tau)}; por exemplo, ${fR(b[0])} e ${fC(b[1])} (τ = ${fT(b[0]*b[1])}).`;}};},
+  curva(){const R=pick([1000,2200,4700,10000,22000]),C=pick([22e-6,47e-6,100e-6,220e-6,470e-6]),E=pick([5,10,12]),tau=R*C,W=tau*rnd(7,9);
+    return {title:'Constante de tempo pelo gráfico',tab:'rc',setup:()=>{S.rcModo='rc';Object.assign(RC,{E,R1:R,C,el:'r1k',s1:true,s2:false,t:0,segs:[],win:{t0:0,W},tEv:0,vEv:0,dmg:false,burn:false,faisca:0});trecho(RC,{vf:E,tau,vs:E,R,s1:true,s2:false,R1:R,R2:1000,E},0);RC.t=W;S.congela=true;},
+      text:`O gráfico mostra a carga de um capacitor desconhecido por R1 = ${fR(R)}, com E = ${vir(E)} V, a partir de t = 0. Leia no gráfico o instante em que vC chega a 63% de E (entre no gráfico para ler com o cursor) e calcule a capacitância.`,
+      fields:[{label:'τ lido no gráfico',units:['s','ms']},{label:'C = τ ÷ R1',units:['µF','nF','mF']}],
+      check(a){return [{name:'τ pelo gráfico',ok:dentro_(a[0],tau,.06),msg:`Em 1τ, vC = 0,63 × ${vir(E)} = ${fV(.632*E)}; procure esse valor no gráfico.`},{name:'capacitância',ok:dentro_(a[1],C,.06),msg:'C = τ ÷ R1, com τ em segundos e R1 em ohms.'}];},
+      ans:()=>`τ = ${fT(tau)}; C = ${fC(C)}.`};},
+  desc(){const C=pick([470e-6,1000e-6,2200e-6,4700e-6]),V=pick([16,25,35,50]),R=pick([470,1000,2200]),tau=R*C,Pp=V*V/R;
+    return {title:'Descarga segura',tab:'rc',setup:()=>{S.rcModo='rc';ELS.rx={n:'resistor de '+fR(R)+', 5 W',c:fR(R)+' · 5 W',R,P:5};resetRC({E:V,R1:10000,C,el:'rx'},V);},
+      text:`Um capacitor de filtro de ${fC(C)}, carregado com ${V} V, será descarregado por um resistor de ${fR(R)}. Calcule o tempo para considerá-lo descarregado (5τ) e o pico de potência no resistor.`,
+      fields:[{label:'5τ',units:['s','ms']},{label:'pico de potência',units:['W','mW']}],
+      check(a){return [{name:'tempo de descarga',ok:dentro_(a[0],5*tau,.02),msg:'τ = R · C; depois de 5τ, considera-se o capacitor descarregado.'},{name:'pico de potência',ok:dentro_(a[1],Pp,.02),msg:'No início, toda a tensão está no resistor: P = V² ÷ R.'}];},
+      ans:()=>`τ = ${fT(tau)}; 5τ = ${fT(5*tau)}; P pico = ${fP(Pp)}.`};},
+  pwm(){let R,C,f;do{R=pick([4700,10000,22000]);C=pick([1e-6,2.2e-6,4.7e-6,1e-5]);f=pick([490,980,2000]);}while(f*2*Math.PI*R*C<20);const E=5,D=pick([.25,.5,.75]),med=D*E,rip=E*D*(1-D)/(f*R*C),fc=1/(2*Math.PI*R*C);
+    return {title:'Filtro para PWM',tab:'pwm',setup:()=>{resetG(PW,{E,f,R,C,D,on:true});regimeG(PW);S.g.pwm='o';},
+      text:`Um pino gera PWM de 0 a 5 V em ${fHz(f)}, com D = ${pct(D)}, filtrado por R = ${fR(R)} e C = ${fC(C)}. Calcule a frequência de corte, a tensão média na saída e a ondulação de pico a pico (aproximada).`,
+      fields:[{label:'fc',units:['Hz','kHz']},{label:'tensão média',units:['V','mV']},{label:'ondulação',units:['mV','V']}],
+      check(a){const s=ssG(PW);return [{name:'frequência de corte',ok:dentro_(a[0],fc,.02),msg:'fc = 1 ÷ (2π · R · C).'},{name:'tensão média',ok:dentro_(a[1],med,.02),msg:'A média é D · E.'},{name:'ondulação',ok:dentro_(a[2],rip,.05)||dentro_(a[2],s.max-s.min,.05),msg:'Ondulação ≈ E · D · (1 − D) ÷ (f · R · C).'}];},
+      ans:()=>`fc = ${fHz(fc)}; média ${fV(med)}; ondulação ≈ ${fV(rip)}.`};},
+  rl(){const v=pick(['pico','tau','sol']);
+    if(v==='pico'){const E=pick([5,12]),L=pick([.047,.1,.22]),R=E===5?pick([47,70,100]):pick([220,400]),I=E/R,pk=E+I*Math.sqrt(L/1e-9);
+      return {title:'Pico da bobina',tab:'rl',setup:()=>resetRL({E,L,R,Cp:1e-9,prot:'nenhuma'}),
+        text:`Um relé de ${vir(E)} V tem bobina de ${fL(L)} e ${fR(R)}, acionada por transistor, sem diodo. Calcule a corrente na bobina e estime o pico de tensão no desligamento, com 1 nF de capacitância do transistor e da fiação.`,
+        fields:[{label:'I = E ÷ R',units:['mA','A']},{label:'pico estimado',units:['V','mV']}],
+        check(a){return [{name:'corrente',ok:dentro_(a[0],I,.02),msg:'I = E ÷ R.'},{name:'pico',ok:dentro_(a[1],pk,.03),msg:'½ · L · I² = ½ · C · V²: pico ≈ E + I · √(L ÷ C).'}];},
+        ans:()=>`I = ${fI(I)}; pico ≈ ${fV(pk)}. Com o diodo, ficaria em ${fV(E+VD)}.`};}
+    if(v==='tau'){const L=pick([.022,.047,.1,.22,.47]),R=pick([22,47,70,100,220]),tau=L/R;
+      return {title:'Constante de tempo RL',tab:'rl',setup:()=>resetRL({E:12,L,R,prot:'diodo'}),
+        text:`Uma bobina de ${fL(L)} está num circuito com resistência total de ${fR(R)}. Calcule a constante de tempo e o tempo para a corrente se estabilizar.`,
+        fields:[{label:'τ',units:['ms','s','µs']},{label:'5τ',units:['ms','s','µs']}],
+        check(a){return [{name:'τ = L ÷ R',ok:dentro_(a[0],tau,.02),msg:'τ = L ÷ R, com L em henry e R em ohms.'},{name:'5τ',ok:dentro_(a[1],5*tau,.02),msg:'Depois de 5τ, considera-se a corrente estabilizada.'}];},
+        ans:()=>`τ = ${fT(tau)}; 5τ = ${fT(5*tau)}.`};}
+    const V=pick([12,24]),P=pick([2,3,4.8,6,8]),I=P/V,R=V/I;
+    return {title:'Bobina de solenoide',tab:'rl',setup:()=>resetRL({E:V,L:.1,R:120,prot:'diodo'}),
+      text:`A bobina de uma válvula solenoide é especificada para ${V} V e ${vir(P)} W. Calcule a corrente e a resistência que o ohmímetro deve indicar com a bobina boa.`,
+      fields:[{label:'I = P ÷ V',units:['A','mA']},{label:'R = V ÷ I',units:['Ω','kΩ']}],
+      check(a){return [{name:'corrente',ok:dentro_(a[0],I,.02),msg:'I = P ÷ V.'},{name:'resistência',ok:dentro_(a[1],R,.02),msg:'R = V ÷ I; OL no ohmímetro indicaria bobina aberta.'}];},
+      ans:()=>`I = ${fI(I)}; R = ${fR(R)}.`};},
+  assoc(){const v=pick(['s','p','l']);
+    if(v==='s'){const c1=pick([1e-6,2.2e-6,4.7e-6,1e-5]);let c2;do{c2=pick([1e-6,2.2e-6,4.7e-6,1e-5]);}while(c2===c1);const E=pick([9,12,24]),ceq=c1*c2/(c1+c2),Q=ceq*E,Vs=Q/Math.min(c1,c2);
+      return {title:'Capacitores em série',tab:'assoc',setup:()=>Object.assign(AS,{kind:'C',mode:'serie',n:2,vals:[c1,c2,1e-6],vt:[50,50,50],E}),
+        text:`C1 = ${fC(c1)} e C2 = ${fC(c2)} estão em série, ligados a ${E} V. Calcule a capacitância equivalente e a tensão no menor capacitor.`,
+        fields:[{label:'Ceq',units:['µF','nF']},{label:'tensão no menor',units:['V','mV']}],
+        check(a){return [{name:'Ceq',ok:dentro_(a[0],ceq,.02),msg:'Em série: Ceq = C1 · C2 ÷ (C1 + C2).'},{name:'divisão de tensão',ok:dentro_(a[1],Vs,.02),msg:'Q = Ceq · E é igual nos dois; V = Q ÷ C: o menor fica com a maior tensão.'}];},
+        ans:()=>`Ceq = ${fC(ceq)}; Q = ${fQ(Q)}; V = ${fV(Vs)}.`};}
+    if(v==='p'){const c=[pick([1e-5,2.2e-5,4.7e-5,1e-4]),pick([1e-4,2.2e-4,4.7e-4])],vt=[pick([16,25,35,50]),pick([10,16,25])],ceq=c[0]+c[1],vm=Math.min(...vt),opts=[...new Set([vm,Math.max(...vt),vt[0]+vt[1]])];
+      return {title:'Capacitores em paralelo',tab:'assoc',setup:()=>Object.assign(AS,{kind:'C',mode:'par',n:2,vals:[c[0],c[1],1e-6],vt:[vt[0],vt[1],25],E:Math.min(12,vm)}),
+        text:`${fC(c[0])} / ${vt[0]} V em paralelo com ${fC(c[1])} / ${vt[1]} V. Determine a capacitância e a tensão de trabalho da associação.`,
+        fields:[{label:'Ceq',units:['µF','nF','mF']},{label:'tensão de trabalho',sel:opts.map(x=>vir(x)+' V')}],
+        check(a){return [{name:'Ceq',ok:dentro_(a[0],ceq,.02),msg:'Em paralelo, as capacitâncias se somam.'},{name:'tensão de trabalho',ok:a[1]===opts.indexOf(vm),msg:'Todos ficam com a mesma tensão: vale a menor tensão de trabalho.'}];},
+        ans:()=>`Ceq = ${fC(ceq)}; ${vir(vm)} V.`};}
+    const l1=pick([.01,.022,.047,.1]),l2=pick([.01,.015,.022,.047]),ls=l1+l2,lp=l1*l2/(l1+l2);
+    return {title:'Indutores',tab:'assoc',setup:()=>Object.assign(AS,{kind:'L',mode:'serie',n:2,lv:[l1,l2,.01]}),
+      text:`Indutores de ${fL(l1)} e ${fL(l2)}, sem acoplamento magnético. Calcule a indutância equivalente em série e em paralelo.`,
+      fields:[{label:'Leq em série',units:['mH','H']},{label:'Leq em paralelo',units:['mH','H']}],
+      check(a){return [{name:'série',ok:dentro_(a[0],ls,.02),msg:'Em série, os indutores se somam, como os resistores.'},{name:'paralelo',ok:dentro_(a[1],lp,.02),msg:'Em paralelo: L1 · L2 ÷ (L1 + L2).'}];},
+      ans:()=>`série ${fL(ls)}; paralelo ${fL(lp)}.`};}};
+function limpaDes(){S.congela=false;delete ELS.rx;if(RC.el==='rx'){RC.el='r1k';reRC();}}
+function novaRodada(){S.des={items:['tau','curva','desc','pwm','rl','assoc'].map(k=>TAREFAS[k]()),k:0,res:[],last:null,done:false};carregaTarefa();}
+function carregaTarefa(){const t=S.des.items[S.des.k];fecha();limpaDes();t.setup();S.cena=t.tab;atualiza();}
+function desHTML(){const D=S.des;if(!D)return `<p class="task">Seis tarefas por rodada: escolher R e C para um temporizador, ler τ num gráfico, descarga segura, filtro para PWM, bobina e associação. Durante a tarefa, a cena fica travada; entre no gráfico para ler os valores com o cursor.</p><button class="bt" data-a="desNovo">começar a rodada</button>`;
+  const N_=D.items.length,ok=D.res.filter(Boolean).length;let h=`<div class="placar"><span>tarefa ${Math.min(D.k+1,N_)} de ${N_}</span><span>acertos: ${ok}</span></div>`;
+  if(D.done)return h+`<p class="task">Rodada concluída: ${ok} de ${N_}.</p><button class="bt" data-a="desNovo">nova rodada</button><button class="bt" data-a="desSai">sair do desafio</button>`;
+  const t=D.items[D.k];h+=`<h3>${t.title}</h3><p class="task">${t.text}</p>`;
+  if(!D.last)h+=t.fields.map((f,i)=>`<div class="fld"><span>${f.label}</span>${f.sel?`<select id="df-${i}"><option value="">escolha…</option>${f.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select>`:`<span><input id="df-${i}" inputmode="decimal" autocomplete="off"> <select id="du-${i}">${f.units.map(u=>`<option>${u}</option>`).join('')}</select></span>`}</div>`).join('')+'<button class="bt" data-a="desConf">conferir</button>';
+  else h+=D.last.map(c=>`<div class="crit ${c.ok?'ok':'no'}"><span class="ic">${c.ok?'✓':'✗'}</span><span><b>${c.name}</b>${c.ok?'':' · '+c.msg}</span></div>`).join('')+`<p class="nota">${t.ans()}</p><button class="bt" data-a="desProx">${D.k<N_-1?'próxima tarefa':'ver o resultado'}</button>`;
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="desSai">sair do desafio</button></p>';}
+function desenhaDes(){$('#des-c').innerHTML=desHTML();}
+
+/* ---------- laço principal ---------- */
+// janela de tempo da cena: o gráfico é percorrido em cerca de 6 s, ou no tempo real se a janela tiver 1 s ou mais
+function janela(){const c=S.cena;if(c==='rc')return S.rcModo==='rl'?(RLc.win?RLc.win.W:6*tauRLc()):(RC.win?RC.win.W:6*tauRC());if(c==='onda')return janG(ON);if(c==='pwm')return janG(PW);if(c==='filtros')return 3/FL.f;if(c==='rl')return RL.win?RL.win.W:6*tauRL();return 1;}
+function avanca(dt){const o=objCena();if(!o||dt<=0)return;
+  if(o===ON||o===PW){avancaG(o,dt);return;}
+  o.t+=dt;
+  // ao bater no fim da janela, recomeça uma nova varredura contínua
+  if((o===RC||o===RLc||o===RL)&&o.win&&o.t>=o.win.t0+o.win.W){
+    const W=o===RC?6*tauRC():o===RLc?6*tauRLc():6*tauRL();
+    o.win={t0:o.t,W};
+  }}
+function subtabs(){const el=$('#subtabs'),c=S.cena,t=travado();let h='';
+  if(!t&&c==='rc')h=`<button data-s="rcModo" data-v="rc" aria-pressed="${S.rcModo==='rc'}">Capacitor (RC)</button><button data-s="rcModo" data-v="rl" aria-pressed="${S.rcModo==='rl'}">Indutor (RL)</button>`;
+  else if(!t&&c==='filtros')h=[['pb','Passa-baixas'],['pa','Passa-altas'],['pf','Passa-faixa'],['rf','Rejeita-faixa']].map(([v,l])=>`<button data-s="flTipo" data-v="${v}" aria-pressed="${FL.tipo===v}">${l}</button>`).join('');
+  else if(!t&&c==='assoc')h=`<button data-s="asKind" data-v="C" aria-pressed="${AS.kind==='C'}">Capacitores</button><button data-s="asKind" data-v="L" aria-pressed="${AS.kind==='L'}">Indutores</button><span class="sep"></span><button data-s="asModo" data-v="serie" aria-pressed="${AS.mode==='serie'}">Série</button><button data-s="asModo" data-v="par" aria-pressed="${AS.mode==='par'}">Paralelo</button><span class="sep"></span><button data-s="asN" data-v="2" aria-pressed="${AS.n===2}">2</button><button data-s="asN" data-v="3" aria-pressed="${AS.n===3}">3</button>`;
+  el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
+function dicas(){const c=S.cena,t=travado();let hb='';
+  if(!t){
+    if(c==='rc'&&S.rcModo==='rl')hb=`<button data-a="s1">${RLc.s1?'abrir S1 (carga)':'fechar S1 (carga)'}</button><button data-a="s2">${RLc.s2?'abrir S2 (descarga)':'fechar S2 (descarga)'}</button><button data-a="zeraL">zerar iL</button>`;
+    else if(c==='rc')hb=`<button data-a="s1">${RC.s1?'abrir S1 (carga)':'fechar S1 (carga)'}</button><button data-a="s2">${RC.s2?'abrir S2 (descarga)':'fechar S2 (descarga)'}</button><button data-a="cheioC">carregar C</button><button data-a="zeraC">zerar C</button><button data-a="filtroC">filtro 4 700 µF · 25 V</button>`;
+    else if(c==='onda')hb=`<button data-a="gerT">${ON.on?'desligar o gerador':'ligar o gerador'}</button>${ON.on?'<button data-a="reg">ir para o regime</button>':''}<button data-a="zeraC">descarregar C</button>`;
+    else if(c==='pwm')hb=`<button data-a="reg">ir para o regime</button><button data-a="zeraC">descarregar C</button>`;
+    else if(c==='filtros')hb=`<button data-a="flF" data-v="0.1">0,1× ${FL.tipo==='pb'||FL.tipo==='pa'?'fc':'f0'}</button><button data-a="flF" data-v="1">1× ${FL.tipo==='pb'||FL.tipo==='pa'?'fc':'f0'}</button><button data-a="flF" data-v="10">10× ${FL.tipo==='pb'||FL.tipo==='pa'?'fc':'f0'}</button>`;
+    else if(c==='rl')hb=`<button data-a="cmd">${RL.on?'desligar o transistor':'ligar o transistor'}</button>`;
+  }
+  if(c!=='assoc'&&!(c==='filtros'&&(S.g.filtros||'f')==='f')&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':'clique num componente para ajustar'}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+function atualiza(){C=cores();subtabs();cena();grafico();textos();dicas();
+  document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
+  passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}
+let tAnt=performance.now(),acT=0;
+function quadro(now){dtR=Math.min(.05,Math.max(0,(now-tAnt)/1000));tAnt=now;
+  const estatico=S.cena==='assoc'||(S.cena==='filtros'&&(S.g.filtros||'f')==='f');
+  const roda=!S.pausa&&!S.congela&&!estatico,faisca=S.cena==='rc'&&S.rcModo==='rc'&&RC.faisca>0;
+  if(roda){const W=janela(),rate=S.real&&W>=1?1:W/6;avanca(rate*dtR);}
+  if(faisca)RC.faisca=Math.max(0,RC.faisca-dtR*1.5);
+  if(roda||faisca){C=cores();cena();grafico();acT+=dtR;if(acT>.15){acT=0;textos();dicas();passoTick();}}
+  requestAnimationFrame(quadro);}
+const cv=$('#cir');
+const sob=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-TR.ox)/TR.k,y=(e.clientY-r.top-TR.oy)/TR.k;return HIT.find(h=>x>=h.x-4&&x<=h.x+h.w+4&&y>=h.y-4&&y<=h.y+h.h+4)||null;};
+cv.addEventListener('mousemove',e=>{const h=sob(e),mud=(h&&h.k)!==(HOV&&HOV.k);HOV=h;cv.style.cursor=h&&!travado()?'pointer':'default';if(mud)cena();});
+cv.addEventListener('mouseleave',()=>{if(HOV){HOV=null;cena();}});
+cv.addEventListener('click',e=>{const h=sob(e);if(!h){fecha();cena();return;}if(SEL&&casa(SEL,h)){fecha();cena();return;}abre(h.k);cena();});
+$('#ctx').addEventListener('toggle',e=>{ctxAberto=e.target.open;},true);
+$('#subtabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b||travado())return;const s=b.dataset.s,v=b.dataset.v;
+  if(s==='rcModo'){S.rcModo=v;}
+  else if(s==='flTipo'){FL.tipo=v;}
+  else if(s==='asKind'){AS.kind=v;}
+  else if(s==='asModo'){AS.mode=v;}
+  else if(s==='asN'){AS.n=+v;}
+  fecha();$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#hint').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='pausa')S.pausa=!S.pausa;else if(a==='real')S.real=!S.real;
+  else if(!travado()){
+    if(a==='s1'||a==='s2'||a==='cmd')alterna(a);
+    else if(a==='zeraC'){const o=objCena();if(o===RC){resetRC({},0);}else{trecho(o,{vf:vinG(o),tau:tauG(o),vs:vinG(o),R:o.R},0);o.regime=false;}}
+    else if(a==='zeraL'){Object.assign(RLc,{s1:false,s2:false,segs:[],win:null,tEv:null,iEv:0,pico:false,descBoa:false});reRLc();RLc.segs[0].v0=0;RLc.segs[0].vf=0;}
+    else if(a==='cheioC'){resetRC({},RC.E);}
+    else if(a==='filtroC'){resetRC({E:25,R1:1000,C:4.7e-3,el:'r1k'},25);}
+    else if(a==='gerT'){ligaG(ON,!ON.on);manobra(ON,janG(ON));}
+    else if(a==='reg')regimeG(S.cena==='onda'?ON:PW);
+    else if(a==='flF'){const alvo=f0FL()*(+b.dataset.v);FL.f=FFLIST[ix(FFLIST,Math.max(10,Math.min(1e5,alvo)))];}
+    fecha();}
+  $('#hint').dataset.h='';atualiza();redesenhaPop();});
+const pop=$('#pop');
+pop.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)age(b.dataset.a,b.dataset.v,b.dataset.d,b.dataset.k);});
+pop.addEventListener('change',e=>{const t=e.target;if(t.matches('select[data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+pop.addEventListener('input',e=>{const t=e.target;if(t.matches('input[type=range][data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+document.addEventListener('pointerdown',e=>{if(pop.hidden)return;if(pop.contains(e.target)||e.target===cv)return;fecha();cena();});
+$('#cenas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.des&&!S.des.done)return;fecha();S.cena=b.dataset.v;$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#desp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const D=S.des;
+  if(b.dataset.a==='desNovo')novaRodada();
+  else if(b.dataset.a==='desSai'){S.des=null;limpaDes();fecha();}
+  else if(b.dataset.a==='desConf'){const t=D.items[D.k],a=t.fields.map((f,i)=>f.sel?($('#df-'+i).value===''?-1:+$('#df-'+i).value):parseNum($('#df-'+i).value)*UM[$('#du-'+i).value]);
+    const cr=t.check(a);D.res[D.k]=cr.every(c=>c.ok);D.last=cr;}
+  else if(b.dataset.a==='desProx'){if(D.k<D.items.length-1){D.k++;D.last=null;carregaTarefa();}else{D.done=true;limpaDes();}}
+  $('#hint').dataset.h='';atualiza();desenhaDes();});
+$('#passp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ppNovo')passoInicia();else if(b.dataset.a==='ppConf')passoConfere();});
+$('#passp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,select')){e.preventDefault();passoConfere();}});
+const GAV={help:['#helpb','#help-x'],calcp:['#calcb','#calc-x'],desp:['#desb','#des-x'],passp:['#passb','#pass-x']};
+function gaveta(id,abrir){Object.keys(GAV).forEach(x=>{const on=x===id&&abrir;$('#'+x).hidden=!on;$(GAV[x][0]).setAttribute('aria-expanded',String(on));});
+  if(abrir){fecha();if(id==='calcp')calcula();if(id==='desp')desenhaDes();if(id==='passp')desenhaPasso();$(GAV[id][1]).focus();}}
+Object.entries(GAV).forEach(([id,[b,x]])=>{$(b).addEventListener('click',()=>gaveta(id,$('#'+id).hidden));$(x).addEventListener('click',()=>gaveta(id,false));});
+['#gtabs','#ztabs'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;S.g[S.cena]=b.dataset.v;grafico();dicas();}));
+$('#entrar').addEventListener('click',entra);$('#gr').addEventListener('click',entra);$('#zx').addEventListener('click',sai);
+const zg=$('#zg'),zpos=e=>{const r=zg.getBoundingClientRect();ZM.mx=(e.clientX-r.left-ZT.ox)/ZT.k;ZM.my=(e.clientY-r.top-ZT.oy)/ZT.k;};
+zg.addEventListener('pointermove',e=>{zpos(e);grafico();});
+zg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){ZM.mx=ZM.my=null;grafico();}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden){fecha();cena();}else if(Object.keys(GAV).some(x=>!$('#'+x).hidden))gaveta('',false);else if(ZM.on)sai();});
+$('#fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});});
+document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'sair da tela cheia':'tela cheia';setTimeout(atualiza,50);});
+$('#tema').addEventListener('click',()=>{const f=!tema();document.documentElement.className=f?'fosforo':'papel';try{localStorage.setItem('sim-tema',f?'fosforo':'papel');}catch(e){}atualiza();});
+addEventListener('resize',()=>{atualiza();if(SEL)posiciona();});
+atualiza();requestAnimationFrame(quadro);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(atualiza);
+</script>
+</body>
+</html>

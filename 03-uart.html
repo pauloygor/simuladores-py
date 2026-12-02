@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comunicação serial (UART)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Organização: a configuração gera o sinal inteiro de uma vez (gera), o receptor o lê como uma UART real (recebe),
+   e a animação só revela o desenho da esquerda para a direita. */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#8c8c8c;--line:#e4e4e4;--band:#f6f6f6;--hot:#ff3d00;
+  --ft:'Instrument Serif',Georgia,'Times New Roman',serif;--fm:'DM Mono',ui-monospace,Menlo,Consolas,monospace}
+html.fosforo{color-scheme:dark;--bg:#020a04;--ink:#2fdc62;--mute:#1c9447;--line:#0f5a28;--band:#062312;--hot:#c9ffd8;--ft:VT323,ui-monospace,monospace;--fm:VT323,ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--fm)}
+html.fosforo body{text-shadow:0 0 7px rgba(60,255,120,.55)}
+button,input,select{font:inherit;color:inherit;background:none}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;justify-content:space-between;padding:14px 20px 10px}
+h1{font:400 1.75rem/1 var(--ft);margin:0;letter-spacing:-.01em}
+html.fosforo h1{font-size:2rem;letter-spacing:.04em}
+.ctl{display:flex;gap:6px 16px;align-items:baseline;font-size:.95rem}
+html.fosforo .ctl{font-size:1.3rem}
+.ctl button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.ctl button:hover{color:var(--ink);border-color:var(--ink)}
+#helpb{width:1.75em;height:1.75em;border:1px solid var(--ink);border-radius:50%;padding:0;color:var(--ink);line-height:1;font-weight:500}
+#helpb[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+html.fosforo #helpb{border-radius:0}
+.ws{display:grid;grid-template-columns:290px minmax(0,1fr) 330px;grid-template-areas:"cfg vis txt";gap:26px;padding:4px 20px 24px;align-items:start}
+.side{grid-area:cfg;display:flex;flex-direction:column;gap:16px}
+.vis{grid-area:vis;display:flex;flex-direction:column;gap:12px;min-width:0}
+.txt{grid-area:txt;display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (max-width:1180px){.ws{grid-template-columns:290px minmax(0,1fr);grid-template-areas:"cfg vis" "cfg txt"}}
+@media (max-width:760px){.ws{grid-template-columns:1fr;grid-template-areas:"vis" "txt" "cfg"}}
+.grp{border-top:1px solid var(--ink);padding-top:8px}
+.grp h3{font:400 1.35rem/1.1 var(--ft);margin:0 0 2px}
+.grp .sub{font:italic 1rem/1.2 var(--ft);color:var(--mute);margin:0 0 8px}
+html.fosforo .grp h3{font-size:1.6rem}html.fosforo .grp .sub{font-style:normal;font-size:1.15rem}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:7px 0;font-size:.92rem}
+html.fosforo .row{font-size:1.25rem}
+.row>span{color:var(--mute);white-space:nowrap}
+.row select,.row input{border:0;border-bottom:1px solid var(--ink);padding:2px 0;min-width:7em;text-align:right;color:var(--ink);border-radius:0}
+.row select option{background:var(--bg);color:var(--ink)}
+.seg{display:flex;gap:4px 12px;flex-wrap:wrap;justify-content:flex-end}
+.seg button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.seg button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+.row[hidden]{display:none}
+#enviar{border:1.5px solid var(--ink);padding:10px 0;font:500 1.05rem var(--fm);letter-spacing:.08em;cursor:pointer;width:100%}
+#enviar:hover{background:var(--ink);color:var(--bg)}
+html.fosforo #enviar{font-size:1.4rem}
+#fio{width:100%;display:block}
+.bytes{display:flex;flex-wrap:wrap;gap:6px 8px;font-size:.95rem;align-items:baseline}
+.bytes .dica{font:italic 1rem var(--ft);color:var(--mute);margin-right:4px}
+.bytes button{border:1px solid var(--line);padding:3px 8px;cursor:pointer}
+.bytes button.agora{border-color:var(--hot);color:var(--hot)}
+.bytes button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+html.fosforo .bytes{font-size:1.25rem}html.fosforo .bytes .dica{font-style:normal;font-size:1.15rem}
+.sc{overflow-x:auto;overflow-y:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#onda{display:block;height:320px;cursor:pointer}
+.cap h2{font:400 1.9rem/1.05 var(--ft);margin:0}
+.cap p{font:italic 1.15rem/1.3 var(--ft);margin:6px 0 0}
+html.fosforo .cap h2{font-size:2.2rem}html.fosforo .cap p{font-style:normal;font-size:1.35rem;line-height:1.1}
+.cap p.err{color:var(--hot)}
+details{border-top:1px solid var(--ink);padding-top:8px}
+summary{font:400 1.35rem/1.1 var(--ft);cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:' · recolher';font:italic .95rem var(--ft);color:var(--mute)}
+details:not([open]) summary::after{content:' · ver'}
+html.fosforo summary{font-size:1.6rem}
+.cod{font-size:1.05rem;line-height:1.55;margin-top:8px;white-space:pre-wrap}
+html.fosforo .cod{font-size:1.35rem}
+.cod .c{color:var(--mute)}
+.term{min-height:5.4em;border:1px solid var(--line);padding:8px 10px;font-size:1.1rem;white-space:pre-wrap;word-break:break-all;margin-top:8px}
+html.fosforo .term{font-size:1.45rem}
+.term .err{color:var(--hot);text-decoration:underline}
+.term .ctrl{font-size:.75em;border:1px solid var(--mute);color:var(--mute);padding:0 3px;margin:0 2px;vertical-align:1px}
+.term .cur{display:inline-block;width:.55em;height:1em;background:var(--mute);vertical-align:-2px;animation:pisca 1s steps(2) infinite}
+@keyframes pisca{50%{opacity:0}}
+.st{margin-top:8px;font:italic 1.05rem/1.3 var(--ft)}
+.st b{font-style:normal;font-family:var(--fm);font-weight:500}
+html.fosforo .st{font-style:normal;font-size:1.25rem}
+#help{position:fixed;top:0;right:0;bottom:0;width:min(460px,94%);z-index:5;background:var(--bg);border-left:1px solid var(--line);overflow:auto;padding:16px 22px 28px;box-shadow:-14px 0 24px -20px rgba(0,0,0,.4)}
+#help[hidden]{display:none}
+#help .hh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+#help small{color:var(--mute);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+#help h2{font:400 2rem/1.05 var(--ft);margin:2px 0 0}
+#help h3{font:500 1.25rem/1.2 var(--ft);margin:18px 0 6px}
+#help p{font:400 1.1rem/1.45 var(--ft);margin:0 0 12px}
+#help-x{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+html.fosforo #help p{font-size:1.32rem;line-height:1.12}html.fosforo #help h3{font-size:1.5rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>Comunicação serial (UART)</h1>
+  <div class="ctl">
+    <button id="helpb" aria-expanded="false" aria-controls="help" title="Como funciona">?</button>
+    <button id="fs">tela cheia</button>
+    <button id="tema">fósforo</button>
+  </div>
+</header>
+<main class="ws">
+  <div class="side">
+    <section class="grp">
+      <div class="row"><span>sentido</span><div class="seg" id="dir"><button data-v="placa">placa → PC</button><button data-v="pc">PC → placa</button></div></div>
+      <div class="row"><span>placa</span><div class="seg" id="placa"><button data-v="uno">Uno</button><button data-v="esp32">ESP32</button></div></div>
+    </section>
+    <section class="grp">
+      <h3 id="tx-tit">Transmissor</h3><p class="sub" id="tx-sub"></p>
+      <div class="row" id="r-tipo"><span>enviar</span><div class="seg" id="tipo"><button data-v="char">caractere</button><button data-v="int">int</button><button data-v="texto">texto</button></div></div>
+      <div class="row"><span id="lb-valor">caractere</span><input id="valor" value="K" maxlength="1" autocomplete="off"></div>
+      <div class="row" id="r-ln"><span>comando</span><div class="seg" id="ln"><button data-v="print">print</button><button data-v="println">println</button></div></div>
+      <div class="row" id="r-fim" hidden><span>fim de linha</span><select id="fim"><option value="">sem fim de linha</option><option value="n">nova linha</option><option value="rn">CR e NL</option></select></div>
+      <div class="row"><span>baud</span><select id="tx-baud"></select></div>
+      <div class="row"><span>bits de dados</span><select id="tx-dados"><option>5</option><option>6</option><option>7</option><option selected>8</option></select></div>
+      <div class="row"><span>paridade</span><select id="tx-par"><option value="N">nenhuma</option><option value="E">par</option><option value="O">ímpar</option></select></div>
+      <div class="row"><span>stop bits</span><select id="tx-stop"><option>1</option><option>2</option></select></div>
+    </section>
+    <section class="grp">
+      <h3 id="rx-tit">Receptor</h3><p class="sub" id="rx-sub"></p>
+      <div class="row"><span>baud</span><select id="rx-baud"></select></div>
+      <div class="row"><span>bits de dados</span><select id="rx-dados"><option>5</option><option>6</option><option>7</option><option selected>8</option></select></div>
+      <div class="row"><span>paridade</span><select id="rx-par"><option value="N">nenhuma</option><option value="E">par</option><option value="O">ímpar</option></select></div>
+      <div class="row"><span>stop bits</span><select id="rx-stop"><option>1</option><option>2</option></select></div>
+    </section>
+    <button id="enviar">ENVIAR</button>
+  </div>
+  <div class="vis">
+    <canvas id="fio" role="img"></canvas>
+    <div class="bytes" id="bytes"></div>
+    <div class="sc" id="sc"><canvas id="onda" role="img"></canvas></div>
+  </div>
+  <div class="txt">
+    <div class="cap"><h2 id="cap-h"></h2><p id="cap-p"></p></div>
+    <details open><summary>Código</summary><div class="cod" id="codigo"></div></details>
+    <section class="grp"><h3 id="term-tit">Monitor serial</h3><div class="term" id="term" aria-live="polite"></div><div class="st" id="st"></div></section>
+  </div>
+</main>
+<aside id="help" hidden aria-label="Como funciona">
+  <div class="hh"><div><small>como funciona</small><h2>UART</h2></div><button id="help-x">fechar</button></div>
+  <p>A UART manda um byte de cada vez por um único fio, um bit depois do outro. Não há fio de relógio: os dois lados só se entendem porque combinaram antes a velocidade e o formato. O TX de um lado vai no RX do outro, e os GND ficam ligados.</p>
+  <h3>O quadro</h3>
+  <p>Parado, o fio fica em 1. Para mandar um byte, o transmissor baixa o fio por um bit, o start bit, e envia os bits de dados do menos significativo, D0, ao mais significativo. Pode vir um bit de paridade, e no fim um ou dois stop bits em 1. No formato 8N1, o mais comum, são 10 bits por byte.</p>
+  <h3>Baud</h3>
+  <p>O baud diz quantos bits passam por segundo. A 9600 baud, cada bit dura cerca de 104 µs e cada byte 8N1 leva 1,04 ms. Na placa, Serial.begin(9600) escolhe o baud; no computador, o baud é escolhido no monitor serial. Os dois precisam ser iguais.</p>
+  <h3>print e println</h3>
+  <p>Serial.print manda texto: um caractere vira um byte, mas o int 65 vira os caracteres 6 e 5, dois bytes. Serial.println faz o mesmo e acrescenta \r\n, que faz o monitor pular a linha. No sentido contrário, o monitor manda o que foi digitado e o fim de linha escolhido.</p>
+  <h3>Como o receptor lê</h3>
+  <p>O receptor espera a descida do start bit e, a partir dela, amostra cada bit no meio, contando o tempo pelo seu próprio relógio. Se os bauds não combinam, as amostras escorregam para os bits vizinhos. O último bit é amostrado 9,5 bits depois da descida: um erro total acima de cerca de 5% já tira a amostra do bit certo.</p>
+  <h3>Paridade e enquadramento</h3>
+  <p>Com paridade par, o transmissor acrescenta um bit que deixa a quantidade de uns sempre par; na ímpar, sempre ímpar. Se a contagem não fecha, o receptor acusa erro de paridade. Depois dos dados, ele espera o stop bit em 1; se lê 0, acusa erro de enquadramento, em inglês framing error. O monitor da IDE do Arduino só trabalha em 8N1; outros formatos pedem um terminal como o PuTTY, e na placa, Serial.begin(9600, SERIAL_8E1).</p>
+  <h3>Níveis de tensão</h3>
+  <p>O Uno trabalha em 5 V e o ESP32 em 3,3 V. A conversão para USB é feita por um chip na placa: o ATmega16U2 no Uno, e em geral um CP2102 ou CH340 no ESP32.</p>
+  <h3>Para a aula</h3>
+  <p>Por que print do int 65 manda dois bytes? Quantos bytes println("Oi") envia? O que o computador lê se estiver em 19200 e a placa em 9600? Por que a paridade não acusa dois bits errados?</p>
+</aside>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const BAUDS=[1200,2400,4800,9600,19200,38400,57600,115200];
+const PLACA={uno:{nome:'Arduino Uno',usb:'ATmega16U2',v:'5 V',intMin:-32768,intMax:32767,baud:9600},
+  esp32:{nome:'ESP32',usb:'CP2102',v:'3,3 V',intMin:-2147483648,intMax:2147483647,baud:115200}};
+const FIM={'':'',n:'\n',rn:'\r\n'},FIMTXT={'':'sem fim de linha',n:'nova linha: \\n',rn:'CR e NL: \\r\\n'};
+const VEL=10; // bits por segundo na animação
+const S={dir:'placa',placa:'uno',tipo:'char',val:{char:'K',int:'65',texto:'Oi'},ln:'print',fim:'n',cap:null,cur:0,seguir:true,sel:-1};
+const tema=()=>document.documentElement.classList.contains('fosforo');
+try{if((localStorage.getItem('sim-tema')||localStorage.getItem('uart2-tema'))==='fosforo')document.documentElement.className='fosforo';}catch(e){}
+const hex2=b=>b.toString(16).toUpperCase().padStart(2,'0');
+const nomeByte=b=>b===10?'\\n':b===13?'\\r':b===32?'espaço':b>32&&b<127?String.fromCharCode(b):'';
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const cstr=(s,q)=>esc(s.replace(/\\/g,'\\\\').replace(q==='"'?/"/g:/'/g,'\\'+q));
+const enc=new TextEncoder();
+
+/* ---------- configuração ---------- */
+function cfg(lado){const g=k=>$(`#${lado}-${k}`).value;return {baud:+g('baud'),dados:+g('dados'),par:g('par'),stop:+g('stop')};}
+const fmtTxt=c=>`${c.dados}${c.par}${c.stop}`;
+function opcoesBaud(){const tx=$('#tx-baud'),rx=$('#rx-baud'),vt=+tx.value||PLACA[S.placa].baud,op=rx.selectedOptions&&rx.selectedOptions[0],rel=op&&op.dataset.rel;
+  let vr=+rx.value||vt;
+  tx.innerHTML=BAUDS.map(b=>`<option${b===vt?' selected':''}>${b}</option>`).join('');
+  const extra=[[1.02,'+2%'],[1.04,'+4%'],[1.08,'+8%']].map(([f,l])=>[Math.round(vt*f),l,String(f)]);
+  // um desvio relativo (+2%, +4%, +8%) acompanha o novo baud do TX; um valor fixo que não existe mais volta ao do TX
+  if(rel){const e=extra.find(x=>x[2]===rel);vr=e?e[0]:vt;}else if(!BAUDS.includes(vr)&&!extra.some(x=>x[0]===vr))vr=vt;
+  rx.innerHTML=BAUDS.map(b=>`<option value="${b}"${!rel&&b===vr?' selected':''}>${b}</option>`).join('')+extra.map(([b,l,f])=>`<option value="${b}" data-rel="${f}"${(rel?f===rel:b===vr&&!BAUDS.includes(b))?' selected':''}>${b} (${l} do TX)</option>`).join('');}
+function bytesAEnviar(){let s;
+  if(S.dir==='pc')s=S.val.texto+FIM[S.fim];
+  else{const v=S.val[S.tipo];s=(S.tipo==='char'?[...v][0]||' ':S.tipo==='int'?String(parseInt(v.trim(),10)):v)+(S.ln==='println'?'\r\n':'');}
+  return Array.from(enc.encode(s));}
+function codigo(){const tc=cfg('tx'),rc=cfg('rx'),arg=c=>fmtTxt(c)==='8N1'?`${c.baud}`:`${c.baud}, SERIAL_${fmtTxt(c)}`,v=S.val[S.tipo];
+  if(S.dir==='pc')return `<span class="c">// no monitor serial, a ${tc.baud} baud,</span>\n<span class="c">// com ${FIMTXT[S.fim]}:</span>\n${esc(S.val.texto)}\n\n<span class="c">// na placa:</span>\nvoid setup() {\n  Serial.begin(${arg(rc)});\n}\nvoid loop() {\n  if (Serial.available() > 0) {\n    char c = Serial.read();\n  }\n}`;
+  let L=`void setup() {\n  Serial.begin(${arg(tc)});\n`;
+  if(S.tipo==='char'){const ch=[...v][0]||' ',nb=enc.encode(ch).length;L+=nb>1?`<span class="c">  // '${esc(ch)}' ocupa ${nb} bytes no UTF-8 e não cabe num char</span>\n  Serial.${S.ln}("${cstr(ch,'"')}");\n`:`  char c = '${cstr(ch,"'")}';\n  Serial.${S.ln}(c);\n`;}
+  else if(S.tipo==='int')L+=`  int valor = ${parseInt(v.trim(),10)};\n  Serial.${S.ln}(valor);\n`;
+  else L+=`  Serial.${S.ln}("${cstr(v,'"')}");\n`;
+  return L+`}\nvoid loop() {\n}\n\n<span class="c">// no monitor serial: ${rc.baud} baud</span>`;}
+
+/* ---------- sinal e receptor ---------- */
+// Tempo medido em bits do transmissor: bits[i] é o nível do fio no i-ésimo período de bit.
+function paridade(v,n,par){let u=0;for(let i=0;i<n;i++)u+=(v>>i)&1;return par==='E'?u&1:1-(u&1);}
+function gera(bytes,c){const bits=[1,1],quadros=[];
+  bytes.forEach(b=>{const v=b&((1<<c.dados)-1),i0=bits.length,k=['start'],vl=[0];
+    for(let i=0;i<c.dados;i++){k.push('D'+i);vl.push((v>>i)&1);}
+    if(c.par!=='N'){k.push('par.');vl.push(paridade(v,c.dados,c.par));}
+    for(let i=0;i<c.stop;i++){k.push('stop');vl.push(1);}
+    vl.forEach(x=>bits.push(x));quadros.push({i0,n:vl.length,k,vl,b});});
+  bits.push(1,1);return {bits,quadros};}
+function recebe(bits,c,R){const nivel=t=>{const i=Math.floor(t);return i<0||i>=bits.length?1:bits[i];},n=1+c.dados+(c.par!=='N'?1:0)+c.stop,rx=[],am=[];let tB=0;
+  for(let g=0;g<300;g++){let e=-1;for(let i=Math.max(1,Math.floor(tB)+1);i<bits.length;i++)if(bits[i]===0&&bits[i-1]===1){e=i;break;}if(e<0)break;
+    const m=[];let fe=false,falso=false;
+    for(let k=0;k<n;k++){const t=e+(k+.5)*R,v=nivel(t),tipo=k===0?'S':k<=c.dados?String(k-1):c.par!=='N'&&k===c.dados+1?'P':'T',a={t,v,tipo,erro:''};m.push(a);am.push(a);
+      if(k===0&&v!==0){a.erro='falso';falso=true;break;}if(tipo==='T'&&v!==1){a.erro='FE';fe=true;break;}}
+    tB=m[m.length-1].t;if(falso)continue;
+    let b=0;for(let i=0;i<c.dados&&1+i<m.length;i++)b|=m[1+i].v<<i;
+    let pe=false;if(c.par!=='N'&&m.length>c.dados+1&&m[c.dados+1].v!==paridade(b,c.dados,c.par)){pe=true;m[c.dados+1].erro='PE';}
+    rx.push({b,fe,pe,t0:e,t1:tB,m});}
+  return {rx,am};}
+
+/* ---------- envio ---------- */
+function envia(){if(!valida())return;const tc=cfg('tx'),rc=cfg('rx'),bytes=bytesAEnviar(),g=gera(bytes,tc),R=tc.baud/rc.baud,r=recebe(g.bits,rc,R);
+  S.cap={bytes,tc,rc,R,...g,...r,fim:Math.max(g.bits.length,(r.am.length?r.am[r.am.length-1].t:0)+2)};
+  S.cur=0;S.seguir=true;S.sel=-1;$('#sc').scrollLeft=0;
+  $('#codigo').innerHTML=codigo();
+  $('#bytes').innerHTML=`<span class="dica">bytes enviados:</span>`+bytes.map((b,i)=>`<button data-i="${i}" aria-pressed="false" title="destacar no osciloscópio">${nomeByte(b)?'“'+esc(nomeByte(b))+'” ':''}0x${hex2(b)}</button>`).join('');
+  tamanho();desenha();}
+function valida(){const p=PLACA[S.placa];let e='';
+  if(S.dir==='placa'&&S.tipo==='int'){if(!/^[+-]?\d+$/.test(S.val.int.trim()))e='Um int só aceita números inteiros, como 65 ou −120.';else{const n=+S.val.int;if(n<p.intMin||n>p.intMax)e=`No ${p.nome}, um int vai de ${p.intMin} a ${p.intMax}.`;}}
+  if(S.dir==='placa'&&S.tipo==='char'&&!S.val.char)e='Escreva um caractere.';
+  if(S.dir==='placa'&&S.tipo==='texto'&&!S.val.texto&&S.ln==='print')e='Escreva um texto, ou use println para mandar só o fim de linha.';
+  if(S.dir==='pc'&&!S.val.texto&&!S.fim)e='Escreva um texto ou escolha um fim de linha.';
+  if(e){$('#st').textContent='';$('#cap-h').textContent='não enviado';$('#cap-p').textContent=e;$('#cap-p').classList.add('err');}else $('#cap-p').classList.remove('err');
+  return !e;}
+function seleciona(i){S.sel=S.sel===i?-1:i;S.seguir=false;const cp=S.cap;
+  if(S.sel>=0&&cp){const q=cp.quadros[S.sel],sc=$('#sc');if(S.cur<q.i0+q.n)S.cur=Math.max(S.cur,q.i0+q.n);sc.scrollLeft=Math.max(0,X(q.i0+q.n/2)-sc.clientWidth/2);}
+  document.querySelectorAll('#bytes button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===S.sel)));desenha();}
+
+/* ---------- desenho ---------- */
+const BW=58,MX=70,H=320,cv=$('#onda'),c=cv.getContext('2d');let dpr=1;
+function cores(){const f=tema();return {ink:f?'#2fdc62':'#111',mute:f?'#1c9447':'#8c8c8c',dim:f?'#0f5a28':'#d6d6d6',band:f?'#062312':'#f6f6f6',band2:f?'#0b3a1d':'#ebebeb',hot:f?'#c9ffd8':'#ff3d00',bg:f?'#020a04':'#fff',
+  mono:f?'VT323,monospace':'"DM Mono",ui-monospace,monospace',text:f?'VT323,monospace':'"Instrument Serif",Georgia,serif',fs:f?1.3:1,glow:f?8:0};}
+let C=cores();
+const X=t=>MX+t*BW;
+function tamanho(){const w=S.cap?X(S.cap.fim)+MX:800;dpr=Math.min(2,devicePixelRatio||1);cv.style.width=w+'px';cv.width=Math.round(w*dpr);cv.height=Math.round(H*dpr);}
+function T(s,x,y,sz,col,al,f,maxw){c.font=`${sz*C.fs}px ${f||C.mono}`;c.fillStyle=col;c.textAlign=al||'center';c.textBaseline='middle';
+  if(maxw){const w=c.measureText(s).width;if(w>maxw){c.save();c.translate(x,y);c.scale(maxw/w,1);c.fillText(s,0,0);c.restore();return;}}c.fillText(s,x,y);}
+function L(p,col,lw,dash){c.strokeStyle=col;c.lineWidth=lw;c.setLineDash(dash||[]);c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke();c.setLineDash([]);}
+const HI=118,LO=188;
+function desenha(){C=cores();c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=C.bg;c.fillRect(0,0,cv.width,cv.height);
+  const cp=S.cap;if(!cp){T('escolha o que enviar e toque em ENVIAR',400,150,18,C.mute,'center',C.text);return;}
+  const cur=S.cur,vis=t=>t<=cur;
+  c.save();c.shadowBlur=C.glow;c.shadowColor='rgba(70,255,130,.8)';
+  // um quadro por caractere: faixa própria, letra grande em cima e chave marcando o início e o fim
+  cp.quadros.forEach((q,j)=>{if(!vis(q.i0))return;const xa=X(q.i0),xb=X(q.i0+q.n),nm=nomeByte(q.b),sel=j===S.sel,fade=S.sel>=0&&!sel;
+    c.fillStyle=j%2?C.band2:C.band;c.fillRect(xa,64,xb-xa,LO-64+58);
+    const col=sel?C.hot:fade?C.mute:C.ink;
+    T(nm?'“'+nm+'”':`0x${hex2(q.b)}`,(xa+xb)/2,22,nm?28:20,col,'center',nm?C.text:C.mono,xb-xa-10);
+    T(`byte ${j+1} · 0x${hex2(q.b)} · ${q.b.toString(2).padStart(8,'0')}`,(xa+xb)/2,46,12,sel?C.hot:C.mute,'center',C.mono,xb-xa-10);
+    L([[xa+2,62],[xa+2,56],[xb-2,56],[xb-2,62]],col,sel?2:1.2);
+    q.k.forEach((kd,i)=>{const t=q.i0+i;if(!vis(t+.5))return;const xm=X(t+.5);T(kd,xm,LO+20,12,C.mute,'center',C.mono,BW-4);T(String(q.vl[i]),xm,LO+38,16,fade?C.mute:C.ink);if(i)L([[X(t),LO+10],[X(t),LO+46]],C.dim,1);});
+    if(sel){c.strokeStyle=C.hot;c.lineWidth=2;c.strokeRect(xa+1,4,xb-xa-2,H-8);}});
+  // sinal
+  c.strokeStyle=C.ink;c.lineWidth=3.2;c.lineJoin='round';c.beginPath();let lv=cp.bits[0];c.moveTo(X(0),lv?HI:LO);
+  for(let i=1;i<cp.bits.length&&i<=cur;i++){if(cp.bits[i]!==lv){c.lineTo(X(i),lv?HI:LO);lv=cp.bits[i];c.lineTo(X(i),lv?HI:LO);}}
+  c.lineTo(X(Math.min(cur,cp.fim)),lv?HI:LO);c.stroke();
+  // amostras do receptor
+  cp.am.forEach(a=>{if(!vis(a.t))return;const x=X(a.t),y=a.v?HI:LO,ruim=!!a.erro,col=ruim?C.hot:C.mute;
+    L([[x,86],[x,LO+6]],col,ruim?1.6:1.1,[4,4]);T(a.tipo==='S'?'S':a.tipo==='T'?'T':a.tipo==='P'?'P':'D'+a.tipo,x,78,11,col);
+    if(ruim){L([[x-7,y-7],[x+7,y+7]],C.hot,2.6);L([[x-7,y+7],[x+7,y-7]],C.hot,2.6);}else{c.beginPath();c.arc(x,y,5,0,7);c.fillStyle=C.hot;c.fill();}});
+  // bytes recebidos
+  cp.rx.forEach(r=>{if(!vis(r.t1))return;const xa=X(r.t0),xb=X(r.t1+.5),nm=nomeByte(r.b),ruim=r.fe||r.pe;
+    L([[xa+4,258],[xb-4,258]],ruim?C.hot:C.dim,1.2);
+    T(`recebido ${nm?'“'+nm+'” ':''}0x${hex2(r.b)}`,(xa+xb)/2,274,15,ruim?C.hot:C.ink,'center',C.mono,xb-xa-10);
+    if(ruim)T(r.fe&&r.pe?'enquadramento e paridade':r.fe?'erro de enquadramento':'erro de paridade',(xa+xb)/2,294,13,C.hot,'center',C.text,xb-xa-10);});
+  c.restore();
+  T(PLACA[S.placa].v,MX-10,HI,12,C.mute,'right');T('0 V',MX-10,LO,12,C.mute,'right');T('amostras',MX-10,78,11,C.mute,'right',C.text);T('recebido',MX-10,274,11,C.mute,'right',C.text);
+  if(cur<cp.fim)L([[X(cur),64],[X(cur),LO+46]],C.hot,1.2);
+  painel();fio();}
+
+/* ---------- terminal e textos ---------- */
+function terminal(){const cp=S.cap,cur=S.cur,rx=cp.rx.filter(r=>r.t1<=cur),naPlaca=S.dir==='pc';let html='',pend=[];
+  const dec=new TextDecoder('utf-8',{fatal:false}),flush=()=>{if(!pend.length)return;const s=dec.decode(new Uint8Array(pend.map(r=>r.b))),ruim=pend.some(r=>r.fe||r.pe);html+=ruim?`<span class="err">${esc(s)}</span>`:esc(s);pend=[];};
+  rx.forEach(r=>{const ruim=r.fe||r.pe,cls=ruim?'ctrl err':'ctrl';
+    if(r.b===10||r.b===13){flush();if(naPlaca)html+=`<span class="${cls}">${r.b===10?'\\n':'\\r'}</span>`;if(r.b===10)html+='\n';return;}
+    if(r.b<32||r.b===127){flush();html+=`<span class="${cls}">0x${hex2(r.b)}</span>`;return;}
+    pend.push(r);});
+  flush();$('#term').innerHTML=html+'<span class="cur"></span>';}
+function painel(){const cp=S.cap,cur=S.cur;terminal();
+  document.querySelectorAll('#bytes button').forEach(sp=>{const q=cp.quadros[+sp.dataset.i];sp.classList.toggle('agora',!!q&&cur>=q.i0&&cur<q.i0+q.n);});
+  const fim=cur>=cp.fim,q=S.sel>=0?cp.quadros[S.sel]:cp.quadros.find(q=>cur>=q.i0&&cur<q.i0+q.n);
+  if(q&&(!fim||S.sel>=0)){const nm=nomeByte(q.b),j=cp.quadros.indexOf(q),r=cp.rx.find(r=>Math.abs(r.t0-q.i0)<.01);
+    $('#cap-h').textContent=`${nm?'“'+nm+'” = ':''}0x${hex2(q.b)} = ${q.b.toString(2).padStart(8,'0')}`;
+    $('#cap-p').textContent=(q.b>127?'Este byte é parte de um caractere acentuado: no UTF-8, letras como á ocupam dois bytes. ':q.b===13?'O \\r, retorno do carro, volta o cursor ao início da linha. ':q.b===10?'O \\n, nova linha, faz o monitor pular para a linha de baixo. ':'')+
+      `Parado em 1, o fio desce para o start bit; depois vêm os bits do D0 ao D${cp.tc.dados-1}, do menos significativo ao mais significativo${cp.tc.par!=='N'?', a paridade':''}, e o stop bit volta a 1.`+
+      (q.b>(1<<cp.tc.dados)-1?` Com ${cp.tc.dados} bits de dados, só vão os ${cp.tc.dados} bits de baixo: 0x${hex2(q.b&((1<<cp.tc.dados)-1))}.`:'')+
+      (fim&&S.sel>=0?(r?` O receptor leu 0x${hex2(r.b)}${r.fe&&r.pe?', com erro de enquadramento e de paridade':r.fe?', com erro de enquadramento':r.pe?', com erro de paridade':r.b===(q.b&((1<<cp.tc.dados)-1))?': certo':''}.`:' O receptor não encontrou o início deste quadro.'):'');
+    if(!fim){$('#st').textContent='';return;}}
+  if(!fim)return;
+  const mk=(1<<cp.tc.dados)-1,ok=cp.rx.length===cp.bytes.length&&cp.rx.every((r,i)=>!r.fe&&!r.pe&&r.b===(cp.bytes[i]&mk)),fe=cp.rx.filter(r=>r.fe).length,pe=cp.rx.filter(r=>r.pe).length,pl=n=>`<b>${n}</b> ${n===1?'byte':'bytes'}`;
+  $('#st').innerHTML=`enviado${cp.bytes.length===1?'':'s'} ${pl(cp.bytes.length)}, recebido${cp.rx.length===1?'':'s'} ${pl(cp.rx.length)}`+(ok?' · <b>tudo certo</b>':(fe?` · <b>${fe}</b> com erro de enquadramento`:'')+(pe?` · <b>${pe}</b> com erro de paridade`:'')+(!fe&&!pe?' · <b>dados diferentes</b>':''));
+  if(S.sel<0){$('#cap-h').textContent=ok?'recebido sem erro':'recebido com erro';$('#cap-p').textContent=resumo(cp)+' Toque num byte para ver o quadro dele.';}}
+function resumo(cp){const t=cp.tc,r=cp.rc,q=r.baud/t.baud,dif=Math.abs(q-1),p=[];
+  if(dif>.001)p.push(`o transmissor está em ${t.baud} e o receptor em ${r.baud}, `+(dif>.3?`que conta o tempo ${q>1?q.toFixed(1).replace('.0','').replace('.',',')+' vezes mais rápido':(1/q).toFixed(1).replace('.0','').replace('.',',')+' vezes mais devagar'}`:`${(dif*100).toFixed(0)}% de diferença`)+(dif<.03?': ainda dentro da tolerância':dif<.05?': no limite, o último bit fica perto da borda':': as amostras caem nos bits errados'));
+  if(t.dados!==r.dados)p.push(`o transmissor manda ${t.dados} bits de dados e o receptor espera ${r.dados}`);
+  if(t.par!==r.par)p.push(r.par==='N'?'o receptor não espera a paridade e a lê como stop bit':t.par==='N'?'o receptor espera uma paridade que não vem':'as paridades são diferentes');
+  if(t.stop!==r.stop)p.push(t.stop>r.stop?'o transmissor manda 2 stop bits; o receptor só confere o primeiro e funciona':'o receptor espera 2 stop bits e o transmissor manda 1');
+  const n=cp.bytes.length,ms=cp.quadros.reduce((a,q)=>a+q.n,0)/t.baud*1000,base=`${n} ${n===1?'byte':'bytes'} em ${ms<10?ms.toFixed(2).replace('.',','):Math.round(ms)} ms.`;
+  if(p.length)return p.join('; ').replace(/^./,m=>m.toUpperCase())+'. '+base;
+  let x=`Os dois lados em ${t.baud} ${fmtTxt(t)}: ${base}`;
+  {const mk=(1<<t.dados)-1;if(t.dados<8&&cp.bytes.some(b=>b>mk))x+=` Mas com ${t.dados} bits de dados só cabem valores até ${mk}: cada byte vai cortado nos ${t.dados} bits de baixo, e o monitor não mostra o caractere original.`;}
+  if(S.dir==='placa'&&S.tipo==='int')x+=` O int ${parseInt(S.val.int.trim(),10)} foi enviado como texto, um byte por algarismo.`;
+  if(S.dir==='placa'&&S.ln==='println')x+=' O println acrescentou \\r e \\n.';
+  if(S.dir==='pc')x+=S.fim===''?' Sem fim de linha, a placa recebe só o texto: se o programa espera o \\n para tratar a frase, ele fica esperando.':` O monitor acrescentou ${S.fim==='n'?'o \\n, 1 byte':'o \\r e o \\n, 2 bytes'} no fim.`;
+  return x;}
+
+/* ---------- ligação: placa sempre à esquerda, computador à direita ---------- */
+const fv=$('#fio'),fc=fv.getContext('2d');
+function fio(){const w=fv.getBoundingClientRect().width,k=Math.min(1,w/760),h=Math.round(160*k),d=Math.min(2,devicePixelRatio||1);
+  fv.style.height=h+'px';if(fv.width!==Math.round(w*d)||fv.height!==Math.round(h*d)){fv.width=Math.round(w*d);fv.height=Math.round(h*d);}
+  const f=fc,K=C,p=PLACA[S.placa],cp=S.cap,doPC=S.dir==='pc';f.setTransform(d*k,0,0,d*k,(w-760*k)/2*d,0);f.fillStyle=K.bg;f.fillRect(-500,-10,2000,400);
+  const tx=(s,x,y,sz,col,al,font)=>{f.font=`${sz*K.fs}px ${font||K.mono}`;f.fillStyle=col;f.textAlign=al||'center';f.textBaseline='middle';f.fillText(s,x,y);};
+  const box=(x,t,s,s2)=>{f.strokeStyle=K.ink;f.lineWidth=1.6;f.strokeRect(x,20,190,120);tx(t,x+95,58,17,K.ink,'center',K.text);tx(s,x+95,84,12,K.mute);if(s2)tx(s2,x+95,102,11,K.mute);};
+  box(20,p.nome,`lógica de ${p.v}`,`USB-serial: ${p.usb}`);box(550,'computador','monitor serial');
+  // cabos: TX da placa → RX do PC (y 48), RX da placa ← TX do PC (y 82), GND (y 118)
+  const cabo=(y,ativo,dir)=>{f.strokeStyle=ativo?K.ink:K.dim;f.lineWidth=ativo?3:1.4;f.beginPath();f.moveTo(210,y);f.lineTo(550,y);f.stroke();
+    if(ativo){const xa=dir>0?536:224;f.fillStyle=K.ink;f.beginPath();f.moveTo(xa+dir*12,y);f.lineTo(xa-dir*2,y-7);f.lineTo(xa-dir*2,y+7);f.closePath();f.fill();}};
+  cabo(48,!doPC,1);cabo(82,doPC,-1);f.strokeStyle=K.mute;f.lineWidth=1.4;f.beginPath();f.moveTo(210,118);f.lineTo(550,118);f.stroke();
+  tx('TX',218,36,12,doPC?K.mute:K.ink,'left');tx('RX',542,36,12,doPC?K.mute:K.ink,'right');tx('RX',218,70,12,doPC?K.ink:K.mute,'left');tx('TX',542,70,12,doPC?K.ink:K.mute,'right');
+  tx('GND',218,106,12,K.mute,'left');tx('GND',542,106,12,K.mute,'right');
+  if(cp&&S.cur<cp.fim){const q=cp.quadros.find(q=>S.cur>=q.i0&&S.cur<q.i0+q.n);if(q){const fr=(S.cur-q.i0)/q.n,x=doPC?520-fr*280:240+fr*280,y=doPC?82:48;
+    f.fillStyle=K.bg;f.fillRect(x-24,y-15,48,30);f.strokeStyle=K.hot;f.lineWidth=1.4;f.strokeRect(x-24,y-15,48,30);tx(nomeByte(q.b)||hex2(q.b),x,y,14,K.hot);}}
+  tx(doPC?'o monitor envia pelo TX do computador':'Serial.print sai pelo TX da placa',380,150,12,K.mute,'center',K.text);}
+
+/* ---------- animação ---------- */
+let ant=performance.now();
+function quadro(now){const dt=Math.min(.1,(now-ant)/1000);ant=now;
+  if(S.cap&&S.cur<S.cap.fim){S.cur=Math.min(S.cap.fim,S.cur+dt*VEL);const sc=$('#sc');if(S.seguir){const alvo=X(S.cur)-sc.clientWidth*.6;if(alvo>sc.scrollLeft)sc.scrollLeft=alvo;
+    if(S.cur>=S.cap.fim&&X(S.cap.fim)-X(1)+20<=sc.clientWidth)sc.scrollLeft=Math.max(0,X(1)-10);}desenha();}
+  requestAnimationFrame(quadro);}
+$('#sc').addEventListener('wheel',()=>{S.seguir=false;},{passive:true});$('#sc').addEventListener('pointerdown',()=>{S.seguir=false;});
+cv.addEventListener('click',e=>{const cp=S.cap;if(!cp)return;const r=cv.getBoundingClientRect(),t=(e.clientX-r.left-MX)/BW;const j=cp.quadros.findIndex(q=>t>=q.i0&&t<q.i0+q.n&&q.i0<=S.cur);if(j>=0)seleciona(j);});
+$('#bytes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)seleciona(+b.dataset.i);});
+
+/* ---------- interface ---------- */
+function seg(id,v){document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(v))));}
+function ui(){const p=PLACA[S.placa],pc=S.dir==='pc';seg('dir',S.dir);seg('placa',S.placa);seg('tipo',S.tipo);seg('ln',S.ln);
+  $('#r-tipo').hidden=pc;$('#r-ln').hidden=pc;$('#r-fim').hidden=!pc;$('#fim').value=S.fim;
+  $('#tx-tit').textContent=pc?'Transmissor: computador':`Transmissor: ${p.nome}`;$('#tx-sub').textContent=pc?'o monitor serial manda o que você digitar':'a placa, configurada por Serial.begin';
+  $('#rx-tit').textContent=pc?`Receptor: ${p.nome}`:'Receptor: computador';$('#rx-sub').textContent=pc?'a placa, configurada por Serial.begin':'o monitor serial (ou um terminal)';
+  $('#term-tit').textContent=pc?'O que a placa leu com Serial.read':'Monitor serial';
+  const t=pc?'texto':S.tipo;$('#lb-valor').textContent={char:'caractere',int:'valor do int',texto:'texto'}[t];const inp=$('#valor');inp.value=S.val[t];inp.maxLength=t==='char'?1:20;inp.inputMode=t==='int'?'numeric':'text';
+  $('#tema').textContent=tema()?'papel':'fósforo';}
+const grp=(id,fn)=>$('#'+id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){fn(b.dataset.v);ui();envia();}});
+grp('dir',v=>{S.dir=v;});grp('placa',v=>{S.placa=v;$('#tx-baud').value=PLACA[v].baud;opcoesBaud();$('#rx-baud').value=PLACA[v].baud;});
+grp('tipo',v=>{S.tipo=v;});grp('ln',v=>{S.ln=v;});
+$('#valor').addEventListener('input',e=>{S.val[S.dir==='pc'?'texto':S.tipo]=e.target.value;});
+$('#valor').addEventListener('keydown',e=>{if(e.key==='Enter'){envia();e.preventDefault();}});
+$('#fim').addEventListener('change',e=>{S.fim=e.target.value;envia();});
+$('#tx-baud').addEventListener('change',()=>{opcoesBaud();envia();});
+['rx-baud','tx-dados','tx-par','tx-stop','rx-dados','rx-par','rx-stop'].forEach(id=>$('#'+id).addEventListener('change',envia));
+$('#enviar').addEventListener('click',envia);
+$('#fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});});
+document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'sair da tela cheia':'tela cheia';setTimeout(()=>{if(S.cap)desenha();},50);});
+$('#tema').addEventListener('click',()=>{const f=!tema();document.documentElement.className=f?'fosforo':'papel';try{localStorage.setItem('sim-tema',f?'fosforo':'papel');}catch(e){}ui();desenha();});
+let volta=null;function ajuda(o){const h=$('#help');if(o){volta=document.activeElement;h.hidden=false;$('#help-x').focus();}else{h.hidden=true;(volta||$('#helpb')).focus();}$('#helpb').setAttribute('aria-expanded',String(o));}
+$('#helpb').addEventListener('click',()=>ajuda($('#help').hidden));$('#help-x').addEventListener('click',()=>ajuda(false));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#help').hidden)ajuda(false);});
+addEventListener('resize',()=>{if(S.cap)desenha();});
+opcoesBaud();ui();envia();requestAnimationFrame(quadro);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{desenha();});
+</script>
+</body>
+</html>
