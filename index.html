@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Simuladores — VEE</title>
+<title>Simuladores</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
 <style>
@@ -108,6 +108,16 @@ footer{
 }
 html.fosforo footer{font-size:1.05rem}
 
+.filtro{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:-10px 0 24px;font-size:.84rem;color:var(--mute)}
+.filtro button{color:var(--mute);border-bottom:1px solid transparent;padding:2px 0}
+.filtro button:hover{color:var(--ink)}
+.filtro button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+html.fosforo .filtro{font-size:1.2rem}
+.meta:empty{display:none}
+.meta span:first-child{white-space:nowrap}
+.meta span:last-child{text-align:right}
+.vazio{color:var(--mute);font-style:italic}
+
 @media (max-width:560px){
   body{padding:32px 18px 28px}
   h1{font-size:2.1rem}
@@ -121,16 +131,18 @@ html.fosforo footer{font-size:1.05rem}
 <div class="wrap">
   <header>
     <div>
-      <span class="kicker">Virtualização de Eletrônica Embarcada</span>
+      <span class="kicker" id="kicker">Eletrônica e sistemas embarcados</span>
       <h1>Simuladores</h1>
     </div>
     <button id="tema" title="Alternar tema">fósforo</button>
   </header>
 
+  <nav class="filtro" id="filtro" aria-label="Filtrar por unidade curricular"></nav>
+
   <main class="grid" id="grid" aria-label="Simuladores disponíveis"></main>
 
   <footer>
-    <span>SENAI “Anchieta” · 2ELC-A</span>
+    <span id="escola">SENAI “Anchieta”</span>
     <span>Paulo Y. B. Santos</span>
   </footer>
 </div>
@@ -138,33 +150,80 @@ html.fosforo footer{font-size:1.05rem}
 <script>
 'use strict';
 
-/* Para incluir um novo simulador, basta adicionar uma linha abaixo. */
+/* Unidades curriculares que aparecem no filtro.
+   A chave (ex.: VEE) é usada em cada simulador e no endereço: index.html#vee */
+const UCS = {
+  VEE: { nome: 'Virtualização de Eletrônica Embarcada', turma: '2ELC-A' },
+};
+
+/* Para incluir um simulador, adicione uma linha. Em "ucs", informe as
+   unidades curriculares que o usam, com a SA e as aulas de cada uma. */
 const SIMULADORES = [
-  { n: '01', titulo: 'Entradas e saídas digitais', sub: 'pull-up, pull-down, source/sink e relé',    sa: 'SA1',      aulas: 'Aulas 2, 3 e 4',   arquivo: '01-gpio.html' },
-  { n: '02', titulo: 'LED e resistor limitador',   sub: 'séries E12/E24, potência e reta de carga', sa: 'SA1, SA2', aulas: 'Aulas 2 e 16',     arquivo: '02-led.html' },
-  { n: '03', titulo: 'Comunicação serial (UART)',  sub: 'quadro 8N1, baud rate e monitor serial',   sa: 'SA1',      aulas: 'Aulas 3 e 4',      arquivo: '03-uart.html' },
-  { n: '04', titulo: 'PWM e LED RGB',              sub: 'ciclo de trabalho, câmera lenta e cores',  sa: 'SA1',      aulas: 'Aulas 3 e 6',      arquivo: '04-pwm-rgb.html' },
-  { n: '05', titulo: 'Transistor como chave',      sub: 'NPN, PNP, MOSFET, IGBT e multímetro',      sa: 'SA1, SA2', aulas: 'Aulas 3 e 17',     arquivo: '05-transistor.html' },
-  { n: '06', titulo: 'Capacitores e indutores',    sub: 'carga RC/RL, filtros e pico da bobina',    sa: 'SA1, SA2', aulas: 'Aulas 3, 6 e 18',  arquivo: '06-capacitores-indutores.html' },
-  { n: '07', titulo: 'Debounce de botão',          sub: 'repique, delay(), millis() e filtro RC',   sa: 'SA1, SA3', aulas: 'Aulas 4 e 7',      arquivo: '07-debounce.html' }
+  { n: '01', titulo: 'Entradas e saídas digitais', sub: 'pull-up, pull-down, source/sink e relé',    arquivo: '01-gpio.html',
+    ucs: { VEE: { sa: 'SA1',        aulas: 'Aulas 2, 3, 4 e 10' } } },
+  { n: '02', titulo: 'LED e resistor limitador',   sub: 'séries E12/E24, potência e reta de carga', arquivo: '02-led.html',
+    ucs: { VEE: { sa: 'SA1, SA2',   aulas: 'Aulas 2 e 15' } } },
+  { n: '03', titulo: 'Comunicação serial (UART)',  sub: 'quadro 8N1, baud rate e monitor serial',   arquivo: '03-uart.html',
+    ucs: { VEE: { sa: 'SA1',        aulas: 'Aulas 3 e 12' } } },
+  { n: '04', titulo: 'PWM e LED RGB',              sub: 'ciclo de trabalho, câmera lenta e cores',  arquivo: '04-pwm-rgb.html',
+    ucs: { VEE: { sa: 'SA1, SA3',   aulas: 'Aulas 3, 6, 22 e 23' } } },
+  { n: '05', titulo: 'Transistor como chave',      sub: 'NPN, PNP, MOSFET, IGBT e multímetro',      arquivo: '05-transistor.html',
+    ucs: { VEE: { sa: 'SA1 a SA3',  aulas: 'Aulas 3, 9, 16 e 22' } } },
+  { n: '06', titulo: 'Capacitores e indutores',    sub: 'carga RC/RL, filtros e pico da bobina',    arquivo: '06-capacitores-indutores.html',
+    ucs: { VEE: { sa: 'SA1 a SA3',  aulas: 'Aulas 3, 6, 16 e 22' } } },
+  { n: '07', titulo: 'Debounce de botão',          sub: 'repique, delay(), millis() e filtro RC',   arquivo: '07-debounce.html',
+    ucs: { VEE: { sa: 'SA1, SA3',   aulas: 'Aulas 4, 7 e 23' } } },
 ];
 
-document.getElementById('grid').innerHTML = SIMULADORES.map(s => `
-  <a class="card" href="${s.arquivo}">
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function ucDaUrl() {
+  const h = decodeURIComponent(location.hash.slice(1)).toUpperCase();
+  return UCS[h] ? h : '';
+}
+
+function desenhar() {
+  const uc = ucDaUrl();
+
+  $('filtro').innerHTML = ['', ...Object.keys(UCS)].map(k =>
+    `<button type="button" data-uc="${k}" aria-pressed="${k === uc}">${k ? esc(k) : 'todos'}</button>`
+  ).join('');
+
+  $('kicker').textContent = uc ? UCS[uc].nome : 'Eletrônica e sistemas embarcados';
+  $('escola').textContent = 'SENAI “Anchieta”' + (uc && UCS[uc].turma ? ' · ' + UCS[uc].turma : '');
+  document.title = uc ? `Simuladores — ${uc}` : 'Simuladores';
+
+  const lista = uc ? SIMULADORES.filter(s => s.ucs && s.ucs[uc]) : SIMULADORES;
+  $('grid').innerHTML = lista.length ? lista.map(s => {
+    const u = uc ? s.ucs[uc] : null;
+    const meta = u
+      ? `<span>${esc(u.sa)}</span><span>${esc(u.aulas)}</span>`
+      : (s.ucs ? `<span>${Object.keys(s.ucs).map(esc).join(' · ')}</span>` : '');
+    return `
+  <a class="card" href="${encodeURI(s.arquivo)}">
     <div>
       <div class="top">
-        <span class="num">${s.n}</span>
+        <span class="num">${esc(s.n)}</span>
         <span class="seta" aria-hidden="true">→</span>
       </div>
-      <span class="tit">${s.titulo}</span>
-      <p class="sub">${s.sub}</p>
+      <span class="tit">${esc(s.titulo)}</span>
+      <p class="sub">${esc(s.sub)}</p>
     </div>
-    <div class="meta">
-      <span>${s.sa}</span>
-      <span>${s.aulas}</span>
-    </div>
-  </a>
-`).join('');
+    <div class="meta">${meta}</div>
+  </a>`;
+  }).join('') : '<p class="vazio">Nenhum simulador nesta unidade curricular ainda.</p>';
+}
+
+$('filtro').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const k = b.dataset.uc;
+  history.replaceState(null, '', k ? '#' + k.toLowerCase() : location.pathname + location.search);
+  desenhar();
+});
+window.addEventListener('hashchange', desenhar);
+desenhar();
 
 const btn = document.getElementById('tema');
 function aplicaTema(f){
