@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistemas de numeração</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Organização: estado (S) → lógica pura (valor, conversões) → desenho (canvas) → interface (botões, campos, teclado).
+   Toda mudança nos bits passa por poe(), que escreve a explicação e confere o desafio. */
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --ink:#111111; --mute:#8c8c8c; --line:#e4e4e4; --hot:#ff3d00;
+  --ft:'Instrument Serif',Georgia,'Times New Roman',serif;
+  --fm:'DM Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+html.fosforo{
+  color-scheme:dark;
+  --bg:#020a04; --ink:#2fdc62; --mute:#1c9447; --line:#0f5a28; --hot:#c9ffd8;
+  --ft:VT323,ui-monospace,monospace; --fm:VT323,ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--fm);display:flex;flex-direction:column;overflow:hidden}
+html.fosforo body{text-shadow:0 0 7px rgba(60,255,120,.55)}
+button,input,select{font:inherit;color:inherit;background:none}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;justify-content:space-between;padding:14px 20px 6px}
+h1{font:400 1.75rem/1 var(--ft);margin:0;letter-spacing:-.01em}
+html.fosforo h1{font-size:2rem;letter-spacing:.04em}
+.ctl{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;font-size:.95rem}
+html.fosforo .ctl{font-size:1.3rem}
+.ctl button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.ctl button:hover{color:var(--ink);border-color:var(--ink)}
+.ctl button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+#helpb{width:1.75em;height:1.75em;border:1px solid var(--ink);border-radius:50%;padding:0;color:var(--ink);line-height:1;font-weight:500}
+#helpb[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+html.fosforo #helpb{border-radius:0}
+.stage{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+html.fosforo .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+footer{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:flex-end;justify-content:space-between;padding:6px 20px 16px}
+.cap{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 320px}
+.cap h2{font:400 2.1rem/1.05 var(--ft);margin:0;letter-spacing:-.015em}
+.cap p{font:italic 400 1.2rem/1.25 var(--ft);margin:0;max-width:56ch;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.cap p.open{display:block}
+.cap p.err{color:var(--hot)}
+html.fosforo .cap h2{font-size:2.4rem;letter-spacing:.03em}
+html.fosforo .cap p{font-style:normal;font-size:1.4rem;line-height:1.05}
+.nav{display:flex;flex-direction:column;gap:9px;align-items:flex-end;flex:0 1 auto}
+.pl{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:6px 14px;font-size:.9rem}
+html.fosforo .pl{font-size:1.25rem}
+.pl button{border:0;border-bottom:1px solid var(--ink);padding:2px 0;cursor:pointer}
+.pl button:hover:not(:disabled){color:var(--hot);border-color:var(--hot)}
+.pl button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+.pl button:disabled{opacity:.3;cursor:default}
+.pl label{display:flex;gap:6px;align-items:baseline;color:var(--mute)}
+.pl input{width:5.2em;border:0;border-bottom:1px solid var(--ink);padding:1px 2px;text-align:center;border-radius:0;color:var(--ink)}
+.pl input.ch{width:2.4em}
+.pl select{border:0;border-bottom:1px solid var(--ink);padding:1px 0;color:var(--ink);cursor:pointer}
+.pl select option{background:var(--bg);color:var(--ink)}
+.pl .n{min-width:1.6em;text-align:center;color:var(--ink)}
+.pl[hidden],.pl label[hidden]{display:none}
+#help{position:absolute;top:0;right:0;bottom:0;width:min(460px,94%);z-index:5;background:var(--bg);border-left:1px solid var(--line);overflow:auto;padding:16px 22px 28px;box-shadow:-14px 0 24px -20px rgba(0,0,0,.4)}
+#help[hidden]{display:none}
+#help .hh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+#help small{color:var(--mute);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+#help h2{font:400 2rem/1.05 var(--ft);margin:2px 0 0}
+#help h3{font:500 1.25rem/1.2 var(--ft);margin:18px 0 6px}
+#help p{font:400 1.1rem/1.45 var(--ft);margin:0 0 12px;max-width:60ch}
+#help p.s{color:var(--mute);font-size:1rem}
+#help a{color:inherit}
+#help-x{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+html.fosforo #help p{font-size:1.32rem;line-height:1.12}
+html.fosforo #help small{font-size:1.05rem}
+html.fosforo #help h2{font-size:2.2rem}
+html.fosforo #help h3{font-size:1.5rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:640px){
+  header{padding:10px 14px 4px}
+  h1{font-size:1.35rem}
+  footer{padding:4px 14px 12px}
+  .cap h2{font-size:1.6rem}
+  .cap p{font-size:1.05rem;-webkit-line-clamp:2}
+  .nav{align-items:flex-start;width:100%}
+  .pl{justify-content:flex-start}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sistemas de numeração</h1>
+  <div class="ctl">
+    <button id="helpb" aria-expanded="false" aria-controls="help" title="Como funciona">?</button>
+    <button id="som" aria-pressed="true">som</button>
+    <button id="fs">tela cheia</button>
+    <button id="tema">fósforo</button>
+  </div>
+</header>
+<div class="stage">
+  <canvas id="cv" tabindex="0" role="img"></canvas>
+  <aside id="help" hidden aria-label="Como funciona">
+    <div class="hh"><div><small>como funciona</small><h2>Bits, bases e sinais</h2></div><button id="help-x">fechar</button></div>
+    <p>Cada bit é um interruptor que vale 0 ou 1. A posição dá o peso: o bit mais à direita vale 1, o seguinte 2, depois 4, 8, e assim por diante, sempre dobrando. O número é a soma dos pesos dos bits em 1.</p>
+    <h3>Decimal para binário</h3>
+    <p>Divida o número por 2 e anote o resto; repita com o quociente até chegar a zero. Os restos, lidos de baixo para cima, são os bits. A aba divisões por 2 mostra a conta para o número atual.</p>
+    <h3>Hexadecimal e octal</h3>
+    <p>Como 16 = 2⁴, cada algarismo hexadecimal corresponde a exatamente 4 bits, e a conversão é só agrupar de 4 em 4 a partir da direita. Com 8 = 2³, o octal agrupa de 3 em 3. Por isso o hexadecimal é a forma compacta de escrever bytes: 8 bits viram 2 algarismos.</p>
+    <h3>Números com sinal</h3>
+    <p>Em complemento de 2, o bit mais à esquerda passa a ter peso negativo: em 8 bits, ele vale −128 em vez de 128. Os mesmos bits 11111111 são 255 sem sinal e −1 com sinal; quem decide é o programa, não o circuito. Para achar o negativo de um número, inverta todos os bits e some 1. Com n bits, cabem de −2ⁿ⁻¹ a 2ⁿ⁻¹ − 1.</p>
+    <h3>Deslocamentos</h3>
+    <p>Deslocar à esquerda multiplica por 2; o bit que sai pela esquerda se perde, e se ele era 1 houve estouro. Deslocar à direita divide por 2 e descarta o resto. Com sinal, o deslocamento à direita é aritmético: copia o bit de sinal, para que −8 vire −4 e não um número positivo (em negativos ímpares, arredonda para baixo: −1 continua −1).</p>
+    <h3>ASCII</h3>
+    <p>O ASCII usa 7 bits, de 0 a 127. De 0 a 31 e o 127 são códigos de controle, como LF, nova linha, e CR, retorno do carro. Letras maiúsculas e minúsculas diferem só no bit 5, que vale 32: A é 65 e a é 97. Acentos e cedilha ficam fora do ASCII.</p>
+    <h3>Atalhos</h3>
+    <p class="s">Tab percorre os bits no desenho e Enter liga ou desliga. As teclas &lt; e &gt; deslocam, ~ inverte os bits e + soma 1. Nos campos, digite e tecle Enter.</p>
+    <h3>Para a aula</h3>
+    <p>Qual é o maior número com 8 bits? E o menor com sinal? Por que 10000000 com sinal não tem positivo correspondente? Quantos bits são precisos para guardar 1000? O que acontece com 0x7F quando se soma 1 com sinal?</p>
+    <p class="s">Desenvolvido por Paulo Y. B. Santos · <a href="https://linktr.ee/pauloygor" target="_blank" rel="noopener">linktr.ee/pauloygor</a> · <a href="https://www.senaispeditora.com.br/produto/eletrônica-digital-tecnicas-digitais-e-dispositivos-logicos-programaveis/" target="_blank" rel="noopener">livro Eletrônica digital</a></p>
+  </aside>
+</div>
+<footer>
+  <div class="cap"><h2 id="cap-h"></h2><p id="cap-p" title="toque para ler tudo"></p><span class="sr" id="live" aria-live="polite"></span></div>
+  <div class="nav">
+    <div class="pl" id="modo" role="group" aria-label="Modo">
+      <button data-modo="livre">livre</button><button data-modo="desafio">desafio</button><button data-modo="crono">cronômetro</button>
+      <label id="lb-dif">nível <select id="dif"><option value="facil">fácil</option><option value="normal" selected>normal</option><option value="dificil">difícil</option></select></label>
+      <label id="lb-tempo" hidden>tempo <select id="tempo"><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option><option value="300" selected>5 min</option><option value="600">10 min</option></select></label>
+    </div>
+    <div class="pl" id="ops">
+      <label>bits <button data-act="nm" aria-label="menos bits">−</button><span class="n" id="nb">8</span><button data-act="np" aria-label="mais bits">+</button></label>
+      <button data-act="sinal" id="sinal">com sinal</button>
+      <button data-act="shl" title="tecla <">≪ desloca</button>
+      <button data-act="shr" title="tecla >">desloca ≫</button>
+      <button data-act="inv" title="tecla ~">inverte</button>
+      <button data-act="inc" title="tecla +">+ 1</button>
+      <button data-act="zero">zera</button>
+    </div>
+    <div class="pl" id="ent">
+      <label>decimal <input id="in-dec" inputmode="numeric" autocomplete="off" placeholder="53"></label>
+      <label>hexa <input id="in-hex" autocomplete="off" placeholder="0x35"></label>
+      <label>caractere <input id="in-ch" class="ch" maxlength="2" autocomplete="off" placeholder="A"></label>
+    </div>
+  </div>
+</footer>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),cv=$('#cv'),c=cv.getContext('2d');
+
+/* ---------- temas ---------- */
+const TH={
+  papel:{bg:'#ffffff',ink:'#111111',dim:'#d2d2d2',mute:'#8c8c8c',band:'#f4f4f4',hot:'#ff3d00',glow:0,gc:'transparent',mono:'"DM Mono",ui-monospace,monospace',text:'"Instrument Serif",Georgia,serif',fs:1},
+  fosforo:{bg:'#020a04',ink:'#2fdc62',dim:'#0f5a28',mute:'#1c9447',band:'#062312',hot:'#c9ffd8',glow:9,gc:'rgba(70,255,130,.9)',mono:'VT323,monospace',text:'VT323,monospace',fs:1.28}
+};
+let T=TH.papel;
+
+/* ---------- estado ---------- */
+const S={n:8,b:0x35,sinal:false,aba:'pesos',modo:'livre',dif:'normal',tempo:300,alvo:0,pontos:0,fim:0,limite:0,flash:-9,som:true,mud:-1,mudT:-9};
+const DIF={facil:{base:25,min:12},normal:{base:15,min:6},dificil:{base:8,min:3}};
+try{const m=JSON.parse(localStorage.getItem('numsis')||'{}'),tm=localStorage.getItem('sim-tema')||m.tema;if(tm==='fosforo')T=TH.fosforo;if(m.som===false)S.som=false;if(m.n>=1&&m.n<=16)S.n=m.n;if(m.sinal)S.sinal=true;}catch(e){}
+const salva=()=>{try{localStorage.setItem('sim-tema',T===TH.fosforo?'fosforo':'papel');localStorage.setItem('numsis',JSON.stringify({som:S.som,n:S.n,sinal:S.sinal}));}catch(e){}};
+const agora=()=>performance.now()/1000;
+const reduz=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- lógica pura ---------- */
+const mascara=n=>(1<<n)-1;
+const bit=(b,i)=>(b>>i)&1;
+const valor=(b,n,sg)=>sg&&bit(b,n-1)?b-(1<<n):b;
+const faixa=(n,sg)=>sg?[-(1<<(n-1)),(1<<(n-1))-1]:[0,mascara(n)];
+const peso=(i,n,sg)=>sg&&i===n-1?-(1<<i):1<<i;
+const doValor=(v,n)=>((v%(1<<n))+(1<<n))%(1<<n); // decimal (com ou sem sinal) → padrão de bits
+const binStr=(b,n)=>b.toString(2).padStart(n,'0');
+const hexStr=(b,n)=>b.toString(16).toUpperCase().padStart(Math.ceil(n/4),'0');
+const binAgrup=(b,n)=>{const s=binStr(b,n);let o='';for(let i=0;i<s.length;i++){if(i&&(s.length-i)%4===0)o+=' ';o+=s[i];}return o;};
+const CTRL=['NUL','SOH','STX','ETX','EOT','ENQ','ACK','BEL','BS','TAB','LF','VT','FF','CR','SO','SI','DLE','DC1','DC2','DC3','DC4','NAK','SYN','ETB','CAN','EM','SUB','ESC','FS','GS','RS','US'];
+function caractere(b){if(b<32)return {t:CTRL[b],ctrl:true};if(b===32)return {t:'espaço',ctrl:true};if(b===127)return {t:'DEL',ctrl:true};if(b<127)return {t:String.fromCharCode(b)};return null;}
+const fmtV=v=>v<0?'−'+(-v):String(v);
+const sup=n=>String(n).split('').map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('');
+
+/* ---------- som ---------- */
+let ac=null;
+function bip(f,d,g){if(!S.som)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),q=ac.createGain();o.connect(q);q.connect(ac.destination);
+  (Array.isArray(f)?f:[f]).forEach((x,i)=>o.frequency.setValueAtTime(x,ac.currentTime+i*.1));o.type='sine';q.gain.setValueAtTime(g||.08,ac.currentTime);q.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d);}catch(e){}}
+
+/* ---------- mudanças ---------- */
+let msg='',erro=false;
+function poe(b,texto,i){const ant=S.b;S.b=b&mascara(S.n);msg=texto||'';erro=false;S.mud=i===undefined?-1:i;S.mudT=agora();
+  bip(800,.1);if(navigator.vibrate)try{navigator.vibrate(15);}catch(e){}
+  confere();legenda();}
+function falha(t){msg=t;erro=true;bip([300,220],.25,.06);legenda();}
+
+function liga(i){const on=!bit(S.b,i),w=peso(i,S.n,S.sinal),v0=valor(S.b,S.n,S.sinal),b=S.b^(1<<i),v1=valor(b,S.n,S.sinal);
+  poe(b,`O bit ${i} vale ${fmtV(w)}. ${on?'Ligado':'Desligado'}: ${fmtV(v0)} ${(on?w:-w)<0?'−':'+'} ${Math.abs(w)} = ${fmtV(v1)}.`,i);}
+function desloca(dir){const n=S.n,v0=valor(S.b,n,S.sinal);let b,t;
+  if(dir<0){const sai=bit(S.b,n-1);b=(S.b<<1)&mascara(n);const v1=valor(b,n,S.sinal);
+    t=`Deslocar à esquerda multiplica por 2: ${fmtV(v0)} × 2 = ${fmtV(v0*2)}.`+(v1!==v0*2?` Mas o resultado não cabe em ${n2()}${sai?': o bit '+(n-1)+', que valia 1, caiu fora':''}, e sobrou ${fmtV(v1)}. Isso é um estouro.`:'');}
+  else{const sai=bit(S.b,0),msb=S.sinal?bit(S.b,n-1):0;b=(S.b>>1)|(msb<<(n-1));const v1=valor(b,n,S.sinal);
+    t=`Deslocar à direita divide por 2: ${fmtV(v0)} ÷ 2 = ${fmtV(v1)}`+(sai?', e o resto 1 que saiu pela direita se perde.':'.')+(S.sinal&&msb?' O bit de sinal foi copiado, para o número continuar negativo.':'');}
+  poe(b,t);}
+function inverte(){const v0=valor(S.b,S.n,S.sinal),b=(~S.b)&mascara(S.n),v1=valor(b,S.n,S.sinal);
+  poe(b,S.sinal?`Inverter todos os bits dá ${fmtV(v1)}, que é −(${fmtV(v0)}) − 1. `+(v0===faixa(S.n,true)[0]?`Somando 1, você volta a ${fmtV(v0)}: ${-v0} não cabe em ${S.n} bits com sinal.`:`Somando 1, você chega a ${fmtV(-v0)}: é assim que o complemento de 2 troca o sinal.`):`Inverter todos os bits dá ${mascara(S.n)} − ${v0} = ${v1}, o complemento de 1.`);}
+function soma1(){const v0=valor(S.b,S.n,S.sinal),b=(S.b+1)&mascara(S.n),v1=valor(b,S.n,S.sinal);
+  poe(b,v1===v0+1?`${fmtV(v0)} + 1 = ${fmtV(v1)}. O vai-um anda da direita para a esquerda enquanto encontra bits em 1.`:`${fmtV(v0)} + 1 deveria dar ${fmtV(v0+1)}, que não cabe em ${n2()}: o resultado dá a volta e vira ${fmtV(v1)}. Isso é um estouro.`);}
+const n2=()=>`${S.n} bits ${S.sinal?'com':'sem'} sinal`;
+function mudaN(d){const n=Math.max(1,Math.min(16,S.n+d));if(n===S.n)return;S.n=n;S.b&=mascara(n);msg=d>0?`Com ${n} bits cabem ${faixa(n,S.sinal).map(fmtV).join(' a ')}.`:`Com ${n} bits cabem ${faixa(n,S.sinal).map(fmtV).join(' a ')}; os bits que sobravam foram descartados.`;erro=false;salva();legenda();botoes();}
+function mudaSinal(){S.sinal=!S.sinal;const v=valor(S.b,S.n,S.sinal);msg=S.sinal?`Agora o bit ${S.n-1} tem peso ${fmtV(-(1<<(S.n-1)))}. Os mesmos bits, ${binAgrup(S.b,S.n)}, passam a valer ${fmtV(v)}.`:`Sem sinal, o bit ${S.n-1} volta a valer ${1<<(S.n-1)}, e os mesmos bits valem ${v}.`;erro=false;
+  if(S.modo!=='livre'){S.b=0;novoAlvo();}salva();legenda();botoes();}
+
+function entraDec(s){s=s.trim().replace('−','-');if(!s)return;if(!/^[+-]?\d+$/.test(s))return falha(`“${s}” não é um número decimal inteiro.`);
+  const v=parseInt(s,10),[lo,hi]=faixa(S.n,S.sinal);if(v<lo||v>hi)return falha(`${fmtV(v)} não cabe em ${n2()}: a faixa é de ${fmtV(lo)} a ${fmtV(hi)}.`);
+  poe(doValor(v,S.n),v<0?`${fmtV(v)} em complemento de 2: escreva ${-v} em binário, inverta os bits e some 1. A aba complemento de 2 mostra os passos.`:`${v} em binário, pelas divisões sucessivas por 2. A aba divisões por 2 mostra a conta.`);
+  if(v>=0)S.aba='div';else S.aba='c2';}
+function entraHex(s){s=s.trim();if(!s)return;const h=s.replace(/^0x/i,'');if(!/^[0-9a-f]+$/i.test(h))return falha(`“${s}” não é hexadecimal: use só 0 a 9 e A a F.`);
+  const b=parseInt(h,16);if(b>mascara(S.n))return falha(`0x${h.toUpperCase()} precisa de mais de ${S.n} bits.`);
+  S.aba='grupos';poe(b,`Cada algarismo hexadecimal vira 4 bits: ${h.toUpperCase().split('').map(d=>d+' = '+parseInt(d,16).toString(2).padStart(4,'0')).join(', ')}.`+(S.sinal&&bit(b,S.n-1)?` Com sinal, esses bits valem ${fmtV(valor(b,S.n,true))}.`:''));}
+function entraCh(s){if(!s)return;const ch=[...s][0],cp=ch.codePointAt(0),sgNota=S.sinal&&bit(cp,S.n-1)?` Com sinal, esses bits valem ${fmtV(valor(cp,S.n,true))}.`:'';
+  if(cp>127&&cp<=mascara(S.n))return poe(cp,`“${ch}” não existe no ASCII, que vai só até 127. No Unicode, ele é o código ${cp}.`+sgNota);
+  if(cp>mascara(S.n))return falha(cp>127?`“${ch}” não existe no ASCII; no Unicode, é o código ${cp}, que não cabe em ${S.n} bits.`:`“${ch}” é o código ${cp}, que precisa de ${Math.floor(Math.log2(cp))+1} bits.`);
+  const up=ch>='A'&&ch<='Z',lo=ch>='a'&&ch<='z';
+  poe(cp,`“${ch}” é o código ASCII ${cp}.`+(up?` A minúscula é ${cp+32}: muda só o bit 5.`:lo?` A maiúscula é ${cp-32}: muda só o bit 5.`:'')+sgNota);}
+
+/* ---------- jogo ---------- */
+function rec(){return `numsis-rec-${S.modo}-${S.modo==='crono'?S.tempo:S.dif}-${S.n}-${S.sinal?1:0}`;}
+function recorde(){try{return +localStorage.getItem(rec())||0;}catch(e){return 0;}}
+function novoAlvo(){const [lo,hi]=faixa(S.n,S.sinal);let v;do{v=lo+Math.floor(Math.random()*(hi-lo+1));}while(v===valor(0,S.n,S.sinal)&&hi>lo);S.alvo=v;
+  if(S.modo==='desafio'){const d=DIF[S.dif];S.limite=Math.max(d.base-Math.floor(S.pontos/5),d.min);S.fim=agora()+S.limite;}}
+function modo(m){S.modo=m;S.pontos=0;S.b=0;erro=false;
+  if(m==='livre'){msg='';}
+  else{if(m==='crono')S.fim=agora()+S.tempo;novoAlvo();msg=m==='desafio'?'Monte o número do alvo ligando os bits. A cada acerto vem outro, com um pouco menos de tempo.':'Monte o maior número de alvos até o tempo acabar.';}
+  botoes();legenda();}
+function confere(){if(S.modo==='livre'||valor(S.b,S.n,S.sinal)!==S.alvo)return;
+  S.pontos++;S.flash=agora();try{if(S.pontos>recorde())localStorage.setItem(rec(),S.pontos);}catch(e){}
+  bip([523.25,659.25,783.99],.4,.15);msg=`Acertou: ${binAgrup(S.b,S.n)} = ${fmtV(S.alvo)}.`;S.b=0;novoAlvo();}
+function fimJogo(){const p=S.pontos,r=recorde();bip([392,293.66],.3,.12);modo('livre');msg=`Tempo esgotado. Você fez ${p} ${p===1?'ponto':'pontos'}`+(p&&p>=r?', o recorde nesta configuração.':r?`; o recorde é ${r}.`:'.');legenda();}
+
+/* ---------- legenda ---------- */
+function legenda(){const v=valor(S.b,S.n,S.sinal),h=$('#cap-h'),p=$('#cap-p');
+  h.textContent=S.modo==='livre'?`${binAgrup(S.b,S.n)} = ${fmtV(v)}`:`alvo: ${fmtV(S.alvo)}`;
+  let t=msg;if(!t)t=`Toque nos bits para ligar ou desligar. Cada um vale o dobro do vizinho da direita, e o número é a soma dos pesos em 1. Com ${n2()}, cabem de ${faixa(S.n,S.sinal).map(fmtV).join(' a ')}.`;
+  p.textContent=t;p.classList.toggle('err',erro);$('#live').textContent=h.textContent+'. '+t;
+  cv.setAttribute('aria-label',`${S.n} bits: ${binStr(S.b,S.n)}, valor ${fmtV(v)}, hexadecimal ${hexStr(S.b,S.n)}.`);}
+function botoes(){document.querySelectorAll('#modo [data-modo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.modo===S.modo)));
+  const jogo=S.modo!=='livre';$('#lb-dif').hidden=S.modo!=='desafio';$('#lb-tempo').hidden=S.modo!=='crono';
+  $('#ent').hidden=jogo;$('#in-dec').inputMode=S.sinal?'text':'numeric';$('#nb').textContent=S.n;$('#sinal').setAttribute('aria-pressed',String(S.sinal));
+  $('#ops [data-act="nm"]').disabled=jogo||S.n<=1;$('#ops [data-act="np"]').disabled=jogo||S.n>=16;$('#sinal').disabled=jogo;
+  $('#som').setAttribute('aria-pressed',String(S.som));$('#tema').textContent=T===TH.fosforo?'papel':'fósforo';}
+
+/* ---------- desenho: utilitários ---------- */
+let W=0,H=0,dpr=1,k=1,ox=0,oy=0,VW=1200,VH=700,retrato=false,zonas=[],zFoco=-1,kbd=false;
+function fonte(sz,f){return `${Math.round(sz*T.fs*100)/100}px ${f||T.mono}`;}
+function Tx(s,x,y,sz,col,al,f,maxw){c.font=fonte(sz,f);c.textAlign=al||'left';c.textBaseline='middle';c.fillStyle=col||T.ink;
+  if(maxw){const w=c.measureText(s).width;if(w>maxw){c.save();c.translate(x,y);c.scale(maxw/w,1);c.fillText(s,0,0);c.restore();return;}}c.fillText(s,x,y);}
+function Ln(p,col,lw,dash){c.strokeStyle=col;c.lineWidth=lw||1.5;c.setLineDash(dash||[]);c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke();c.setLineDash([]);}
+function Rc(x,y,w,h,col,lw,fill,r){c.beginPath();if(r)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);if(fill){c.fillStyle=fill;c.fill();}if(col){c.strokeStyle=col;c.lineWidth=lw||1.5;c.stroke();}}
+function glow(on){c.shadowBlur=on?T.glow:0;c.shadowColor=T.gc;}
+function zona(x,y,w,h,fn,nome){zonas.push({x,y,w,h,fn,nome});}
+function chave(x,y,on,r){glow(on);c.beginPath();if(T===TH.fosforo)c.rect(x-r,y-r,2*r,2*r);else c.arc(x,y,r,0,7);c.fillStyle=on?T.ink:T.bg;c.fill();glow(0);c.strokeStyle=on?T.ink:T.mute;c.lineWidth=1.5;c.stroke();}
+
+/* ---------- desenho: cena ---------- */
+function cena(t){
+  const n=S.n,v=valor(S.b,n,S.sinal),porLinha=retrato?8:16,linhas=Math.ceil(n/porLinha),cw=retrato?78:66,gap=retrato?18:16,y0=S.modo==='livre'?40:110;
+  let y=y0;
+  // placar do jogo
+  if(S.modo!=='livre'){const rest=Math.max(0,S.fim-t),fl=t-S.flash<.6;
+    Tx('alvo',VW/2,30,15,T.mute,'center',T.text);Tx(fmtV(S.alvo),VW/2,70,50,fl?T.ink:T.hot,'center');
+    Tx(`tempo ${Math.floor(rest/60)}:${String(Math.floor(rest%60)).padStart(2,'0')}`,40,40,18,rest<10?T.hot:T.ink,'left');
+    Tx(`pontos ${S.pontos}`,VW-40,40,18,T.ink,'right');Tx(`recorde ${recorde()}`,VW-40,66,14,T.mute,'right');
+    if(S.modo==='desafio'){const f=Math.max(0,Math.min(1,rest/S.limite));Ln([[40,62],[40+200*f,62]],rest<5?T.hot:T.ink,3);}
+  }
+  // bits, do mais significativo (esquerda) ao menos (direita)
+  for(let L=0;L<linhas;L++){const hi=n-1-L*porLinha,lo=Math.max(0,hi-porLinha+1),cnt=hi-lo+1,ng=Math.ceil((hi+1)/4)-Math.floor(lo/4)-1;
+    const larg=cnt*cw+ng*gap,x0=(VW-larg)/2,cy=y+70,X=i=>x0+(hi-i)*cw+cw/2+(Math.floor(hi/4)-Math.floor(i/4))*gap;
+    for(let i=hi;i>=lo;i--){const x=X(i),on=bit(S.b,i),w=peso(i,n,S.sinal),neg=w<0,mud=i===S.mud&&t-S.mudT<.35&&!reduz;
+      Tx('2'+sup(i),x,cy-58,15,T.mute,'center');Tx(fmtV(w),x,cy-38,w>=1000||w<=-1000?13:16,neg?T.hot:on?T.ink:T.mute,'center',T.mono,cw-6);
+      chave(x,cy,on,mud?27:24);Tx(String(on),x,cy+1,20,on?T.bg:T.mute,'center');
+      Tx('b'+i,x,cy+40,12,T.mute,'center');
+      zona(x-cw/2+2,cy-70,cw-4,124,()=>liga(i),`bit ${i}, peso ${fmtV(w)}, em ${on}`);}
+    // algarismo hexadecimal sob cada grupo de 4
+    for(let g=Math.floor(hi/4);g>=Math.floor(lo/4);g--){const a=Math.min(hi,g*4+3),b=Math.max(lo,g*4),xa=X(a)-cw/2+6,xb=X(b)+cw/2-6,yy=cy+58;
+      Ln([[xa,yy-4],[xa,yy],[xb,yy],[xb,yy-4]],T.dim,1.2);const nib=(S.b>>(g*4))&15;Tx(nib.toString(16).toUpperCase(),(xa+xb)/2,yy+16,16,T.ink,'center');}
+      if(L===0)Tx('hexa',x0-14,cy+74,12,T.mute,'right',T.text);
+    y+=170;}
+  // soma dos pesos
+  const parc=[];for(let i=n-1;i>=0;i--)if(bit(S.b,i))parc.push(peso(i,n,S.sinal));
+  const eq=(parc.length?parc.map((w,j)=>(j?(w<0?' − ':' + '):w<0?'−':'')+Math.abs(w)).join(''):'0')+' = '+fmtV(v);
+  y+=24;Tx(eq,VW/2,y,24,T.ink,'center',T.mono,VW-80);
+  // representações
+  y+=46;const ch=caractere(S.b),reps=[['decimal'+(S.sinal?' com sinal':''),fmtV(v)],['hexadecimal','0x'+hexStr(S.b,n)],['octal',S.b.toString(8)],['ASCII',n>8&&S.b>127?'—':ch?ch.t:'—']];
+  const cols=retrato?2:4,rw=(VW-80)/cols;
+  reps.forEach(([lab,val],j)=>{const x=40+(j%cols)*rw+rw/2,yy=y+Math.floor(j/cols)*76;Tx(lab,x,yy,14,T.mute,'center',T.text);Tx(val,x,yy+32,j===3&&ch&&ch.ctrl?24:32,T.ink,'center',T.mono,rw-20);});
+  if(S.sinal)Tx(`sem sinal: ${S.b}`,40+rw/2,y+62,12,T.mute,'center');
+  if(S.b>127)Tx('fora do ASCII (0 a 127)',40+(3%cols)*rw+rw/2,y+Math.floor(3/cols)*76+62,12,T.mute,'center',T.text);
+  y+=retrato?160:92;
+  // abas
+  const abas=[['pesos','pesos'],['div','divisões por 2'],['grupos','hexa e octal'],['c2','complemento de 2']];
+  Ln([[40,y-14],[VW-40,y-14]],T.dim,1);
+  c.font=fonte(15,T.text);let ax=40;abas.forEach(([id,lab])=>{const w=c.measureText(lab).width,on=S.aba===id;Tx(lab,ax,y+8,15,on?T.hot:T.mute,'left',T.text);if(on)Ln([[ax,y+20],[ax+w,y+20]],T.hot,1.5);
+    zona(ax-4,y-6,w+8,32,()=>{S.aba=id;},`aba ${lab}`);ax+=w+28;});
+  y+=48;
+  if(S.aba==='pesos')painelPesos(y);else if(S.aba==='div')painelDiv(y);else if(S.aba==='grupos')painelGrupos(y);else painelC2(y);
+  return y+260;
+}
+function painelPesos(y){const n=S.n,larg=Math.min(VW-80,n*64),x0=(VW-larg)/2,cw=larg/n;
+  Tx('cada posição vale o dobro da vizinha da direita'+(S.sinal?'; com sinal, a da esquerda vale negativo':''),VW/2,y,15,T.mute,'center',T.text,VW-80);
+  for(let i=n-1;i>=0;i--){const x=x0+(n-1-i)*cw+cw/2,w=peso(i,n,S.sinal),on=bit(S.b,i);
+    Tx(String(on),x,y+40,18,on?T.ink:T.mute,'center');Tx('×',x,y+64,12,T.mute,'center');Tx(fmtV(w),x,y+88,cw<50?11:14,w<0?T.hot:T.mute,'center',T.mono,cw-4);
+    Tx(on?fmtV(w):'0',x,y+124,cw<50?12:16,on?T.ink:T.mute,'center',T.mono,cw-4);}
+  Ln([[x0,y+106],[x0+larg,y+106]],T.dim,1);
+  Tx(`a soma dos produtos dá ${fmtV(valor(S.b,n,S.sinal))}`,VW/2,y+164,16,T.ink,'center',T.text);}
+function painelDiv(y){let N=valor(S.b,S.n,S.sinal);const neg=N<0;N=Math.abs(N);
+  if(neg)Tx(`O número é negativo: aqui aparece ${N}, o módulo. Depois, o complemento de 2 dá o sinal.`,VW/2,y,15,T.mute,'center',T.text,VW-80);
+  else Tx('divida por 2 até o quociente chegar a 0; os restos, de baixo para cima, são os bits',VW/2,y,15,T.mute,'center',T.text,VW-80);
+  if(N===0){Tx('0 em binário é 0',VW/2,y+50,20,T.ink,'center');return;}
+  const passos=[];let q=N;while(q>0){passos.push([q,Math.floor(q/2),q%2]);q=Math.floor(q/2);}
+  const porCol=retrato?8:6,cols=Math.ceil(passos.length/porCol),cwid=Math.min(300,(VW-200)/cols),x0=(VW-200-cols*cwid)/2+20;
+  passos.forEach(([a,qq,r],j)=>{const x=x0+Math.floor(j/porCol)*cwid,yy=y+36+(j%porCol)*26;
+    Tx(`${a} ÷ 2 = ${qq}`,x+cwid-70,yy,16,T.ink,'right');Tx(`resto ${r}`,x+cwid-58,yy,16,T.hot,'left');});
+  const bits=passos.map(p=>p[2]).reverse().join('');const xr=VW-150;
+  Tx('↑ restos',xr,y+40,14,T.mute,'left',T.text);Tx('de baixo',xr,y+60,14,T.mute,'left',T.text);Tx('para cima:',xr,y+80,14,T.mute,'left',T.text);Tx(bits,xr+55,y+116,20,T.hot,'center',T.mono,200);}
+function painelGrupos(y){const n=S.n,b=S.b;
+  const linha=(yy,tam,rotulo,dig)=>{const nb=Math.ceil(n/tam)*tam,cw=Math.min(36,(VW-260)/nb),x0=(VW-nb*cw-(nb/tam-1)*14)/2+40;
+    Tx(rotulo,x0-24,yy,15,T.mute,'right',T.text);
+    for(let i=nb-1;i>=0;i--){const g=Math.floor(i/tam),x=x0+(nb-1-i)*cw+(Math.floor((nb-1)/tam)-g)*14+cw/2,pad=i>=n;
+      Tx(String(bit(b,i)),x,yy,18,pad?T.dim:T.ink,'center');}
+    for(let g=nb/tam-1;g>=0;g--){const xa=x0+(nb-1-(g*tam+tam-1))*cw+(Math.floor((nb-1)/tam)-g)*14+4,xb=xa+tam*cw-8;Ln([[xa,yy+14],[xa,yy+18],[xb,yy+18],[xb,yy+14]],T.dim,1.2);
+      Tx(dig((b>>(g*tam))&(tam===4?15:7)),(xa+xb)/2,yy+36,20,T.hot,'center');}};
+  linha(y+20,4,'de 4 em 4 → hexa',d=>d.toString(16).toUpperCase());
+  linha(y+100,3,'de 3 em 3 → octal',d=>String(d));
+  Tx(`agrupe a partir da direita; os zeros claros completam o último grupo. 0x${hexStr(b,n)} = ${b.toString(8)} em octal = ${b} em decimal${S.sinal&&bit(b,n-1)?' (sem sinal)':''}`,VW/2,y+176,15,T.mute,'center',T.text,VW-80);}
+function painelC2(y){const n=S.n;
+  if(!S.sinal){Tx('Ligue com sinal para ver o complemento de 2: o bit da esquerda passa a valer negativo.',VW/2,y+10,16,T.mute,'center',T.text,VW-80);
+    zona(VW/2-300,y-6,600,32,()=>mudaSinal(),'ligar com sinal');return;}
+  const v=valor(S.b,n,true),[lo]=faixa(n,true);
+  if(v===lo){Tx(`${fmtV(v)} não tem positivo correspondente em ${n} bits: ${-v} não cabe.`,VW/2,y+10,16,T.ink,'center',T.text,VW-80);
+    Tx(`inverter ${binAgrup(S.b,n)} dá ${binAgrup(~S.b&mascara(n),n)}, e somar 1 volta a ${binAgrup(S.b,n)}`,VW/2,y+50,15,T.mute,'center',T.text,VW-80);return;}
+  if(v===0){Tx('−0 é o próprio 0: inverter dá só uns, e somar 1 estoura de volta para zero.',VW/2,y+10,16,T.ink,'center',T.text,VW-80);return;}
+  const pos=Math.abs(v),bp=doValor(pos,n),inv=~bp&mascara(n),bn=doValor(-pos,n),cur=v<0;
+  Tx(cur?`Como ${fmtV(v)} foi escrito: parta de ${pos}, inverta os bits e some 1.`:`O negativo de ${pos}: inverta os bits e some 1.`,VW/2,y+4,15,T.mute,'center',T.text,VW-80);
+  const rows=[[`${pos}`,bp,T.ink],['inverte',inv,T.mute],['+ 1',bn,T.hot]],x=VW/2-40;
+  rows.forEach(([lab,bb,col],j)=>{const yy=y+44+j*40;Tx(lab,x-150,yy,16,T.mute,'right',T.text);Tx(binAgrup(bb,n),x-130,yy,22,col,'left');Tx('= '+fmtV(valor(bb,n,true)),x+(n>8?300:200),yy,18,col,'left');});
+  Ln([[x-150,y+44+40+20],[x+(n>8?380:280),y+44+40+20]],T.dim,1);}
+
+/* ---------- quadro ---------- */
+function quadro(){const t=agora();
+  if(S.modo!=='livre'&&t>=S.fim)fimJogo();
+  c.setTransform(1,0,0,1,0,0);c.fillStyle=T.bg;c.fillRect(0,0,cv.width,cv.height);zonas=[];
+  c.setTransform(dpr*k,0,0,dpr*k,dpr*ox,dpr*oy);
+  const alt=cena(t);if(Math.abs(alt-VH)>2){VH=alt;encaixa();}
+  if(kbd&&document.activeElement===cv&&zFoco>=0&&zonas[zFoco]){const z=zonas[zFoco];Rc(z.x-3,z.y-3,z.w+6,z.h+6,T.hot,2.2,null,6);}
+  requestAnimationFrame(quadro);}
+function encaixa(){k=Math.min(W/VW,H/VH);ox=(W-VW*k)/2;oy=Math.max(0,(H-VH*k)/2);}
+function ajusta(){const r=cv.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);retrato=W/H<1.05;VW=retrato?720:1200;encaixa();botoes();}
+addEventListener('resize',ajusta);new ResizeObserver(ajusta).observe(cv);
+
+/* ---------- entrada ---------- */
+function zonaEm(e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-ox)/k,y=(e.clientY-r.top-oy)/k;
+  let best=null;zonas.forEach(z=>{if(x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h&&(!best||z.w*z.h<best.w*best.h))best=z;});return best;}
+cv.addEventListener('click',e=>{kbd=false;const z=zonaEm(e);if(z)z.fn();});
+cv.addEventListener('mousemove',e=>{cv.style.cursor=zonaEm(e)?'pointer':'default';});
+cv.addEventListener('blur',()=>{zFoco=-1;});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('#help').hidden){abreAjuda(false);return;}
+  if(e.target.closest&&e.target.closest('#help'))return;
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  if(document.activeElement===cv&&e.key==='Tab'&&$('#help').hidden){kbd=true;const p=zFoco+(e.shiftKey?-1:1);
+    if(p>=0&&p<zonas.length){zFoco=p;e.preventDefault();$('#live').textContent=zonas[p].nome;return;}zFoco=-1;return;}
+  if(document.activeElement===cv&&(e.key==='Enter'||e.key===' ')&&zFoco>=0&&zonas[zFoco]){zonas[zFoco].fn();e.preventDefault();return;}
+  if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+  if(e.key==='<'){acao('shl');e.preventDefault();}else if(e.key==='>'){acao('shr');e.preventDefault();}
+  else if(e.key==='~'){acao('inv');e.preventDefault();}else if(e.key==='+'){acao('inc');e.preventDefault();}
+});
+function acao(a){
+  if(a==='shl')desloca(-1);else if(a==='shr')desloca(1);else if(a==='inv')inverte();else if(a==='inc')soma1();
+  else if(a==='zero')poe(0,'Todos os bits em 0.');
+  else if(a==='nm'&&S.modo==='livre')mudaN(-1);else if(a==='np'&&S.modo==='livre')mudaN(1);
+  else if(a==='sinal')mudaSinal();}
+$('#ops').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)acao(b.dataset.act);});
+$('#modo').addEventListener('click',e=>{const b=e.target.closest('button');if(b)modo(b.dataset.modo);});
+$('#dif').addEventListener('change',e=>{S.dif=e.target.value;if(S.modo==='desafio')modo('desafio');});
+$('#tempo').addEventListener('change',e=>{S.tempo=+e.target.value;if(S.modo==='crono')modo('crono');});
+[['#in-dec',entraDec],['#in-hex',entraHex]].forEach(([id,fn])=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){fn(e.target.value);if(!erro)e.target.value='';e.preventDefault();}}));
+$('#in-ch').addEventListener('input',e=>{if(e.target.value){entraCh(e.target.value);e.target.select();}});
+$('#in-ch').addEventListener('keydown',e=>{if(e.key==='Enter'){if(!erro)e.target.value='';e.preventDefault();}});
+$('#cap-p').addEventListener('click',e=>e.currentTarget.classList.toggle('open'));
+$('#som').addEventListener('click',()=>{S.som=!S.som;botoes();salva();});
+$('#tema').addEventListener('click',()=>{T=T===TH.papel?TH.fosforo:TH.papel;document.documentElement.className=T===TH.fosforo?'fosforo':'papel';botoes();salva();});
+$('#fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});});
+document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'sair da tela cheia':'tela cheia';setTimeout(ajusta,50);});
+let ajudaVolta=null;
+function abreAjuda(o){const h=$('#help'),era=!h.hidden;h.hidden=!o;$('#helpb').setAttribute('aria-expanded',String(o));
+  if(o&&!era){ajudaVolta=document.activeElement;$('#help-x').focus();}else if(!o&&era){(ajudaVolta&&ajudaVolta!==document.body?ajudaVolta:$('#helpb')).focus();}}
+$('#helpb').addEventListener('click',()=>abreAjuda($('#help').hidden));
+$('#help-x').addEventListener('click',()=>abreAjuda(false));
+
+document.documentElement.className=T===TH.fosforo?'fosforo':'papel';
+S.b&=mascara(S.n);legenda();botoes();ajusta();requestAnimationFrame(quadro);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ajusta);
+</script>
+</body>
+</html>
