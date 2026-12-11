@@ -39,7 +39,7 @@ html.fosforo .stage::after{content:"";position:absolute;inset:0;pointer-events:n
 .hint button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
 .hint button:hover{color:var(--ink);border-color:var(--ink)}
 html.fosforo .hint{font-size:1.15rem}
-footer{display:flex;flex-direction:column;gap:14px;padding:12px 20px 18px;border-left:1px solid var(--line);overflow-y:auto;min-height:0}
+footer{display:flex;flex-direction:column;gap:14px;padding:12px 20px 18px;border-left:1px solid var(--line);overflow-y:auto;scrollbar-gutter:stable;min-height:0}
 .ctx{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:.84rem;line-height:1.42;color:var(--mute)}
 .ctx summary{cursor:pointer;color:var(--ink);font-weight:500;list-style:none}.ctx summary::-webkit-details-marker{display:none}.ctx summary::before{content:'+ ';color:var(--mute)}.ctx details[open] summary::before{content:'− '}.ctx details[open] summary{margin-bottom:4px}
 html.fosforo .ctx{font-size:1.18rem;line-height:1.1}
@@ -705,7 +705,7 @@ function cenaBanc(){const g=prepCena($('#cir'),VW,VH),u=mk(g),m=srcModel(),X=30,
   u.T('entrada',600,64,12,C.mute);u.T('entre R1 e R2',840,64,12,C.mute);u.T('referência',600,294,12,C.mute);
   // gerador
   g.strokeStyle=C.ink;g.lineWidth=1.6;u.B(420,46,134,100);g.beginPath();g.roundRect(420,46,134,100,8);g.stroke();u.T('gerador',487,64,14,C.ink,'center',C.text);
-  u.T(G.out?nomeSinal():'saída desligada',487,86,12,C.mute,'center',C.mono,124);u.T(G.out?fVpp(genModel().A||0)+' · '+fHz(G.f):'',487,104,12,C.ink,'center',C.mono,124);
+  u.T(G.out?nomeSinal():'saída desligada',487,86,12,C.mute,'center',C.mono,124);u.T(G.out?(G.type==='dc'?fVm(genModel().v):fVpp(genModel().A||0)+' · '+fHz(G.f)):'',487,104,12,C.ink,'center',C.mono,124);
   u.T('terra da rede ⏚',487,130,10.5,C.mute);hit('gen',420,46,134,100);
   const gs=G.sig==='in'?[588,90]:[580,176],gg=G.gnd==='ref'?[588,270]:[572,226];
   cabo(g,[554,76,570,76,gs[0]-14,gs[1]-10,gs[0],gs[1]-6],'#d33',2.4);garra(g,u,gs[0],gs[1]-6,'#d33');hit('gsig',gs[0]-12,gs[1]-18,24,30);
@@ -718,9 +718,9 @@ function cenaBanc(){const g=prepCena($('#cir'),VW,VH),u=mk(g),m=srcModel(),X=30,
   const gp=PG_[P.gnd==='ref'&&P.at==='r2'?'refd':P.gnd],ga=[t[0]-7,t[1]+62];cabo(g,[ga[0],ga[1],ga[0]-40,ga[1]+20,gp[0],gp[1]+50,gp[0],gp[1]+10],C.ink,1.6);garra(g,u,gp[0],gp[1],C.ink);
   hit('gancho',t[0]-14,t[1]+14,28,70);hit('garra',gp[0]-12,gp[1]-10,24,30);
   if(curto)u.T('curto pelo terra!',700,240,15,C.hot);
-  const e=noNo('in'),r2=noNo('r2'),Ae=e.kind==='dc'?Math.abs(e.v):e.A,Ar=r2.kind==='dc'?Math.abs(r2.v):r2.A;
-  leituras(u,470,408,410,[['gerador (real)',G.out?fVpp(genModel().A||0):'—'],['entrada',genLinked()?fVpp(Ae):'circuito solto'],['entre R1 e R2',genLinked()?fVpp(Ar):'—',1],
-    ['corrente em R1 (pico a pico)',genLinked()?fI((Ae-Ar)/R1):'—'],['na tela, pico a pico',(()=>{const st=stats(m,O);return fVm(st.max-st.min);})()]]);
+  const e=noNo('in'),r2=noNo('r2'),dc=G.type==='dc',fB=dc?fVm:fVpp,Ae=e.kind==='dc'?e.v:e.A,Ar=r2.kind==='dc'?r2.v:r2.A,gm=genModel();
+  leituras(u,470,408,410,[['gerador (real)',G.out?fB(gm.kind==='dc'?gm.v:gm.A):'—'],['entrada',genLinked()?fB(Ae):'circuito solto'],['entre R1 e R2',genLinked()?fB(Ar):'—',1],
+    [dc?'corrente em R1':'corrente em R1 (pico a pico)',genLinked()?fI(Math.abs(Ae-Ar)/R1):'—'],[dc?'na tela (nível)':'na tela, pico a pico',(()=>{const st=stats(m,O);return fVm(dc?st.mean:st.max-st.min);})()]]);
   desenhaSel(g);}
 function gNos(){const T=G.type==='dc'||G.type==='noise'?1e-3:1/G.f,W=2*T;
   if(!genLinked()||!G.out){plotT({t0:0,W,zero:0,panels:[{lab:'tensões no circuito',un:'V',min:-1,max:1,ser:[]}],vazio:G.out?'ligue as garras do gerador ao circuito':'saída do gerador desligada'});leg('O gerador precisa das duas garras: sinal na entrada e malha na referência.');return;}
@@ -733,8 +733,8 @@ function txBanc(){const curto=shortGnd();let h,p;
   else if(curto){h='curto pelo terra';p=`A garra de terra da ponta está ligada ao terra da rede pelo osciloscópio, e a malha do gerador também. Presa entre R1 e R2, ela leva esse ponto ao terra: R2 fica em curto, a tensão nele cai a zero e a corrente em R1 dobra. Prenda a garra de terra só na referência do circuito.`;}
   else if(P.at==='none'){h='ponta solta';p='Prenda o gancho no ponto a medir e a garra de terra na referência do circuito.';}
   else if(P.gnd==='none'){h='garra de terra solta · imagem ruidosa';p='Sem a garra de terra, o sinal volta pelo terra da rede, por um caminho longo que capta ruído. Prenda a garra de terra na referência do circuito, o mais perto possível do ponto medido.';}
-  else{const mm=noNo(P.at),A=mm.kind==='dc'?Math.abs(mm.v):mm.A;h=P.at==='in'?`medindo a entrada · ${fVpp(A)}`:`medindo entre R1 e R2 · ${fVpp(A)}`;
-    p=P.at==='in'?`A ponta mede a tensão que o gerador aplica: ${fVpp(A)}. Leve o gancho para o ponto entre R1 e R2 para medir a tensão em R2.`:`Como R1 = R2 = 1 kΩ, o divisor entrega metade da entrada: ${fVpp(noNo('in').A||0)} × 1 kΩ ÷ 2 kΩ = ${fVpp(A)}. A garra de terra está na referência, o mesmo ponto da malha do gerador.`;}
+  else{const mm=noNo(P.at),ein=noNo('in'),dc=G.type==='dc',fB=dc?fVm:fVpp,A=mm.kind==='dc'?mm.v:mm.A,Ai=ein.kind==='dc'?ein.v:ein.A;h=P.at==='in'?`medindo a entrada · ${fB(A)}`:`medindo entre R1 e R2 · ${fB(A)}`;
+    p=P.at==='in'?`A ponta mede a tensão que o gerador aplica: ${fB(A)}. Leve o gancho para o ponto entre R1 e R2 para medir a tensão em R2.`:`Como R1 = R2 = 1 kΩ, o divisor entrega metade da entrada: ${fB(Ai)} × 1 kΩ ÷ 2 kΩ = ${fB(A)}. A garra de terra está na referência, o mesmo ponto da malha do gerador.`;}
   if(curto)av(1,'A garra de terra está num ponto com tensão: curto-circuito através do terra.');
   if(G.load==='50'&&G.out)av(0,'Load em 50 Ω no gerador: chega ao circuito o dobro do display.');
   if(Math.abs(P.comp)>.05)av(0,'A ponta está descompensada (aba ponta de prova): a amplitude e as bordas saem um pouco erradas.');
@@ -837,7 +837,7 @@ const CENAS={
     ctx:['Por que a garra de terra causa curto?','O osciloscópio e o gerador são ligados ao terra da rede pelo pino de terra da tomada. As garras de terra dos dois ficam, então, ligadas entre si. Se uma delas vai a um ponto com tensão, o terra liga esse ponto à referência e faz um curto. Para medir entre dois pontos sem referência, use dois canais (CH1 − CH2) ou uma ponta diferencial.'],
     dicas:()=>'<button data-a="ok">ligação correta</button><button data-a="curto">garra no lugar errado</button><button data-a="auto">Autoset</button>',
     acao(a){if(a==='ok')Object.assign(P,{at:'r2',gnd:'ref'}),Object.assign(G,{sig:'in',gnd:'ref',out:true});else if(a==='curto')P.gnd='j';else act(a);},
-    calc(){const e=noNo('in'),Ae=e.kind==='dc'?Math.abs(e.v):e.A;return {t:'Divisor R1 e R2',L:[ln('V(R2) = Vin · R2 ÷ (R1 + R2)',`${fVpp(Ae)} × 1 kΩ ÷ 2 kΩ = ${H(fVpp(Ae/2))}`),ln('corrente = Vin ÷ (R1 + R2)',fI(Ae/2000)),'',ln('com R2 em curto pelo terra',`V(R2) = 0; corrente = Vin ÷ R1 = ${fI(Ae/1000)}`)],
+    calc(){const e=noNo('in'),dc=G.type==='dc',fB=dc?fVm:fVpp,Ae=e.kind==='dc'?e.v:e.A;return {t:'Divisor R1 e R2',L:[ln('V(R2) = Vin · R2 ÷ (R1 + R2)',`${fB(Ae)} × 1 kΩ ÷ 2 kΩ = ${H(fB(Ae/2))}`),ln('corrente = Vin ÷ (R1 + R2)',fI(Math.abs(Ae)/2000)),'',ln('com R2 em curto pelo terra',`V(R2) = 0; corrente = Vin ÷ R1 = ${fI(Math.abs(Ae)/1000)}`)],
       p:'A tensão medida é sempre a do gancho em relação à garra de terra, e a garra de terra é o terra da rede.'};},
     roteiro(){return {nome:'Tensão em R2 e a garra de terra',inicio:()=>{Object.assign(G,{power:true,type:'sine',f:500,amp:12,off:0,load:'HighZ',out:true,per:false,sig:'in',gnd:'ref'});Object.assign(P,{at:'none',gnd:'none',comp:0});
         Object.assign(O,{atten:10,cpl:'DC',vIdx:V1X.indexOf(.5),sIdx:SDIV.indexOf(1e-3),vpos:0,hpos:0,level:0,run:true,meas:false,didAuto:false});},passos:[

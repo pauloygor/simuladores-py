@@ -206,8 +206,8 @@ function soma1(){const v0=valor(S.b,S.n,S.sinal),b=(S.b+1)&mascara(S.n),v1=valor
   poe(b,v1===v0+1?`${fmtV(v0)} + 1 = ${fmtV(v1)}. O vai-um anda da direita para a esquerda enquanto encontra bits em 1.`:`${fmtV(v0)} + 1 deveria dar ${fmtV(v0+1)}, que não cabe em ${n2()}: o resultado dá a volta e vira ${fmtV(v1)}. Isso é um estouro.`);}
 const n2=()=>`${S.n} bits ${S.sinal?'com':'sem'} sinal`;
 function mudaN(d){const n=Math.max(1,Math.min(16,S.n+d));if(n===S.n)return;S.n=n;S.b&=mascara(n);msg=d>0?`Com ${n} bits cabem ${faixa(n,S.sinal).map(fmtV).join(' a ')}.`:`Com ${n} bits cabem ${faixa(n,S.sinal).map(fmtV).join(' a ')}; os bits que sobravam foram descartados.`;erro=false;salva();legenda();botoes();}
-function mudaSinal(){S.sinal=!S.sinal;const v=valor(S.b,S.n,S.sinal);msg=S.sinal?`Agora o bit ${S.n-1} tem peso ${fmtV(-(1<<(S.n-1)))}. Os mesmos bits, ${binAgrup(S.b,S.n)}, passam a valer ${fmtV(v)}.`:`Sem sinal, o bit ${S.n-1} volta a valer ${1<<(S.n-1)}, e os mesmos bits valem ${v}.`;erro=false;
-  if(S.modo!=='livre'){S.b=0;novoAlvo();}salva();legenda();botoes();}
+function mudaSinal(){if(S.modo!=='livre')return;S.sinal=!S.sinal;const v=valor(S.b,S.n,S.sinal);msg=S.sinal?`Agora o bit ${S.n-1} tem peso ${fmtV(-(1<<(S.n-1)))}. Os mesmos bits, ${binAgrup(S.b,S.n)}, passam a valer ${fmtV(v)}.`:`Sem sinal, o bit ${S.n-1} volta a valer ${1<<(S.n-1)}, e os mesmos bits valem ${v}.`;erro=false;
+  salva();legenda();botoes();}
 
 function entraDec(s){s=s.trim().replace('−','-');if(!s)return;if(!/^[+-]?\d+$/.test(s))return falha(`“${s}” não é um número decimal inteiro.`);
   const v=parseInt(s,10),[lo,hi]=faixa(S.n,S.sinal);if(v<lo||v>hi)return falha(`${fmtV(v)} não cabe em ${n2()}: a faixa é de ${fmtV(lo)} a ${fmtV(hi)}.`);
@@ -332,7 +332,7 @@ function painelGrupos(y){const n=S.n,b=S.b;
   Tx(`agrupe a partir da direita; os zeros claros completam o último grupo. 0x${hexStr(b,n)} = ${b.toString(8)} em octal = ${b} em decimal${S.sinal&&bit(b,n-1)?' (sem sinal)':''}`,VW/2,y+176,15,T.mute,'center',T.text,VW-80);}
 function painelC2(y){const n=S.n;
   if(!S.sinal){Tx('Ligue com sinal para ver o complemento de 2: o bit da esquerda passa a valer negativo.',VW/2,y+10,16,T.mute,'center',T.text,VW-80);
-    zona(VW/2-300,y-6,600,32,()=>mudaSinal(),'ligar com sinal');return;}
+    if(S.modo==='livre')zona(VW/2-300,y-6,600,32,()=>mudaSinal(),'ligar com sinal');return;}
   const v=valor(S.b,n,true),[lo]=faixa(n,true);
   if(v===lo){Tx(`${fmtV(v)} não tem positivo correspondente em ${n} bits: ${-v} não cabe.`,VW/2,y+10,16,T.ink,'center',T.text,VW-80);
     Tx(`inverter ${binAgrup(S.b,n)} dá ${binAgrup(~S.b&mascara(n),n)}, e somar 1 volta a ${binAgrup(S.b,n)}`,VW/2,y+50,15,T.mute,'center',T.text,VW-80);return;}

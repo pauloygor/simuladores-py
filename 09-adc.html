@@ -39,7 +39,7 @@ html.fosforo .stage::after{content:"";position:absolute;inset:0;pointer-events:n
 .hint button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
 .hint button:hover{color:var(--ink);border-color:var(--ink)}
 html.fosforo .hint{font-size:1.15rem}
-footer{display:flex;flex-direction:column;gap:14px;padding:12px 20px 18px;border-left:1px solid var(--line);overflow-y:auto;min-height:0}
+footer{display:flex;flex-direction:column;gap:14px;padding:12px 20px 18px;border-left:1px solid var(--line);overflow-y:auto;scrollbar-gutter:stable;min-height:0}
 .ctx{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:.84rem;line-height:1.42;color:var(--mute)}
 .ctx summary{cursor:pointer;color:var(--ink);font-weight:500;list-style:none}.ctx summary::-webkit-details-marker{display:none}.ctx summary::before{content:'+ ';color:var(--mute)}.ctx details[open] summary::before{content:'− '}.ctx details[open] summary{margin-bottom:4px}
 html.fosforo .ctx{font-size:1.18rem;line-height:1.1}
@@ -526,13 +526,13 @@ function gEscPot(){const p=PLc(),n=NN(),o={t0:0,W:p.vcc,fx:v=>fV(v),xlab:'Vin'};
   o.panels=[{lab:'código',un:'',fy:v=>String(Math.round(v)),min:0,max:n,ser:[serV('código',C.hot,escada(0,p.vcc)),serV('Vin ÷ LSB',C.ink,[[0,0],[A.vref,n]],[5,4])],refs:[{y:codigo(A.vin),t:'código '+codigo(A.vin)}]}];
   const g=plotT(o),u=mk(g);marca(g,u,o,A.vin,fVx(A.vin));
   leg(`A escada inteira, de 0 a ${fV(p.vcc)}. Cada degrau tem 1 LSB de largura (${fmV(lsb())}).${A.vin>A.vref?' Acima de Vref, o código para no máximo: o ADC satura.':''} Com muitos bits, os degraus somem; veja a aba de perto.`);}
-function gLupaPot(){const L=lsb(),a=Math.max(0,A.vin-5*L),b=a+10*L,o={t0:a,W:b-a,zero:0,fx:v=>fVx(v),xlab:'Vin'};
+function gLupaPot(){const p=PLc(),n=NN(),L=lsb(),span=Math.min(10*L,p.vcc),a=clamp(A.vin-span/2,0,Math.max(0,p.vcc-span)),b=a+span,o={t0:a,W:b-a,zero:0,fx:v=>fVx(v),xlab:'Vin'};
   if(oc()){vazioG('escondido durante a tarefa','código');leg('Faça a conta: código = Vin ÷ LSB, arredondado.');return;}
-  const pe=amostra(a,b,400,v=>v-recon(codigo(v))),c=codigo(A.vin);
-  o.panels=[{lab:'código',un:'',fy:v=>String(Math.round(v)),min:codigo(a)-1,max:codigo(a)+11,ser:[serV('código',C.hot,escada(a,b)),serV('Vin ÷ LSB',C.ink,[[a,a/L],[b,b/L]],[5,4])]},
+  const pe=amostra(a,b,400,v=>v-recon(codigo(v))),c=codigo(A.vin),ymin=Math.max(0,codigo(a)-1),ymax=Math.min(n,codigo(b)+1);
+  o.panels=[{lab:'código',un:'',fy:v=>String(Math.round(v)),min:ymin,max:Math.max(ymin+1,ymax),ser:[serV('código',C.hot,escada(a,b)),serV('Vin ÷ LSB',C.ink,[[a,a/L],[b,b/L]],[5,4])]},
     {lab:'erro',un:'V',min:-L,max:L,ser:[serV('erro',C.hot,pe)],refs:[{y:L/2,t:'+½ LSB'},{y:-L/2,t:'−½ LSB'}]}];
   const g=plotT(o),u=mk(g);marca(g,u,o,A.vin,'código '+c);
-  leg(`De perto: dez LSB em volta de Vin. O código muda no meio de cada degrau, e o erro vai de −½ LSB a +½ LSB (± ${fmV(L/2)}).`);}
+  leg(`De perto: ${Math.min(10,n)} LSB em volta de Vin. O código muda no meio de cada degrau, e o erro vai de −½ LSB a +½ LSB (± ${fmV(L/2)}).`);}
 function gSen(full){const n=NN(),L=lsb(),a=full?0:Math.max(0,A.temp-3),b=full?100:a+6,lido=t=>codigo(t*.01)*(A.fvr/n)*100;
   if(oc()){vazioG('escondido durante a tarefa','temperatura lida');leg('Faça a conta: código = Vout ÷ LSB; T = código × LSB ÷ 10 mV/°C.');return;}
   const pts=amostra(a,b,full?1500:600,lido);
@@ -603,10 +603,10 @@ function txAm(){const fs=AM.R*F0,n=NN(AM.bits);let h,p;
 
 /* ---------- aba ruído e média ---------- */
 // leituras: uma a cada 120 ms, com ruído gaussiano de desvio A.ruido (em LSB)
-const RB=[];let rbT=0,rbIni=false;
+const RB=[];let rbT=0,rbKey='';
 function gauss(){let a=0,b=0;while(!a)a=Math.random();b=Math.random();return Math.sqrt(-2*Math.log(a))*Math.cos(2*Math.PI*b);}
 const leitura=()=>codigo(A.vin+gauss()*A.ruido*lsb());
-function tickRB(){const now=performance.now();if(!rbIni){rbIni=true;for(let i=0;i<200;i++)RB.push(leitura());rbT=now;}let k=0;while(now-rbT>120&&k<6){RB.push(leitura());rbT+=120;k++;}if(now-rbT>600)rbT=now;while(RB.length>400)RB.shift();}
+function tickRB(){const now=performance.now(),key=`${A.vin}|${A.vref}|${A.bits}`;if(key!==rbKey){rbKey=key;RB.length=0;for(let i=0;i<200;i++)RB.push(leitura());rbT=now;}let k=0;while(now-rbT>120&&k<6){RB.push(leitura());rbT+=120;k++;}if(now-rbT>600)rbT=now;while(RB.length>400)RB.shift();}
 const mediaEm=i=>{const M=A.media,a=Math.max(0,i-M+1);let s=0;for(let j=a;j<=i;j++)s+=RB[j];return s/(i-a+1);};
 const zera=()=>{RB.length=0;rbT=performance.now();};
 const desvio=v=>{if(v.length<2)return 0;const m=v.reduce((a,b)=>a+b,0)/v.length;return Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/Math.max(1,v.length-1));};
@@ -652,7 +652,7 @@ function btnAcao(k){const a=k.slice(2),L=lsb();
   else if(a.startsWith('fo-'))AM.forma=a.slice(3);else if(a.startsWith('tg-')){const t=a.slice(3);AM[t]=!AM[t];}
   else if(a==='ru-')passo(RUL,A,'ruido',-1);else if(a==='ru+')passo(RUL,A,'ruido',1);else if(a==='me-')passo(MEL,A,'media',-1);else if(a==='me+')passo(MEL,A,'media',1);
   else if(a==='zr')zera();
-  else if(a.startsWith('src-'))A.fonte=a.slice(4);else if(a.startsWith('pl-'))placa(a.slice(3));else if(a.startsWith('vr-'))A.vref=+a.slice(3);else if(a.startsWith('fv-'))A.fvr=+a.slice(3);
+  else if(a.startsWith('src-')){A.fonte=a.slice(4);if(!$('#passp').hidden)desenhaPasso();}else if(a.startsWith('pl-'))placa(a.slice(3));else if(a.startsWith('vr-'))A.vref=+a.slice(3);else if(a.startsWith('fv-'))A.fvr=+a.slice(3);
   else if(a==='rb-')A.bits=Math.max(1,A.bits-1);else if(a==='rb+')A.bits=Math.min(12,A.bits+1);
   else if(a==='t-')A.temp-=1;else if(a==='t+')A.temp+=1;else if(a==='d-')A.temp-=.1;else if(a==='d+')A.temp+=.1;
   limA();}
@@ -729,7 +729,7 @@ const CENAS={
   }
 };
 const CENA=()=>CENAS[S.cena];
-const cenaPP=()=>S.cena+(S.sub[S.cena]?'_'+S.sub[S.cena]:'');
+const cenaPP=()=>S.cena==='conv'?'conv_'+A.fonte:S.cena+(S.sub[S.cena]?'_'+S.sub[S.cena]:'');
 function cena(){CENA().desenha();}
 
 /* ---------- gráfico: abas e despacho ---------- */
@@ -835,7 +835,7 @@ const TAREFAS={
       check(a){return [{name:'fs mínima',ok:dentro_(a[0],2*f,.02),msg:'Nyquist: fs > 2 · f.'},{name:'frequência vista',ok:dentro_(a[1],fa,.02),msg:'Frequência vista = |f − fs| quando fs está entre f e 2f.'}];},
       sol:[2*f,fa],ans:()=>`fs > ${fHz(2*f)}; vista: |${fHz(f)} − ${fHz(fs)}| = ${fHz(fa)}.`};},
   media(){const s=pick([1,2,4]),M=pick([4,16,64]),r=s/Math.sqrt(M);
-    return {title:'Média de leituras',tab:'ruido',setup:()=>{placa('uno');A.vin=2;A.ruido=s;A.media=M;},
+    return {title:'Média de leituras',tab:'ruido',setup:()=>{placa('uno');A.vin=2;A.ruido=s;A.media=M;rbKey='';},
       text:`As leituras oscilam com um desvio de ${vir(s)} LSB. O programa faz a média de ${M} leituras. Qual o desvio da média, em LSB, e em milivolts (Uno, 5 V)?`,
       fields:[{label:'desvio da média',units:['LSB']},{label:'em tensão',units:['mV','V','µV']}],
       check(a){return [{name:'em LSB',ok:dentro_(a[0],r,.03),msg:'Desvio da média = σ ÷ √M.'},{name:'em tensão',ok:dentro_(a[1],r*5/1024,.03),msg:'Multiplique pelo LSB (4,88 mV).'}];},
