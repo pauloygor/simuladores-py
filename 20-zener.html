@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diodo zener</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Padrão dos simuladores: uma cena por circuito; cada componente abre os próprios ajustes ao ser clicado.
+   Temas papel e fósforo; coluna lateral com estado, avisos, contexto e gráfico; gavetas de ajuda, contas, passo a passo e desafio. */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#8c8c8c;--line:#e4e4e4;--hot:#ff3d00;
+  --ft:'Instrument Serif',Georgia,'Times New Roman',serif;--fm:'DM Mono',ui-monospace,Menlo,Consolas,monospace}
+html.fosforo{color-scheme:dark;--bg:#020a04;--ink:#2fdc62;--mute:#1c9447;--line:#0f5a28;--hot:#c9ffd8;--ft:VT323,ui-monospace,monospace;--fm:VT323,ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--fm);display:flex;flex-direction:column;overflow:hidden}
+html.fosforo body{text-shadow:0 0 7px rgba(60,255,120,.55)}
+button,input,select{font:inherit;color:inherit;background:none}
+select{background:var(--bg)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between;padding:14px 20px 6px}
+h1{font:400 1.75rem/1 var(--ft);margin:0;letter-spacing:-.01em}
+/* link de volta para a página inicial dos simuladores */
+.volta{display:block;font-size:.76rem;color:var(--mute);text-decoration:none;margin-bottom:5px}.volta:hover{color:var(--ink)}html.fosforo .volta{font-size:1.05rem}
+html.fosforo h1{font-size:2rem;letter-spacing:.04em}
+.ctl{display:flex;gap:10px;align-items:center}
+.rb{width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);cursor:pointer;font-size:1.05rem;line-height:1;padding:0}
+.rb:hover,.rb[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+html.fosforo .rb{border-radius:0;font-size:1.4rem}
+.lk{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.lk:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .ctl{font-size:1.3rem}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,440px);overflow:hidden;border-top:1px solid var(--line)}
+.stage{min-width:0;min-height:0;position:relative}
+#cir{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+html.fosforo .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+.hint{position:absolute;left:20px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:.82rem;color:var(--mute);z-index:2}
+.hint button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.hint button:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .hint{font-size:1.15rem}
+footer{display:flex;flex-direction:column;gap:14px;padding:12px 20px 18px;border-left:1px solid var(--line);overflow-y:auto;scrollbar-gutter:stable;min-height:0}
+.ctx{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:.84rem;line-height:1.42;color:var(--mute)}
+.ctx summary{cursor:pointer;color:var(--ink);font-weight:500;list-style:none}.ctx summary::-webkit-details-marker{display:none}.ctx summary::before{content:'+ ';color:var(--mute)}.ctx details[open] summary::before{content:'− '}.ctx details[open] summary{margin-bottom:4px}
+html.fosforo .ctx{font-size:1.18rem;line-height:1.1}
+.ctx details+details{margin-top:8px}.ctx table{width:100%;border-collapse:collapse;margin-top:4px}.ctx td{padding:3px 0;border-bottom:1px dotted var(--line);vertical-align:top}.ctx td+td{text-align:right;color:var(--ink);padding-left:10px;white-space:nowrap}.ctx td.h{color:var(--hot)}
+.cap{min-width:0;padding-top:6px}
+.cap h2{font:400 2.1rem/1.05 var(--ft);margin:0;letter-spacing:-.015em}
+.cap p{font:400 .9rem/1.5 var(--fm);margin:8px 0 0;max-width:56ch;text-wrap:pretty}
+html.fosforo .cap h2{font-size:2.4rem;letter-spacing:.03em}html.fosforo .cap p{font-style:normal;font-size:1.4rem;line-height:1.05}
+#av{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;max-width:52ch;font-size:.85rem;line-height:1.35}
+#av li{padding-left:14px;position:relative;color:var(--mute)}
+#av li::before{content:"";position:absolute;left:0;top:.5em;width:6px;height:6px;background:currentColor}
+#av li.q{color:var(--hot)}
+html.fosforo #av{font-size:1.2rem;line-height:1.05}
+.gbox[hidden]{display:none}
+.gbox{min-width:0;border-top:1px solid var(--line);padding-top:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;font-size:.92rem}
+.tabs button{border:0;border-bottom:1px solid transparent;padding:2px 0;cursor:pointer;color:var(--mute)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+html.fosforo .tabs{font-size:1.3rem}
+#gleg{font:400 .8rem/1.45 var(--fm);color:var(--mute);margin:6px 0 2px;min-height:2.5em}
+html.fosforo #gleg{font-style:normal;font-size:1.2rem;line-height:1.05}
+#gr{display:block;width:100%;cursor:zoom-in}
+.gtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+html.fosforo .gtop .lk{font-size:1.3rem}
+#zoom{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:16px 22px 14px}
+#zoom[hidden]{display:none}
+.zh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#zoom .tabs{font-size:1.05rem}html.fosforo #zoom .tabs{font-size:1.45rem}
+#zleg{font:400 .95rem/1.45 var(--fm);color:var(--mute);margin:8px 0 4px;max-width:80ch}
+html.fosforo #zleg{font-style:normal;font-size:1.45rem;line-height:1.05}
+.zc{flex:1;min-height:0;position:relative}
+#zg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+html.fosforo #zoom .zc::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}
+/* ajustes do componente */
+.pop{position:fixed;z-index:8;background:var(--bg);border:1px solid var(--ink);padding:12px 16px 14px;width:310px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+html.fosforo .pop{border-radius:0;box-shadow:0 0 0 1px var(--line),0 0 24px rgba(47,220,98,.15)}
+.pop[hidden]{display:none}
+.pop .ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.pop h3{font:400 1.55rem/1.05 var(--ft);margin:0}
+html.fosforo .pop h3{font-size:1.8rem}
+.pop small{display:block;color:var(--mute);font-size:.78rem;margin-bottom:4px}
+html.fosforo .pop small{font-size:1.1rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.row>span:first-child{color:var(--mute);white-space:nowrap}
+html.fosforo .row{font-size:1.25rem}
+.seg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:flex-end}
+.seg button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.seg button:hover{color:var(--ink);border-color:var(--ink)}
+.seg button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+.row select{border:0;border-bottom:1px solid var(--ink);padding:2px 0;text-align:right;border-radius:0;max-width:190px}
+.stp{display:flex;align-items:center;gap:8px}
+.stp button{border:1px solid var(--line);width:26px;height:24px;padding:0;cursor:pointer;line-height:1}
+.stp button:hover:not(:disabled){border-color:var(--ink)}
+.stp button:disabled{opacity:.3;cursor:default}
+.stp b{font-weight:400;min-width:4.6em;text-align:center}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--hot)}
+.row .val{min-width:4.6em;text-align:right;white-space:nowrap}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.pre button{border:1px solid var(--line);padding:3px 9px;border-radius:999px;cursor:pointer;font-size:.82rem;color:var(--mute)}
+.pre button:hover{border-color:var(--ink);color:var(--ink)}
+.pre button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+html.fosforo .pre button{border-radius:0;font-size:1.15rem}
+.nota{color:var(--mute);font-size:.8rem;line-height:1.35;margin:8px 0 0}
+html.fosforo .nota{font-size:1.15rem;line-height:1.05}
+/* painéis laterais: ajuda e cálculo */
+.dw{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);z-index:9;background:var(--bg);border-left:1px solid var(--ink);padding:20px 24px 40px;overflow:auto}
+.dw[hidden]{display:none}
+.dw .hh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.dw small{color:var(--mute);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.dw h2{font:400 2rem/1.05 var(--ft);margin:2px 0 0}
+.dw h3{font:500 1.25rem/1.2 var(--ft);margin:18px 0 6px}
+.dw p{font:400 1.1rem/1.45 var(--ft);margin:0 0 12px}
+.dw p.s{color:var(--mute);font-size:.95rem}
+html.fosforo .dw p{font-size:1.32rem;line-height:1.12}html.fosforo .dw h3{font-size:1.5rem}
+.conta{white-space:pre-wrap;font-size:.95rem;line-height:1.55;margin:10px 0 16px}
+.conta .c{color:var(--mute)}
+.conta .h{color:var(--hot)}
+html.fosforo .conta{font-size:1.3rem;line-height:1.15}
+#alvo{width:4em;border:0;border-bottom:1px solid var(--ink);text-align:center;border-radius:0;padding:2px 0}
+#usar{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%}
+#usar:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+#usar:disabled{opacity:.3;cursor:default}
+@media (max-width:1080px){
+  body{overflow:auto;height:auto;min-height:100%}
+  .workspace{display:block;overflow:visible}
+  .stage{height:64vh;min-height:360px}
+  footer{border-left:0;border-top:1px solid var(--line);overflow:visible;display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,520px);gap:14px 28px}
+  .gbox{border-top:0;padding-top:0}
+}
+@media (max-width:760px){
+  footer{grid-template-columns:1fr}
+  .hint{bottom:2px}
+}
+
+.cenas{position:absolute;left:20px;top:6px;z-index:2;font-size:.92rem}
+html.fosforo .cenas{font-size:1.3rem}
+.subtabs{position:absolute;left:20px;top:36px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.subtabs[hidden]{display:none}
+.subtabs button{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;color:var(--mute);cursor:pointer;background:var(--bg)}
+.subtabs button:hover{border-color:var(--ink);color:var(--ink)}
+.subtabs button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+.subtabs .sep{width:1px;height:14px;background:var(--line);margin:0 2px}
+html.fosforo .subtabs{top:42px}
+html.fosforo .subtabs button{border-radius:0;font-size:1.12rem}
+#desb[aria-expanded="true"]{color:var(--hot);border-color:var(--hot)}
+.task{font:400 1.1rem/1.45 var(--ft);margin:6px 0 10px}
+html.fosforo .task{font-size:1.32rem;line-height:1.12}
+.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.fld>span{color:var(--mute)}
+.fld select,.fld input{border:0;border-bottom:1px solid var(--ink);padding:2px 0;border-radius:0;max-width:230px;text-align:right}
+.fld input{width:6em}
+html.fosforo .fld{font-size:1.25rem}
+.crit{display:flex;gap:8px;margin:6px 0;font-size:.88rem;line-height:1.35}
+.crit b{font-weight:500}
+.crit .ic{width:1em;flex:none}
+.crit.ok .ic{color:var(--ink)}.crit.no .ic,.crit.no b{color:var(--hot)}
+html.fosforo .crit{font-size:1.2rem;line-height:1.05}
+.dw .bt{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%;margin-top:10px}
+.dw .bt:hover{background:var(--ink);color:var(--bg)}
+.placar{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem;margin:6px 0}
+html.fosforo .placar{font-size:1.2rem}
+#gt{font:600 .78rem/1 var(--fm);color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin:4px 0 0}
+html.fosforo #gt{font-size:1.1rem}
+
+.passos{margin:8px 0 12px;padding-left:1.4em;font-size:.84rem;color:var(--mute);line-height:1.5}
+.passos li.feito{color:var(--ink)}.passos li.feito::marker{content:'✓ '}
+.passos li.agora{color:var(--hot)}
+html.fosforo .passos{font-size:1.15rem;line-height:1.1}
+.fb{font-size:.9rem;margin:6px 0;padding-left:10px;border-left:2px solid var(--ink)}
+.fb.no{color:var(--hot);border-color:var(--hot)}
+html.fosforo .fb{font-size:1.25rem}
+@media (max-width:760px){.stage{overflow-x:auto;overflow-y:hidden}#cir{right:auto}.cenas{position:sticky;left:0;top:0;padding:6px 20px 0;width:max-content;max-width:100vw}}
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl"><a class="volta" href="index.html">← simuladores</a><h1>Diodo zener</h1></div>
+  <div class="ctl">
+    <button class="lk" id="passb" aria-expanded="false" aria-controls="passp">passo a passo</button>
+    <button class="lk" id="desb" aria-expanded="false" aria-controls="desp">desafio</button>
+    <button class="rb" id="calcb" aria-expanded="false" aria-controls="calcp" title="As contas">Vz</button>
+    <button class="rb" id="helpb" aria-expanded="false" aria-controls="help" title="Como funciona">?</button>
+    <button class="lk" id="fs">tela cheia</button>
+    <button class="lk" id="tema">fósforo</button>
+  </div>
+</header>
+<div class="workspace">
+<main class="stage" id="stage">
+  <nav class="tabs cenas" id="cenas" aria-label="circuito"><button data-v="curva">curva</button><button data-v="reg">regulador com zener</button><button data-v="trans">zener e transistor</button><button data-v="prot">proteção de entrada</button></nav>
+  <div class="subtabs" id="subtabs" hidden aria-label="modo do circuito"></div>
+  <canvas id="cir" role="img" aria-label="circuito"></canvas>
+  <div class="hint" id="hint"></div>
+</main>
+<footer>
+  <div class="cap"><h2 id="cap-h"></h2><p id="cap-p"></p><ul id="av"></ul><div class="ctx" id="ctx"></div></div>
+  <div class="gbox"><div class="gtop"><div class="tabs" id="gtabs"></div><button class="lk" id="entrar" title="Ver o gráfico em detalhe">entrar no gráfico ⤢</button></div><p id="gleg"></p><canvas id="gr" role="img" aria-label="gráfico"></canvas></div>
+</footer>
+</div>
+<section id="zoom" hidden aria-label="gráfico em detalhe">
+  <div class="zh"><div class="tabs" id="ztabs"></div><button class="rb" id="zx" title="Voltar ao circuito">−</button></div>
+  <p id="zleg"></p>
+  <div class="zc"><canvas id="zg" role="img" aria-label="gráfico em detalhe"></canvas></div>
+  <p class="nota" id="zdica"></p>
+</section>
+<div class="pop" id="pop" hidden role="dialog" aria-label="ajustes do componente"></div>
+<aside class="dw" id="calcp" hidden aria-label="As contas">
+  <div class="hh"><div><small>as contas</small><h2 id="calc-h">Carga</h2></div><button class="lk" id="calc-x">fechar</button></div>
+  <div id="calc-c"></div>
+</aside>
+<aside class="dw" id="passp" hidden aria-label="Passo a passo">
+  <div class="hh"><div><small>passo a passo</small><h2 id="pass-h">Uma conta de cada vez</h2></div><button class="lk" id="pass-x">fechar</button></div>
+  <div id="pass-c"></div>
+</aside>
+<aside class="dw" id="desp" hidden aria-label="Desafio">
+  <div class="hh"><div><small>desafio</small><h2>Seis tarefas</h2></div><button class="lk" id="des-x">fechar</button></div>
+  <div id="des-c"></div>
+</aside>
+<aside class="dw" id="help" hidden aria-label="Como funciona">
+  <div class="hh"><div><small>como funciona</small><h2>Diodo zener</h2></div><button class="lk" id="help-x">fechar</button></div>
+  <h3>Como usar</h3>
+  <p>Escolha a aba no alto da cena. A tensão da fonte e a do sensor mudam arrastando o controle ou com − e +; o zener, a carga e a entrada mudam pelos botões e pelas listas com − e +; o Rs abre a sua janela com um clique nele ou no botão Rs. O botão Vz mostra as contas; o passo a passo faz as contas uma de cada vez; o desafio traz seis tarefas.</p>
+  <h3>Curva</h3>
+  <p>O zener é um diodo feito para trabalhar em reversa, na ruptura: com o catodo no positivo, ele quase não conduz até perto de Vz; depois do joelho (Izk), a corrente cresce muito e a tensão fica quase fixa em Vz. Por isso ele sempre vai com um resistor em série, que fica com a sobra da tensão: I = (Vs − Vz) ÷ R. O limite é a potência: num zener de 1 W, Izm = 1 W ÷ Vz (cerca de 196 mA no de 5,1 V). Em direta, ele conduz como um diodo comum, com cerca de 0,7 V.</p>
+  <h3>Regulador com zener</h3>
+  <p>No lugar do 7805, o zener em paralelo com a carga, alimentado pelo resistor série Rs, fixa a tensão de saída: a tensão escolhida define o modelo do zener (3,3 V: 1N4728A; 5,1 V: 1N4733A; 12 V: 1N4742A). A entrada varia ± 10% em torno da nominal, e o projeto vale para a faixa toda. O Rs se calcula na pior situação para regular, com VE mín e a carga ligada: Rs = (VE mín − Vz) ÷ (IL + IZ mín). Com 12 V ± 10% (10,8 V a 13,2 V), 5,1 V, 20 mA e IZ mín de 10 mA, Rs = 5,7 ÷ 0,03 = 190 Ω, e usa-se o valor comercial logo abaixo, 180 Ω. As potências se conferem na pior situação para aquecer, com VE máx e a carga desligada: IZ = 8,1 ÷ 180 = 45 mA, Pz ≈ 0,23 W (abaixo de metade de 1 W) e PRs ≈ 0,36 W, então o Rs é de 1 W. O Rs se escolhe como no simulador do LED: série E12 ou E24, valor e potência, com as faixas de cor. No gráfico, a faixa sombreada é a faixa da entrada; ali, a corrente no zener precisa ficar acima de IZ mín com a carga e abaixo da metade de Izm sem a carga.</p>
+  <h3>Zener e transistor</h3>
+  <p>Para correntes maiores, o zener fixa a base de um transistor NPN ligado como seguidor de emissor: a saída fica em Vz − 0,7 V, e a carga pede da base só IL ÷ (β + 1). Com zener de 5,1 V, saída de 4,4 V; com 500 mA e β = 50, a base pede cerca de 10 mA. O transistor dissipa (Vin − Vsaída) · IL e, em geral, precisa de dissipador.</p>
+  <h3>Proteção de entrada</h3>
+  <p>Um pino do ESP32 aceita no máximo 3,6 V. Com um resistor em série e um zener do pino ao GND, qualquer tensão acima de Vz fica no resistor: com 12 V, 10 kΩ e zener de 3,6 V, Iz = 8,4 ÷ 10 000 = 0,84 mA. O zener de baixa tensão tem o joelho suave e começa a conduzir antes de Vz, o que tira um pouco da leitura perto do fundo de escala; para sinais de faixa conhecida, como 0 a 10 V, use um divisor de tensão antes.</p>
+  <h3>Simplificações</h3>
+  <p class="s">Zeners da série 1N47xxA (1 W) pela tensão nominal, com Izt, Zzt e Izk da folha de dados e um joelho exponencial; sem variação com a temperatura. Na aba do regulador, fonte CC ideal; o zener queima (em curto) acima de 1 W e o Rs queima (aberto) acima da potência dele. Transistor com β = 50 e VBE de cerca de 0,7 V. Carga como resistência calculada para a tensão nominal. No desafio, a leitura do gráfico tem tolerância de 6%; as contas, de 2%.</p>
+  <h3>Vocabulário</h3>
+  <p class="s">Vz = tensão de zener · Izt = corrente de teste · Izk = corrente de joelho · Izm = corrente máxima · Zzt = resistência dinâmica · Rs = resistor série · regulador paralelo (shunt) · regulador série · seguidor de emissor · grampeador (clamp).</p>
+</aside>
+<script>
+
+'use strict';
+/* ===== MODELO: troque o nome da chave do tema por simulador (ex.: 'tr-tema', 'ci-tema') ===== */
+// mesma chave da página inicial (index.html): o tema escolhido vale para todos os simuladores do site
+const CHAVE_TEMA='sim-tema';
+const $=s=>document.querySelector(s);
+const tema=()=>document.documentElement.classList.contains('fosforo');
+try{if(localStorage.getItem(CHAVE_TEMA)==='fosforo')document.documentElement.className='fosforo';}catch(e){}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const vir=s=>String(s).replace('.',',');
+const sig3=(x,n)=>vir(+x.toPrecision(n||3));
+function si(v,u,n){if(!isFinite(v))return '—';if(Math.abs(v)<1e-13)v=0;const a=Math.abs(v);const P=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+  let m=[1,''];if(a>0)m=P.find(p=>a>=p[0]*.99995)||P[P.length-1];return sig3(v/m[0],n||3)+' '+m[1]+u;}
+const fV=v=>!isFinite(v)?'—':Math.abs(v)<1e-4?'0,00 V':Math.abs(v)<.1?si(v,'V'):vir(Math.abs(v)<10?v.toFixed(2):Math.abs(v)<100?v.toFixed(1):v.toFixed(0))+' V';
+const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v,'H'),fQ=v=>si(v,'C'),fW=v=>si(v,'J'),fHz=v=>si(v,'Hz');
+const fR=r=>r===Infinity?'sem':si(r,'Ω');
+const fE=v=>vir(+v.toFixed(1))+' V';
+const pct=x=>vir(Math.round(x*100))+'%';
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
+  'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3,'°C':1,'LSB':1,'dB':1,'código':1,'níveis':1,'%':.01};
+const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
+const nice=x=>{const e=10**Math.floor(Math.log10(x)),m=x/e;return (m<=1?1:m<=2?2:m<=5?5:10)*e;};
+
+/* ---------- listas de valores ---------- */
+const E12=[10,12,15,18,22,27,33,39,47,56,68,82];
+const RLIST=[10,100,1000,10000,100000].flatMap(d=>E12.map(m=>m*d)).filter(r=>r>=100).concat([1e6]);
+const CLIST=[1e-9,1e-8,1e-7,1e-6,1e-5,1e-4,1e-3].flatMap(d=>[1,2.2,4.7].map(m=>+(m*d).toPrecision(3)));
+const ELIST=[];for(let v=1;v<=30.001;v+=.5)ELIST.push(+v.toFixed(1));
+const FLIST=[.1,1,10,100,1000].flatMap(d=>[1,2,5].map(m=>+(m*d).toPrecision(3))).concat([10000]);
+const PWMF=[50,100,245,490,980,2000,5000,10000,20000,50000];
+const LLIST=[.01,.022,.047,.1,.22,.47,1];
+const RLR=[10,22,47,70,100,120,220,400,470,1000];
+const CPLIST=[1e-10,4.7e-10,1e-9,4.7e-9];
+const ACLIST=[1e-8,2.2e-8,4.7e-8,1e-7,2.2e-7,4.7e-7,1e-6,2e-6,2.2e-6,4.7e-6,1e-5,2.2e-5,4.7e-5,1e-4,2.2e-4,4.7e-4,1e-3];
+const ALLIST=[.001,.0022,.0047,.01,.015,.022,.047,.1,.22,.47];
+const VTLIST=[6.3,10,16,25,35,50,63,100];
+const ix=(L,v)=>{let b=0,bd=1e99;L.forEach((x,i)=>{const d=x>0&&v>0?Math.abs(Math.log(x/v)):Math.abs(x-v)*1e3;if(d<bd){bd=d;b=i;}});return b;};
+
+/* ---------- linha do tempo de um capacitor ---------- */
+// Cada manobra abre um trecho: vC tende a vf com constante tau a partir de v0. A corrente sai da fonte do trecho (vs) pelo R do trecho.
+const linha=()=>({t:0,segs:[],win:null,tEv:null});
+const vSeg=(s,t)=>s.tau===Infinity?s.v0:s.tau<=0?s.vf:s.vf+(s.v0-s.vf)*Math.exp(-(t-s.t0)/s.tau);
+const iSeg=(s,t)=>s.ifix!==undefined?s.ifix:s.R===Infinity?0:(s.vs-vSeg(s,t))/s.R;
+function segEm(o,t){const S_=o.segs;if(!S_.length)return null;let lo=0,hi=S_.length-1;if(t<S_[0].t0)return null;while(lo<hi){const m=(lo+hi+1)>>1;if(S_[m].t0<=t)lo=m;else hi=m-1;}return S_[lo];}
+const vEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?vSeg(s,Math.max(t,s.t0)):0;};
+const iEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?iSeg(s,Math.max(t,s.t0)):0;};
+function trecho(o,p,v0){const v=v0!==undefined?v0:vEm(o,o.t);const s=Object.assign({t0:o.t,v0:v},p);if(s.tau===Infinity)s.vf=v;
+  const L=o.segs;if(L.length&&L[L.length-1].t0>=o.t)L.pop();L.push(s);
+  if(L.length>6000){const lim=o.t-(o.win?o.win.W:0)*1.6;let n=0;while(n<L.length-2&&L[n+1].t0<lim)n++;if(n)L.splice(0,n);}}
+// manobra: nova janela se a anterior acabou ou se a escala mudou muito
+function manobra(o,W){if(!o.win||o.t>=o.win.t0+o.win.W)o.win={t0:o.t,W};o.tEv=o.t;}
+const desde=o=>o.tEv==null?0:o.t-o.tEv;
+
+/* ---------- desenho: base ---------- */
+function cores(){const f=tema();return {ink:f?'#2fdc62':'#111',mute:f?'#1c9447':'#8c8c8c',dim:f?'#0f5a28':'#d6d6d6',band:f?'#062312':'#f4f4f4',hot:f?'#c9ffd8':'#ff3d00',bg:f?'#020a04':'#fff',
+  carga:f?'rgba(201,255,216,':'rgba(255,61,0,',lamp:f?'#c9ffd8':'#ffc400',mono:f?'VT323,monospace':'"DM Mono",ui-monospace,monospace',text:f?'VT323,monospace':'"Instrument Serif",Georgia,serif',fs:f?1.28:1,f};}
+let C=cores();
+function mk(g){return {
+  T:(s,x,y,sz,col,al,f,maxw)=>{g.font=`${sz*C.fs}px ${f||C.mono}`;g.fillStyle=col||C.ink;g.textAlign=al||'center';g.textBaseline='middle';if(maxw){const w=g.measureText(s).width;if(w>maxw){g.save();g.translate(x,y);g.scale(maxw/w,1);g.fillText(s,0,0);g.restore();return;}}g.fillText(s,x,y);},
+  L:(p,col,lw,dash)=>{g.strokeStyle=col;g.lineWidth=lw||1.6;g.setLineDash(dash||[]);g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([]);},
+  P:(x,y,r,col)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=col;g.fill();},
+  B:(x,y,w,h)=>{g.fillStyle=C.bg;g.fillRect(x,y,w,h);}};}
+function prep(cv,vw,vh){const w=cv.getBoundingClientRect().width||600,k=Math.min(1.2,w/vw),h=Math.round(vh*k),d=Math.min(2,devicePixelRatio||1);cv.style.height=h+'px';
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  const g=cv.getContext('2d');g.setTransform(d*k,0,0,d*k,(w-vw*k)/2*d,0);g.fillStyle=C.bg;g.fillRect(-2000,-10,6000,4000);return g;}
+let HIT=[],TR={k:1,ox:0,oy:0},HOV=null,SEL=null;
+function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas').offsetHeight||24)+(sub&&!sub.hidden?(sub.offsetHeight||28)+16:10);
+  // no celular a cena fica larga e rola de lado, para o texto do esquema continuar legível
+  if(matchMedia('(max-width:760px)').matches){const w=Math.max(st.clientWidth,860),h=Math.round(tp+w/vw*vh+64);cv.style.width=w+'px';if(Math.abs(st.offsetHeight-h)>2)st.style.height=h+'px';}
+  else{if(st.style.height)st.style.height='';cv.style.width='';cv.style.height='';}
+  const r=cv.getBoundingClientRect(),W=r.width||800,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
+const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+const casa=(a,r)=>a&&a.k===r.k;
+function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
+  g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
+
+/* ---------- componentes ---------- */
+function resZ(g,x0,y0,x1,y1,col){const n=6,dx=(x1-x0)/n,dy=(y1-y0)/n,len=Math.hypot(x1-x0,y1-y0),nx=-(y1-y0)/len*7,ny=(x1-x0)/len*7;
+  g.strokeStyle=col||C.ink;g.lineWidth=1.6;g.beginPath();g.moveTo(x0,y0);for(let i=0;i<n;i++){g.lineTo(x0+dx*(i+.25)+nx,y0+dy*(i+.25)+ny);g.lineTo(x0+dx*(i+.75)-nx,y0+dy*(i+.75)-ny);}g.lineTo(x1,y1);g.stroke();}
+// calor no resistor: fundo laranja proporcional a P ÷ Pnominal
+function resH(g,u,x,y,calor){u.B(x-40,y-11,80,22);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-38,y-10,76,20);g.globalAlpha=1;}resZ(g,x-36,y,x+36,y);u.L([[x-40,y],[x-36,y]],C.ink);u.L([[x+36,y],[x+40,y]],C.ink);}
+function resV(g,u,x,y,calor){u.B(x-11,y-40,22,80);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-10,y-38,20,76);g.globalAlpha=1;}resZ(g,x,y-36,x,y+36);u.L([[x,y-40],[x,y-36]],C.ink);u.L([[x,y+36],[x,y+40]],C.ink);}
+// bateria vertical: placa longa (positivo) em cima
+function fonteV(g,u,x,y,txt,sub){u.B(x-24,y-18,48,36);u.L([[x-20,y-6],[x+20,y-6]],C.ink,2);u.L([[x-10,y+6],[x+10,y+6]],C.ink,5);u.T('+',x+26,y-14,13,C.mute);
+  u.T(txt,x-30,y-6,15,C.ink,'right');if(sub)u.T(sub,x-30,y+12,12,C.mute,'right');}
+function chaveH(g,u,x1,x2,y,fech,lab,sub){u.B(x1-3,y-30,x2-x1+6,36);u.P(x1,y,3.6,C.ink);u.P(x2,y,3.6,C.ink);
+  if(fech)u.L([[x1,y],[x2,y]],C.ink,2.6);else u.L([[x1,y],[x2-6,y-24]],C.ink,2.6);u.T(lab,(x1+x2)/2,y+18,14,C.ink);if(sub)u.T(sub,(x1+x2)/2,y+34,11.5,fech?C.hot:C.mute);}
+// capacitor com as placas horizontais, num fio vertical; frac é a carga relativa, para pintar entre as placas
+function capV(g,u,x,y,frac,pol){const w=44,gp=7;u.B(x-w/2-4,y-gp-4,w+8,2*gp+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-w/2+3,y-gp+2,w-6,2*gp-4);}
+  u.L([[x-w/2,y-gp],[x+w/2,y-gp]],C.ink,3);if(pol){g.beginPath();g.moveTo(x-w/2,y+gp+3);g.quadraticCurveTo(x,y+gp-5,x+w/2,y+gp+3);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-w/2-8,y-gp-6,13,C.ink);}
+  else u.L([[x-w/2,y+gp],[x+w/2,y+gp]],C.ink,3);
+  const n=Math.round(5*a);for(let k=0;k<n;k++){const xx=x-w/2+6+k*(w-12)/4;u.T(frac>0?'+':'−',xx,y-gp-8,10,C.hot);u.T(frac>0?'−':'+',xx,y+gp+9,10,C.hot);}}
+function capH(g,u,x,y,frac,pol){const h=44,gp=7;u.B(x-gp-4,y-h/2-4,2*gp+8,h+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-gp+2,y-h/2+3,2*gp-4,h-6);}
+  u.L([[x-gp,y-h/2],[x-gp,y+h/2]],C.ink,3);if(pol){g.beginPath();g.moveTo(x+gp+3,y-h/2);g.quadraticCurveTo(x+gp-5,y,x+gp+3,y+h/2);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-gp-8,y-h/2-6,13,C.ink);}
+  else u.L([[x+gp,y-h/2],[x+gp,y+h/2]],C.ink,3);}
+function bobV(g,u,x,y0,y1){u.B(x-12,y0,24,y1-y0);const n=4,h=(y1-y0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x,y0);for(let k=0;k<n;k++)g.arc(x,y0+h*k+h/2,h/2,-Math.PI/2,Math.PI/2,false);g.stroke();}
+function bobH(g,u,x0,x1,y){u.B(x0,y-14,x1-x0,16);const n=4,w=(x1-x0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x0,y);for(let k=0;k<n;k++)g.arc(x0+w*k+w/2,y,w/2,Math.PI,0,false);g.stroke();}
+// diodo vertical com o catodo para cima; zener com o catodo para baixo
+function diodoV(g,u,x,y){u.B(x-12,y-12,24,24);g.beginPath();g.moveTo(x-10,y+9);g.lineTo(x+10,y+9);g.lineTo(x,y-8);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-10,y-8],[x+10,y-8]],C.ink,1.8);}
+function zenerV(g,u,x,y){u.B(x-14,y-12,28,24);g.beginPath();g.moveTo(x-10,y-8);g.lineTo(x+10,y-8);g.lineTo(x,y+9);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-14,y+5],[x-10,y+9],[x+10,y+9],[x+14,y+13]],C.ink,1.8);}
+function tbj(g,u,x,y,morto){g.beginPath();g.arc(x,y,24,0,7);g.fillStyle=morto?C.band:C.bg;g.fill();g.strokeStyle=morto?C.hot:C.ink;g.lineWidth=1.6;g.stroke();
+  u.L([[x-8,y-13],[x-8,y+13]],C.ink,3);u.L([[x-30,y],[x-8,y]],C.ink,1.6);u.L([[x-8,y-6],[x+10,y-20],[x+10,y-30]],C.ink,1.6);u.L([[x-8,y+6],[x+10,y+20],[x+10,y+30]],C.ink,1.6);
+  const a=Math.atan2(10,14),bx=x+8,by=y+18;g.beginPath();g.moveTo(bx,by);g.lineTo(bx-8*Math.cos(a-.45),by-8*Math.sin(a-.45));g.lineTo(bx-8*Math.cos(a+.45),by-8*Math.sin(a+.45));g.closePath();g.fillStyle=C.ink;g.fill();}
+function lampada(g,u,x,y,on){if(on){const gr=g.createRadialGradient(x,y,4,x,y,46);gr.addColorStop(0,C.lamp);gr.addColorStop(1,C.f?'rgba(201,255,216,0)':'rgba(255,196,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,46,0,7);g.fill();}
+  g.beginPath();g.arc(x,y,16,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-11,y-11],[x+11,y+11]],on?C.lamp:C.ink,1.6);u.L([[x-11,y+11],[x+11,y-11]],on?C.lamp:C.ink,1.6);}
+function vazio(g,u,x,y,w,h,t){g.setLineDash([4,4]);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();g.setLineDash([]);u.T(t,x+w/2,y+h/2,10.5,C.mute,'center',C.mono,w-6);}
+// caixa de um gerador: ícone da onda conforme o ciclo ativo
+function caixaG(g,u,x,y,w,h,tit,D,on,linhas){g.strokeStyle=C.ink;g.lineWidth=1.6;u.B(x,y,w,h);g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();u.T(tit,x+w/2,y+16,15,C.mute,'center',C.text);
+  const x0=x+14,x1=x+w-14,yb=y+50,yt=y+32,n=3,p=(x1-x0)/n,pts=[[x0,yb]];if(D>=1)pts.push([x0,yt],[x1,yt]);else if(D<=0)pts.push([x1,yb]);else for(let k=0;k<n;k++){const a=x0+k*p;pts.push([a,yb],[a,yt],[a+p*D,yt],[a+p*D,yb]);}pts.push([x1,yb]);
+  u.L(pts,on?C.hot:C.mute,1.8);(linhas||[]).forEach((l,i)=>u.T(l,x+w/2,y+70+i*17,i?12:14,i?C.mute:C.ink,'center',C.mono,w-8));}
+// rótulos: nome em cima, valores embaixo; corrente nos fios em laranja
+const F1=14,F2=12.5;
+function lab(u,x,y,linhas,al,mw){linhas.filter(Boolean).forEach((l,i)=>{const [t,k]=Array.isArray(l)?l:[l,i?'v':'n'];u.T(t,x,y+i*17,i===0?F1:F2,k==='h'?C.hot:k==='n'?C.ink:C.mute,al||'left',C.mono,mw||190);});}
+function cur(u,x,y,i,seta,al){if(!(Math.abs(i)>1e-9))return;u.T(`${seta} ${fI(Math.abs(i))}`,x,y,F2,C.hot,al||'left');}
+function leituras(u,x,y,w,linhas){linhas.filter(Boolean).forEach(([a,b,q],i)=>{const yy=y+i*21;u.T(a,x,yy,12.5,C.mute,'left',C.mono,w*.52);u.T(b,x+w,yy,13,q?C.hot:C.ink,'right',C.mono,w*.44);});}
+// pontos de corrente: andam pelo fio com velocidade proporcional à corrente relativa
+const FX={};let dtR=0;
+function fluxo(g,key,pts,rel){if(!isFinite(rel)||Math.abs(rel)<.004)return;const sp=24;FX[key]=((FX[key]||0)+Math.sign(rel)*Math.min(1,Math.sqrt(Math.abs(rel)))*80*dtR)%sp;
+  let L=0;const seg=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(l);L+=l;}
+  g.fillStyle=C.hot;g.globalAlpha=.85;for(let s=((FX[key]%sp)+sp)%sp;s<L;s+=sp){let r=s,i=0;while(i<seg.length-1&&r>seg[i]){r-=seg[i];i++;}const f=r/seg[i],a=pts[i],b=pts[i+1];g.beginPath();g.arc(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,2.4,0,7);g.fill();}g.globalAlpha=1;}
+
+/* ---------- gráficos ---------- */
+// GB é a área do gráfico. No rodapé ele é pequeno; em "entrar no gráfico" o mesmo gráfico abre grande, com grade e leitura sob o mouse.
+let GB={},ZM={on:false,mx:null,my:null},ZT={k:1,ox:0,oy:0};
+function prepZoom(cv){const r=cv.getBoundingClientRect(),W=r.width||900,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const vw=980,vh=Math.max(380,Math.min(640,vw*H/W)),k=Math.min(W/vw,H/vh),ox=(W-vw*k)/2,oy=(H-vh*k)/2;ZT={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return {g,vh};}
+function quadroG(){if(ZM.on){const {g,vh}=prepZoom($('#zg'));GB={x0:96,x1:950,yT:40,yB:vh-62,det:true,mx:ZM.mx,my:ZM.my};return g;}
+  GB={x0:62,x1:470,yT:24,yB:226,det:false,mx:null,my:null};return prep($('#gr'),480,262);}
+const leg=t=>{$(ZM.on?'#zleg':'#gleg').textContent=t;};
+const fs=()=>GB.det?12.5:10;
+const dentroX=()=>GB.det&&GB.mx!=null&&GB.mx>=GB.x0&&GB.mx<=GB.x1&&GB.my>=GB.yT-10&&GB.my<=GB.yB;
+function caixa(g,u,linhas,x,y){linhas=linhas.filter(Boolean);g.font=`${13*C.fs}px ${C.mono}`;const w=Math.max(...linhas.map(l=>g.measureText(l.t||l).width))+20,h=linhas.length*20+12;
+  let bx=x+18,by=y-h-12;if(bx+w>GB.x1)bx=x-18-w;if(by<GB.yT-6)by=y+14;if(by+h>GB.yB)by=GB.yB-h;
+  g.fillStyle=C.bg;g.fillRect(bx,by,w,h);g.strokeStyle=C.ink;g.lineWidth=1;g.strokeRect(bx,by,w,h);linhas.forEach((l,n)=>u.T(l.t||l,bx+10,by+16+n*20,13,l.c||C.ink,'left'));}
+function etiqueta(g,u,t,x,y,al,col){const z=GB.det?13:11;g.font=`${z*C.fs}px ${C.mono}`;const w=g.measureText(t).width,x0=al==='right'?x-w:al==='center'?x-w/2:x;g.fillStyle=C.bg;g.globalAlpha=.88;g.fillRect(x0-3,y-9,w+6,18);g.globalAlpha=1;u.T(t,x,y,z,col||C.hot,al||'left');}
+// interpolação numa série ordenada pelo tempo
+function valEm(pts,t){if(!pts.length)return NaN;let lo=0,hi=pts.length-1;if(t<pts[0][0]||t>pts[hi][0])return NaN;while(hi-lo>1){const m=(lo+hi)>>1;if(pts[m][0]<=t)lo=m;else hi=m;}const a=pts[lo],b=pts[hi];return b[0]===a[0]?b[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}
+// amostra uma função no tempo, com pontos extras nas manobras (para os degraus ficarem retos)
+function amostra(ta,tb,n,fn,quebras,ini){if(ini!==undefined)ta=Math.max(ta,ini);if(!(tb>ta))return [];const ts=[];for(let k=0;k<=n;k++)ts.push(ta+(tb-ta)*k/n);const e=(tb-ta)*1e-7;
+  (quebras||[]).forEach(t=>{if(t>ta&&t<tb){ts.push(t-e,t);}});ts.sort((a,b)=>a-b);return ts.map(t=>[t,fn(t)]);}
+const quebrasDe=(o,ta,tb)=>o.segs.filter(s=>s.t0>ta&&s.t0<tb).map(s=>s.t0);
+const ini=o=>o.segs.length?o.segs[0].t0:Infinity;
+/* gráfico no tempo, com um ou dois painéis empilhados que dividem o eixo do tempo
+   p: {lab,un,min,max,ser:[{n,c,d,pts}],refs:[{y,t}]} · o.mk: marcas de τ a partir de um instante */
+function plotT(o){const g=quadroG(),u=mk(g),np=o.panels.length,gap=GB.det?40:26,H=(GB.yB-GB.yT-gap*(np-1))/np,X=t=>GB.x0+(t-o.t0)/o.W*(GB.x1-GB.x0);
+  const dt=nice(o.W/(GB.det?10:5)),off=o.zero===undefined?o.t0:o.zero;
+  o.panels.forEach((p,k)=>{const yT=GB.yT+k*(H+gap),yB=yT+H,Y=v=>yB-(v-p.min)/(p.max-p.min)*H;p.Y=Y;p.yT=yT;p.yB=yB;
+    if(GB.det){g.strokeStyle=C.f?'#0a3a1a':'#ececec';g.lineWidth=1;g.beginPath();for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);g.moveTo(x,yT);g.lineTo(x,yB);}for(let q=1;q<4;q++){const y=yT+q*H/4;g.moveTo(GB.x0,y);g.lineTo(GB.x1,y);}g.stroke();}
+    u.L([[GB.x0,yT],[GB.x0,yB],[GB.x1,yB]],C.mute,1);if(p.min<0&&p.max>0)u.L([[GB.x0,Y(0)],[GB.x1,Y(0)]],C.dim,1);
+    const nt=GB.det||np===1?4:2;for(let q=0;q<=nt;q++){const v=p.min+q*(p.max-p.min)/nt;u.T(p.fy?p.fy(v):si(v,p.un,2),GB.x0-6,Y(v),fs(),C.mute,'right');}
+    u.T(p.lab,GB.x0+6,yT-(GB.det?14:9),GB.det?13:10.5,C.mute,'left',C.text);
+    g.save();g.beginPath();g.rect(GB.x0,yT-4,GB.x1-GB.x0,H+8);g.clip();
+    (p.refs||[]).forEach(r=>{const y=Y(r.y);u.L([[GB.x0,y],[GB.x1,y]],r.c||C.mute,1,[4,4]);if(r.t&&GB.det)etiqueta(g,u,r.t,GB.x1-4,y-9,'right',r.c||C.mute);});
+    p.ser.forEach(s=>{if(s.pts.length<2)return;u.L(s.pts.map(q=>[X(q[0]),Y(q[1])]),s.c,s.w||(GB.det?2:1.7),s.d);});
+    p.ser.forEach(s=>{const q=s.pts[s.pts.length-1];if(q&&o.ponto)u.P(X(q[0]),Y(q[1]),GB.det?4.5:3.4,s.c);});
+    g.restore();
+    let lx=GB.x1;[...p.ser].reverse().forEach(s=>{if(!s.n)return;g.font=`${(GB.det?13:10.5)*C.fs}px ${C.mono}`;const w=g.measureText(s.n).width;lx-=w+(GB.det?30:22);u.L([[lx,yT-(GB.det?14:9)],[lx+(GB.det?16:12),yT-(GB.det?14:9)]],s.c,2,s.d);u.T(s.n,lx+(GB.det?20:15),yT-(GB.det?14:9),GB.det?13:10.5,s.c,'left');});});
+  for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);if(x<GB.x0-1)continue;u.T((o.fx||fT)(Math.abs(t)<dt*1e-6?0:t),x,GB.yB+(GB.det?16:12),fs(),C.mute);}
+  u.T(o.xlab||'t',GB.x1,GB.yB+(GB.det?36:26),GB.det?13:10.5,C.mute,'right',C.text);
+  if(o.mk){const m=o.mk;for(let k=1;k<=5;k++){const x=X(m.t+k*m.tau);if(x>GB.x1)break;u.L([[x,GB.yT],[x,GB.yB]],C.dim,1,[3,4]);u.T(k+'τ',x+3,GB.yT+6,fs(),C.mute,'left');}
+    if(m.y!=null){const p=o.panels[0],y=p.Y(m.y);u.L([[X(m.t),y],[GB.x1,y]],C.dim,1,[6,4]);etiqueta(g,u,m.yt,GB.x1-4,y-9,'right',C.mute);}}
+  (o.notas||[]).forEach(nt=>{const p=o.panels[nt.p||0];etiqueta(g,u,nt.t,Math.min(GB.x1-4,Math.max(GB.x0+4,X(nt.x)+(nt.dx||0))),Math.max(p.yT+8,p.Y(nt.y)+(nt.dy||0)),nt.al||'left',nt.c||C.hot);});
+  if(o.vazio)u.T(o.vazio,(GB.x0+GB.x1)/2,o.panels[0].yT+(o.panels[0].yB-o.panels[0].yT)/2,GB.det?16:12,C.mute,'center',C.text);
+  if(dentroX()){const t=o.t0+(GB.mx-GB.x0)/(GB.x1-GB.x0)*o.W,x=GB.mx;u.L([[x,GB.yT],[x,GB.yB]],C.mute,1);
+    const lin=[{t:(o.xlab||'t')+' = '+(o.fx||fT)(t-off)}];o.panels.forEach(p=>p.ser.forEach(s=>{const v=valEm(s.pts,t);if(isFinite(v))lin.push({t:`${s.n||p.lab} = ${p.fy?p.fy(v):si(v,p.un,4)}`,c:s.c});}));if(lin.length>1)caixa(g,u,lin,x,GB.my);}
+  return g;}
+
+const serV=(n,c,pts,d)=>({n,c,pts,d});
+/* ---------- ajustes do componente ---------- */
+const bt=(a,v,t,on,extra)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}"${extra||''}>${t}</button>`;
+const seg=(a,ops,cur)=>`<div class="seg">${ops.map(([v,t])=>bt(a,v,t,String(v)===String(cur))).join('')}</div>`;
+const sel=(a,ops,cur,k)=>`<select data-a="${a}"${k!==undefined?` data-k="${k}"`:''}>${ops.map(([v,t])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`).join('')}</select>`;
+const row=(l,h)=>`<div class="row"><span>${l}</span>${h}</div>`;
+const topo=(sm,t)=>`<div class="ph"><div><small>${sm}</small><h3>${t}</h3></div><button class="lk" data-a="fecha">fechar</button></div>`;
+const nota=t=>`<p class="nota">${t}</p>`;
+function lst(k,l){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);return row(l,`<div class="stp"><button data-a="ld" data-k="${k}" data-d="-1" aria-label="menos"${i<=0?' disabled':''}>−</button><b>${fm(o[f])}</b><button data-a="ld" data-k="${k}" data-d="1" aria-label="mais"${i>=L.length-1?' disabled':''}>+</button></div>`)
+  +row('',`<input type="range" data-a="lv" data-k="${k}" min="0" max="${L.length-1}" value="${i}" aria-label="${l}">`);}
+const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v=>bt('set',v,fm(v),near(o[f],v),` data-k="${k}"`)).join('')}</div>`;};
+/* ---------- controles visíveis na cena (Paulo: tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
+   btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
+   btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
+function btn(g,u,k,x,y,w,h,txt,on,dis){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
+  u.T(txt,x+w/2,y+h/2,13,dis?C.dim:on?C.hot:C.ink,'center',C.mono,w-14);if(!dis)hit('b:'+k,x,y,w,h);}
+function pills(g,u,k,x,y,w,ops,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');const n=ops.length,bw=(w-(n-1)*6)/n;ops.forEach(([v,t,on,dis],i)=>btn(g,u,k+'-'+v,x+i*(bw+6),y,bw,28,t,on,dis));}
+function stpDes(g,u,x,y,w,lab,val,k1,k2,d1,d2){u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,30);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,30,15);g.stroke();
+  u.T('−',x+17,y+15,18,d1?C.dim:C.ink);u.T('+',x+w-17,y+15,18,d2?C.dim:C.ink);u.T(val,x+w/2,y+15,14,C.ink,'center',C.mono,w-76);if(!d1)hit(k1,x,y,34,30);if(!d2)hit(k2,x+w-34,y,34,30);}
+const stp=(g,u,k,x,y,w,lab,val)=>stpDes(g,u,x,y,w,lab,val,'b:'+k+'-','b:'+k+'+');
+function stpPK(g,u,k,x,y,w,lab){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);stpDes(g,u,x,y,w,lab,fm(o[f]),'pk:'+k+':-1','pk:'+k+':1',i<=0,i>=L.length-1);}
+function btnPop(g,u,k,x,y,w,txt,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,28);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,28,6);g.stroke();
+  u.T(txt,x+12,y+14,13,C.ink,'left',C.mono,w-36);u.T('▾',x+w-14,y+14,13,C.mute);hit(k,x,y,w,28);}
+
+/* ===================== DIODO ZENER =====================
+   Quatro abas: curva do zener (joelho, Izk, Izt, Izm), regulador com zener no lugar do 7805
+   (escolha do zener, cálculo do Rs e das potências), zener e transistor (regulador série)
+   e proteção de entrada de um pino do ESP32. */
+
+/* ---------- estado geral ---------- */
+const S={cena:'curva',sub:{},g:{},real:false,pausa:false,des:null,congela:false};
+const oc=()=>!!(S.des&&!S.des.done&&!S.des.last),q=s=>oc()?'?':s;
+const VW=900,VT=.02585,FR=60,VD=.7;
+
+/* ---------- zeners de 1 W (série 1N47xxA) ----------
+   na região de ruptura: V(I) = Vz + a·ln(I ÷ Izt), mais Zzt·(I − Izt) acima de Izt  (joelho suave abaixo de Izk) */
+const ZEN=[
+  {n:'1N4728A',vz:3.3,izt:.076,zzt:10,izk:.001},
+  {n:'1N4729A',vz:3.6,izt:.069,zzt:10,izk:.001},
+  {n:'1N4732A',vz:4.7,izt:.053,zzt:8,izk:.001},
+  {n:'1N4733A',vz:5.1,izt:.049,zzt:7,izk:.001},
+  {n:'1N4735A',vz:6.2,izt:.041,zzt:2,izk:.001},
+  {n:'1N4739A',vz:9.1,izt:.028,zzt:5,izk:.0005},
+  {n:'1N4742A',vz:12,izt:.021,zzt:9,izk:.00025}];
+const PZMAX=1,AZ=.05;
+const izm=z=>PZMAX/z.vz;
+const zPor=vz=>ZEN.find(z=>z.vz===vz);
+const vZ=(z,i)=>i<=1e-12?0:Math.max(0,z.vz+AZ*Math.log(i/z.izt)+(i>z.izt?z.zzt*(i-z.izt):0));
+// corrente no zener para uma tensão reversa v (inversa de vZ, por bisseção no logaritmo da corrente)
+function iZ(z,v){if(v<=vZ(z,1e-12))return 0;let a=-12,b=1;for(let k=0;k<60;k++){const m=(a+b)/2;vZ(z,10**m)>v?b=m:a=m;}return 10**((a+b)/2);}
+const vF=i=>i<=0?0:1.8*VT*Math.log(i/1e-9+1);
+const fmA=i=>si(i,'A',3);
+const fIL=i=>i?si(i,'A',3):'sem carga';
+const RSL=[10,100,1000].flatMap(d=>[10,12,15,18,22,27,33,39,47,56,68,82].map(m=>m*d/10)).filter(r=>r>=10&&r<=4700).concat([4700]).filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b);
+const PRL=[[.25,'1/4 W'],[.5,'1/2 W'],[1,'1 W'],[2,'2 W'],[5,'5 W']];
+
+/* ---------- desenho ---------- */
+function zenerA(g,u,x,y,ang,on,cor){g.save();g.translate(x,y);g.rotate(ang);g.fillStyle=C.bg;g.fillRect(-12,-13,24,26);const col=cor||(on?C.hot:C.ink);
+  g.beginPath();g.moveTo(-10,-10);g.lineTo(-10,10);g.lineTo(9,0);g.closePath();g.fillStyle=on?(cor||C.hot):C.bg;g.fill();g.strokeStyle=col;g.lineWidth=1.6;g.stroke();
+  g.beginPath();g.moveTo(5,-13);g.lineTo(10,-10);g.lineTo(10,10);g.lineTo(15,13);g.stroke();g.restore();}
+function bateria(g,u,x,y,inv){u.B(x-24,y-12,48,24);const yl=inv?y+6:y-6,yc=inv?y-6:y+6;u.L([[x-22,yl],[x+22,yl]],C.ink,1.8);u.L([[x-12,yc],[x+12,yc]],C.ink,4);u.T('+',x+30,yl-4,13,inv?C.hot:C.ink,'left');}
+function terra(u,x,y){u.L([[x,y],[x,y+6]],C.ink);u.L([[x-9,y+6],[x+9,y+6]],C.ink,1.6);u.L([[x-6,y+10],[x+6,y+10]],C.ink,1.4);u.L([[x-3,y+14],[x+3,y+14]],C.ink,1.2);}
+function acV(g,u,x,y){g.beginPath();g.arc(x,y,22,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();
+  g.beginPath();for(let k=0;k<=24;k++){const xx=x-12+k,yy=y-7*Math.sin(k/24*2*Math.PI);k?g.lineTo(xx,yy):g.moveTo(xx,yy);}g.stroke();}
+function npn(g,u,x,y,on){g.beginPath();g.arc(x,y,24,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();
+  u.L([[x-30,y],[x-10,y]],C.ink);u.L([[x-10,y-14],[x-10,y+14]],C.ink,2.6);u.L([[x-10,y-6],[x+10,y-20],[x+10,y-30]],C.ink);u.L([[x-10,y+6],[x+10,y+20],[x+10,y+30]],on?C.hot:C.ink);
+  g.fillStyle=on?C.hot:C.ink;g.beginPath();g.moveTo(x+10,y+20);g.lineTo(x+1,y+18);g.lineTo(x+5,y+11);g.closePath();g.fill();}
+const SL={};
+function slider(g,u,k,x,y,w,val,max,col,lab,set){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');
+  btn(g,u,k+'-',x,y,30,28,'−',false,val<=0);btn(g,u,k+'+',x+w-30,y,30,28,'+',false,val>=max);
+  const a=x+46,b=x+w-46,xx=a+(b-a)*val/max,yy=y+14;u.L([[a,yy],[b,yy]],C.dim,4);if(val>0)u.L([[a,yy],[xx,yy]],col,4);
+  g.beginPath();g.arc(xx,yy,9,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=col;g.lineWidth=2;g.stroke();
+  hit('arr:'+k,a-10,y,b-a+20,28);SL['arr:'+k]={a,b,max,set};}
+function arrastaSL(k,p){const s=SL[k];if(!s||!k.startsWith('arr:'))return false;if(p)s.set(Math.round(Math.max(0,Math.min(1,(p.x-s.a)/(s.b-s.a)))*s.max));return true;}
+function marca(g,o,pi,x,y,cor){const u=mk(g),p=o.panels[pi],X=GB.x0+(x-o.t0)/o.W*(GB.x1-GB.x0);if(X<GB.x0-2||X>GB.x1+2)return;u.P(X,p.Y(Math.max(p.min,Math.min(p.max,y))),GB.det?5.5:4,cor||C.hot);}
+const pillsZ=(g,u,k,x,y,w,sel,lab,extra)=>pills(g,u,k,x,y,w,ZEN.map(z=>[z.vz,vir(z.vz)+' V',sel===z.vz]).concat(extra||[]),lab);
+
+/* ===================== ABA 1: CURVA ===================== */
+const K={vz:5.1,vs:120,R:220,inv:false};      // vs: 0 a 200 → 0 a 20 V em passos de 0,1 V
+const vsK=()=>K.vs/10;
+const RK=[[100,'100 Ω'],[220,'220 Ω'],[470,'470 Ω'],[1000,'1 kΩ']];
+// ponto de operação: fonte, resistor e zener (reverso; com inv, em direta)
+function operaK(z,Vs,R,inv){if(Vs<=0)return {i:0,v:0};
+  if(inv){let a=0,b=Vs/R;for(let k=0;k<60;k++){const m=(a+b)/2;m*R+vF(m)>Vs?b=m:a=m;}const i=(a+b)/2;return {i,v:vF(i)};}
+  if(Vs<=vZ(z,1e-9))return {i:0,v:Vs};let a=-12,b=Math.log10(Vs/R);for(let k=0;k<60;k++){const m=(a+b)/2,i=10**m;i*R+vZ(z,i)>Vs?b=m:a=m;}const i=10**((a+b)/2);return {i,v:vZ(z,i)};}
+function zonaK(z,i,inv){if(inv)return i>1e-4?'direta: conduz como diodo comum':'direta';if(i<1e-6)return 'abaixo do joelho';if(i<z.izk)return 'no joelho';if(i>izm(z))return 'acima de Izm';return 'regulando';}
+function cenaCurva(){const VH=450,g=prepCena($('#cir'),VW,VH),u=mk(g),z=zPor(K.vz),Vs=vsK(),o=operaK(z,Vs,K.R,K.inv),vR=o.i*K.R,quente=o.i*o.v>PZMAX;HIT=[];
+  const xf=150,yT=90,yB=310,xr=300,xd=480;
+  u.L([[xf,yT+80],[xf,yT],[xr-40,yT]],C.ink);resH(g,u,xr,yT,0);u.L([[xr+40,yT],[xd,yT],[xd,187]],C.ink);u.L([[xd,213],[xd,yB],[xf,yB],[xf,yT+140]],C.ink);
+  u.L([[xf,yT+80],[xf,yT+104]],C.ink);u.L([[xf,yT+116],[xf,yT+140]],C.ink);bateria(g,u,xf,yT+110,false);lab(u,xf-30,yT+102,[q(fV(Vs)),'fonte'],'right',110);
+  if(o.i>1e-6){const r=Math.min(1,o.i/izm(z));fluxo(g,'k1',[[xf,yT+80],[xf,yT],[xd,yT],[xd,187]],r);fluxo(g,'k2',[[xd,213],[xd,yB],[xf,yB],[xf,yT+140]],r);}
+  zenerA(g,u,xd,200,K.inv?Math.PI/2:-Math.PI/2,o.i>z.izk*(K.inv?.1:1),quente?C.hot:null);
+  u.T(`R ${fR(K.R)}`,xr,yT-26,F1,C.ink);u.T(q(fV(vR)),xr,yT+28,F2,C.hot);
+  lab(u,xd+26,190,[z.n,K.inv?'em direta':`zener de ${vir(z.vz)} V`],'left',150);u.T(K.inv?'A':'K',xd-18,176,12,C.mute,'right');u.T(K.inv?'K':'A',xd-18,226,12,C.mute,'right');
+  leituras(u,650,80,230,[['tensão no zener',q(fV(o.v)),1],['corrente',q(fmA(o.i))],['tensão no resistor',q(fV(vR))],['potência no zener',q(fP(o.i*o.v)),quente],['situação',q(zonaK(z,o.i,K.inv)),quente]]);
+  slider(g,u,'vs',20,352,520,K.vs,200,C.hot,'tensão da fonte · 0 a 20 V · arraste',v=>{K.vs=v;});
+  pills(g,u,'r',570,352,310,RK.map(([v,t])=>[v,t,K.R===v]),'resistor');
+  pillsZ(g,u,'z',20,410,640,K.vz,'zener (1 W)');btn(g,u,'inv',680,410,200,28,K.inv?'em direta':'em reversa',K.inv);u.T('polarização',684,399,11.5,C.mute,'left');
+  desenhaSel(g);}
+function curvaZ(z,v0,v1){const P=[];for(let k=0;k<=60;k++){const i=k/60*.06;P.push([-vF(i),-i]);}P.reverse();P.push([0,0]);
+  for(let k=0;k<=260;k++){const i=1e-9*10**(k/260*Math.log10(.5/1e-9)),v=vZ(z,i);if(v>v1)break;if(v>0)P.push([v,i]);}return P.filter(p=>p[0]>=v0);}
+function gCurva(){const z=zPor(K.vz),Vs=vsK(),o=operaK(z,Vs,K.R,K.inv),v1=Math.max(z.vz*1.25,z.vz+1.5),im=Math.max(izm(z)*1.15,Vs/K.R*1.1);
+  const op={t0:-1.2,W:v1+1.2,zero:0,xlab:'V reversa',fx:v=>si(v,'V',2),panels:[{lab:'corrente reversa no zener',un:'A',min:-im*.25,max:im,fy:fmA,
+    ser:[serV(z.n,C.hot,curvaZ(z,-1.2,v1)),serV('reta de carga',C.mute,!K.inv&&Vs>0?[[0,Vs/K.R],[Vs,0]]:[],[5,4])],refs:oc()?[]:[{y:izm(z),t:`Izm = 1 W ÷ ${vir(z.vz)} V = ${fmA(izm(z))}`,c:C.hot},{y:z.izt,t:`Izt ${fmA(z.izt)}`}]}]};
+  const gg=plotT(op);if(!oc())marca(gg,op,0,K.inv?-o.v:o.v,K.inv?-o.i:o.i);
+  leg(oc()?'Leia com o cursor a tensão e a corrente no cruzamento da curva com a reta de carga.':'À direita, a ruptura: a tensão fica quase fixa em Vz para uma faixa grande de corrente, entre Izk (joelho) e Izm (máxima). À esquerda, em direta, o zener conduz como um diodo comum.');}
+
+/* ===================== ABA 2: REGULADOR COM ZENER ===================== */
+// fonte CC com faixa de ±10% em torno da nominal; Rs escolhido como no simulador do LED (série, valor, potência)
+const E12B=[1,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2],E24B=[1,1.1,1.2,1.3,1.5,1.6,1.8,2,2.2,2.4,2.7,3,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1];
+const serieL=b=>[1,2,3].flatMap(d=>b.map(x=>+(x*10**d).toPrecision(3))).concat([10000]);
+const SER12=serieL(E12B),SER24=serieL(E24B);
+const PW=[[.125,'1/8 W'],[.25,'1/4 W'],[.5,'1/2 W'],[1,'1 W'],[2,'2 W'],[3,'3 W'],[5,'5 W']];
+const nomeP=p=>(PW.find(x=>x[0]===p)||[0,si(p,'W')])[1];
+const ILS=[.005,.01,.015,.02,.03,.05,.1];
+const VEN=[9,12,15,24];
+const G={VEn:12,VE:12,vz:5.1,Rs:470,serie:'E12',pr:.25,carga:true,IL:.02,izmin:.01,zq:false,rq:false};
+const veMin=()=>+(G.VEn*.9).toFixed(2),veMax=()=>+(G.VEn*1.1).toFixed(2);
+const RLg=()=>zPor(G.vz).vz/G.IL;
+// regulador em CC: para uma entrada VE, resolve a saída (o zener e a carga em paralelo, alimentados pelo Rs)
+function solveG(VE,carga,ideal){const z=zPor(G.vz),RL=carga?RLg():Infinity;
+  if(!ideal&&G.rq)return {V:0,IT:0,IZ:0,IL:0};
+  if(!ideal&&G.zq){const IT=VE/G.Rs;return {V:0,IT,IZ:IT,IL:0};}
+  if(VE<=0)return {V:0,IT:0,IZ:0,IL:0};
+  const f=i=>VE-G.Rs*(i+vZ(z,i)/RL)-vZ(z,i);
+  if(f(1e-11)<=0){const V=RL===Infinity?VE:VE*RL/(RL+G.Rs);return {V,IT:(VE-V)/G.Rs,IZ:0,IL:V/RL};}
+  let a=-11,b=1;for(let k=0;k<50;k++){const m=(a+b)/2;f(10**m)>0?a=m:b=m;}const IZ=10**((a+b)/2),V=vZ(z,IZ);return {V,IT:(VE-V)/G.Rs,IZ,IL:V/RL};}
+function queimaG(){const s=solveG(G.VE,G.carga,false),z=zPor(G.vz);if(!G.zq&&!G.rq&&s.V*s.IZ>PZMAX)G.zq=true;const s2=solveG(G.VE,G.carga,false);if(!G.rq&&s2.IT*s2.IT*G.Rs>G.pr*1.0001)G.rq=true;}
+const trocaG=()=>{G.zq=false;G.rq=false;};
+// resistor desenhado como no simulador do LED: corpo com as faixas de cor, tamanho pela potência
+const CBN=['preto','marrom','vermelho','laranja','amarelo','verde','azul','violeta','cinza','branco'];
+const CBC=['#111','#7b3f00','#d22','#f07a00','#f4d000','#1a9a3a','#2050d0','#8a2be2','#888','#f4f4f4'];
+function digitos(R){const e=Math.floor(Math.log10(R)+1e-9)-1,m=Math.round(R/10**e);return [Math.floor(m/10),m%10,e];}
+function faixasTxt(R,serie){const [a,b,e]=digitos(R);return `${CBN[a]}, ${CBN[b]}, ${e>=0?CBN[e]:'dourado'}, ${serie==='E12'?'prata (10%)':'ouro (5%)'}`;}
+function resFisico(g,u,x,y,R,serie,pot,queimado,quente){const L=pot<=.25?62:pot<=.5?72:pot<=1?82:pot<=2?96:112,H=pot<=.25?20:pot<=1?24:28;
+  u.L([[x-L/2-16,y],[x-L/2,y]],C.ink,2);u.L([[x+L/2,y],[x+L/2+16,y]],C.ink,2);
+  g.fillStyle=queimado?'#3a2a20':pot>=3?'#e8e2d0':'#e9d6a8';g.beginPath();g.roundRect(x-L/2,y-H/2,L,H,H/2);g.fill();g.strokeStyle=quente?C.hot:C.ink;g.lineWidth=quente?2.4:1.4;g.stroke();
+  if(!queimado&&pot<3){const [a,b,e]=digitos(R),cs=[CBC[a],CBC[b],e>=0?CBC[e]:'#c9a227',serie==='E12'?'#c0c0c0':'#c9a227'],w=6;[-.3,-.16,-.02,.3].forEach((p,i)=>{g.fillStyle=cs[i];g.fillRect(x+p*L-w/2,y-H/2+1,w,H-2);});}
+  else if(!queimado)u.T(`${fR(R)} ${nomeP(pot)}`,x,y,10,'#333');
+  if(queimado){g.strokeStyle='#111';g.lineWidth=2;g.beginPath();g.moveTo(x-L/3,y-H/3);g.lineTo(x+L/3,y+H/3);g.stroke();}}
+function cenaReg(){const VH=540,g=prepCena($('#cir'),VW,VH),u=mk(g),z=zPor(G.vz);queimaG();const s=solveG(G.VE,G.carga,false),Pz=s.V*s.IZ,PR=s.IT*s.IT*G.Rs;HIT=[];
+  const xf=100,yP=110,yG=320,xr=270,xz=420,xl=600;
+  u.L([[xf,yP+74],[xf,yP],[xr-60,yP]],C.ink);u.L([[xf,yP+106],[xf,yG],[xl,yG]],C.ink);u.L([[xf,yP+74],[xf,yP+84]],C.ink);u.L([[xf,yP+96],[xf,yP+106]],C.ink);bateria(g,u,xf,yP+90,false);
+  lab(u,xf-30,yP+82,[q(fV(G.VE)),'VE'],'right',90);
+  resFisico(g,u,xr,yP,G.Rs,G.serie,G.pr,G.rq,PR>G.pr*.5);hit('rs',xr-70,yP-34,140,92);
+  u.T(`Rs ${fR(G.Rs)}`,xr,yP-30,F1,G.rq?C.hot:C.ink);u.T(G.rq?'queimado (aberto)':`${q(fP(PR))} de ${nomeP(G.pr)}`,xr,yP+30,F2,G.rq||PR>G.pr*.5?C.hot:C.mute);
+  u.L([[xr+60,yP],[xl,yP]],C.ink);u.P(xz,yP,3,C.ink);u.L([[xz,yP],[xz,202]],C.ink);zenerA(g,u,xz,215,-Math.PI/2,!G.zq&&s.IZ>=z.izk,G.zq?C.hot:null);u.L([[xz,228],[xz,yG]],C.ink);u.P(xz,yG,3,C.ink);
+  lab(u,xz+22,206,[z.n,G.zq?['em curto','h']:`${vir(z.vz)} V · 1 W`],'left',120);
+  if(G.carga){u.L([[xl,yP],[xl,180]],C.ink);resV(g,u,xl,220,0);u.L([[xl,260],[xl,yG]],C.ink);lab(u,xl+22,210,['carga',`${fR(RLg())} · ${fIL(G.IL)}`],'left',120);}
+  else{u.L([[xl,yP],[xl,190]],C.ink);vazio(g,u,xl-26,190,52,50,'desligada');u.L([[xl,240],[xl,yG]],C.ink);}
+  if(s.IT>1e-6){fluxo(g,'g1',[[xf,yP+74],[xf,yP],[xz,yP]],s.IT/.1);if(s.IZ>1e-6)fluxo(g,'g2',[[xz,yP],[xz,202]],s.IZ/.1);if(s.IL>1e-6)fluxo(g,'g3',[[xz,yP],[xl,yP],[xl,180]],s.IL/.1);}
+  u.T(`saída ${q(fV(s.V))}`,(xz+xl)/2,yP-16,12.5,C.hot);
+  leituras(u,690,100,190,[['IT no Rs',q(fmA(s.IT))],['IL na carga',q(fmA(s.IL))],['IZ = IT − IL',q(s.IZ<1e-6?'0 A':fmA(s.IZ)),s.IZ<G.izmin],['saída',q(fV(s.V)),1],['P no zener',q(Pz<1e-6?'0 W':fP(Pz)),Pz>PZMAX/2],['P no Rs',q(fP(PR)),PR>G.pr/2]]);
+  pills(g,u,'ven',20,376,250,VEN.map(v=>[v,v+' V',G.VEn===v]),'entrada nominal (± 10%)');
+  slider(g,u,'ve',290,376,380,Math.round(G.VE*10),300,C.hot,'VE agora · 0 a 30 V · arraste',v=>{G.VE=v/10;});
+  btn(g,u,'vmin',690,376,90,28,'VE mín',near(G.VE,veMin()));btn(g,u,'vmax',790,376,90,28,'VE máx',near(G.VE,veMax()));
+  pillsZ(g,u,'z',20,434,520,G.vz,'zener · tensão de saída');btnPop(g,u,'rs',560,434,150,`${fR(G.Rs)} · ${nomeP(G.pr)}`,'Rs');
+  pills(g,u,'izm',730,434,150,[[.005,'5 mA',G.izmin===.005],[.01,'10 mA',G.izmin===.01]],'IZ mín adotada');
+  stpPK(g,u,'G.IL',20,492,250,'corrente da carga');btn(g,u,'carga',290,492,170,28,G.carga?'carga ligada':'carga desligada',G.carga);
+  if(G.zq||G.rq)btn(g,u,'troca',480,492,240,28,'trocar os queimados',true);
+  desenhaSel(g);}
+// faixas sombreadas no gráfico (regiões de trabalho)
+function faixaX(g,o,x0,x1,cor,a){const X=x=>GB.x0+(x-o.t0)/o.W*(GB.x1-GB.x0),p0=o.panels[0],p1=o.panels[o.panels.length-1];g.save();g.globalAlpha=a;g.fillStyle=cor;g.fillRect(X(x0),p0.yT,X(x1)-X(x0),p1.yB-p0.yT);g.restore();}
+function faixaY(g,o,pi,y0,y1,cor,a){const p=o.panels[pi],Y0=p.Y(Math.max(p.min,Math.min(p.max,y0))),Y1=p.Y(Math.max(p.min,Math.min(p.max,y1)));g.save();g.globalAlpha=a;g.fillStyle=cor;g.fillRect(GB.x0,Math.min(Y0,Y1),GB.x1-GB.x0,Math.abs(Y1-Y0));g.restore();}
+function gReg(){const z=zPor(G.vz),vmn=veMin(),vmx=veMax(),vm=Math.max(vmx*1.3,G.VE*1.05),n=160,vs=[],iz=[],vs0=[],iz0=[];
+  for(let k=0;k<=n;k++){const ve=k/n*vm,a=solveG(ve,G.carga,true),b=solveG(ve,false,true);vs.push([ve,a.V]);iz.push([ve,a.IZ]);vs0.push([ve,b.V]);iz0.push([ve,b.IZ]);}
+  const izM=izm(z),top=Math.max(izM*.75,G.izmin*4),ylim=v=>Math.min(v,top);
+  const op={t0:0,W:vm,zero:0,xlab:'VE',fx:v=>si(v,'V',2),panels:[
+    {lab:'tensão na saída',un:'V',min:0,max:z.vz*1.4,fy:v=>vir(v.toFixed(1))+' V',ser:[serV(G.carga?'com carga':'sem carga',C.hot,vs),serV(G.carga?'sem carga':'',C.mute,G.carga?vs0:[],[5,4])]},
+    {lab:'corrente no zener',un:'A',min:0,max:top,fy:fmA,ser:[serV(G.carga?'com carga':'sem carga',C.hot,iz.map(p=>[p[0],ylim(p[1])])),serV(G.carga?'sem carga':'',C.mute,G.carga?iz0.map(p=>[p[0],ylim(p[1])]):[],[5,4])]}]};
+  const gg=plotT(op),u=mk(gg),P0=op.panels[0],P1=op.panels[1],X=x=>GB.x0+(x-op.t0)/op.W*(GB.x1-GB.x0),fs_=GB.det?12:9,a=(c,al,x0,x1,y0,y1)=>{gg.save();gg.globalAlpha=al;gg.fillStyle=c;gg.fillRect(x0,y0,x1-x0,y1-y0);gg.restore();};
+  // regiões da corrente no zener
+  const Yz=P1.Y;a(C.ink,.08,GB.x0,GB.x1,Yz(G.izmin),Yz(0));a(C.hot,.12,GB.x0,GB.x1,Yz(top),Yz(izM/2));
+  u.L([[GB.x0,Yz(G.izmin)],[GB.x1,Yz(G.izmin)]],C.mute,1,[4,3]);u.L([[GB.x0,Yz(izM/2)],[GB.x1,Yz(izM/2)]],C.hot,1,[4,3]);
+  u.T(`IZ mín ${fmA(G.izmin)}: abaixo, não regula`,GB.x1-4,Yz(G.izmin)-(GB.det?9:7),fs_,C.mute,'right',C.text);
+  u.T(`metade de Izm, ${fmA(izM/2)}: acima, aquece demais`,GB.x1-4,Yz(izM/2)-(GB.det?9:7),fs_,C.hot,'right',C.text);
+  u.T('região de trabalho',GB.x0+6,(Yz(G.izmin)+Yz(izM/2))/2,fs_,C.ink,'left',C.text);
+  u.T(`Izm = ${fmA(izM)}: queima (acima da escala)`,GB.x0+6,Yz(top)+(GB.det?10:8),fs_,C.hot,'left',C.text);
+  // região da tensão na saída abaixo de Vz
+  a(C.ink,.06,X(0),X(z.vz),P0.yT,P0.yB);u.T('VE < Vz',X(z.vz/2),P0.yT+8,fs_,C.mute,'center',C.text);
+  // faixa da entrada e o retângulo de trabalho
+  a(C.hot,.06,X(vmn),X(vmx),P0.yT,P1.yB);[vmn,vmx].forEach(v=>u.L([[X(v),P0.yT],[X(v),P1.yB]],C.hot,1,[4,4]));
+  u.T('VE mín',X(vmn)-3,P0.yB-8,fs_,C.hot,'right',C.text);u.T('VE máx',X(vmx)+3,P0.yB-8,fs_,C.hot,'left',C.text);
+  gg.strokeStyle=C.hot;gg.lineWidth=1.6;gg.strokeRect(X(vmn),Yz(izM/2),X(vmx)-X(vmn),Yz(G.izmin)-Yz(izM/2));u.T('trabalhe aqui',(X(vmn)+X(vmx))/2,Yz(izM/2)+(GB.det?12:9),fs_,C.hot,'center',C.text);
+  // os dois piores casos
+  if(!oc()){const pr=solveG(vmn,true,true),pa=solveG(vmx,false,true),oz=(x,y,c)=>{gg.beginPath();gg.arc(X(x),Yz(Math.min(top,y)),GB.det?6:4.5,0,7);gg.strokeStyle=c;gg.lineWidth=2;gg.stroke();};
+    oz(vmn,pr.IZ,pr.IZ>=G.izmin?C.ink:C.hot);oz(vmx,pa.IZ,pa.IZ<=izM/2?C.ink:C.hot);
+    const s=solveG(G.VE,G.carga,true);marca(gg,op,0,G.VE,s.V);marca(gg,op,1,G.VE,Math.min(top,s.IZ));}
+  leg('Projeto certo: a curva cheia (com carga) entra no retângulo em VE mín, acima de IZ mín, e a tracejada (sem carga) sai dele em VE máx, abaixo da metade de Izm. Os círculos marcam esses dois piores casos: ficam laranja quando o projeto não atende.');}
+/* ===================== ABA 3: ZENER E TRANSISTOR ===================== */
+const T={vin:12,vz:5.1,Rs:470,IL:.5};
+const BETA=50,TILS=[[.1,'100 mA'],[.25,'250 mA'],[.5,'500 mA'],[1,'1 A']],TVIN=[9,12,15,24];
+const vbe=ic=>.7+VT*Math.log(Math.max(ic,1e-6)/.3);
+function estadoT(){const z=zPor(T.vz),RL=(z.vz-.7)/T.IL;let iz,vb,ve,ib;
+  const ibDe=vb=>{let ve=vb-.7;for(let k=0;k<6;k++){const ic=Math.max(0,ve)/RL;ve=vb-vbe(ic);}return {ve:Math.max(0,ve),ib:Math.max(0,ve)/RL/(BETA+1)};};
+  const f=i=>{const vb=vZ(z,i),e=ibDe(vb);return (T.vin-vb)/T.Rs-i-e.ib;};
+  if(f(1e-11)>0){let a=-11,b=1;for(let k=0;k<50;k++){const m=(a+b)/2;f(10**m)>0?a=m:b=m;}iz=10**((a+b)/2);vb=vZ(z,iz);}
+  else{iz=0;let a=0,b=T.vin;for(let k=0;k<50;k++){const m=(a+b)/2;(T.vin-m)/T.Rs-ibDe(m).ib>0?a=m:b=m;}vb=(a+b)/2;}
+  const e=ibDe(vb);ve=e.ve;ib=e.ib;const il=ve/RL,pt=(T.vin-ve)*il,pz=iz*vb;return {iz,vb,ve,ib,il,pt,pz,reg:iz>=z.izk,izsc:(T.vin-z.vz)/T.Rs};}
+function cenaTrans(){const VH=470,g=prepCena($('#cir'),VW,VH),u=mk(g),z=zPor(T.vz),e=estadoT();HIT=[];
+  const xf=100,yP=90,yG=360,xs=300,xt=520,yt=230,xl=650;
+  u.L([[xf,yP+90],[xf,yP],[xt+10,yP],[xt+10,yt-30]],C.ink);u.L([[xf,yP+126],[xf,yG],[xl,yG]],C.ink);u.L([[xf,yP+90],[xf,yP+102]],C.ink);u.L([[xf,yP+114],[xf,yP+126]],C.ink);bateria(g,u,xf,yP+108,false);lab(u,xf-30,yP+100,[`${T.vin} V`,'entrada'],'right',90);
+  u.P(xs,yP,3,C.ink);u.L([[xs,yP],[xs,130]],C.ink);resV(g,u,xs,170,0);u.L([[xs,210],[xs,yt],[xt-30,yt]],C.ink);u.P(xs,yt,3,C.ink);u.T(`Rs ${fR(T.Rs)}`,xs-20,160,F1,C.ink,'right');
+  u.L([[xs,yt],[xs,268]],C.ink);zenerA(g,u,xs,280,-Math.PI/2,e.iz>=z.izk);u.L([[xs,293],[xs,yG]],C.ink);u.P(xs,yG,3,C.ink);lab(u,xs-20,280,[z.n,`${vir(z.vz)} V`],'right',110);
+  npn(g,u,xt,yt,e.il>0);lab(u,xt+36,yt-8,['TIP31','β ≈ 50'],'left',90);
+  u.L([[xt+10,yt+30],[xt+10,290],[xl,290],[xl,300]],C.ink);resV(g,u,xl,330,0);u.L([[xl,360],[xl,yG]],C.ink);lab(u,xl+24,320,['carga',fIL(T.IL)],'left',80);
+  fluxo(g,'t1',[[xt+10,yP],[xt+10,yt-30]],e.il/1.2);fluxo(g,'t2',[[xt+10,yt+30],[xt+10,290],[xl,290],[xl,300]],e.il/1.2);fluxo(g,'t3',[[xs,210],[xs,yt],[xt-30,yt]],e.ib/.02);fluxo(g,'t4',[[xs,yt],[xs,268]],e.iz/.05);
+  u.T(`base ${q(fV(e.vb))}`,(xs+xt)/2,yt-14,12,C.mute);u.T(`saída ${q(fV(e.ve))}`,(xt+xl)/2+20,278,12,C.hot);
+  leituras(u,700,104,180,[['saída = Vz − VBE',q(fV(e.ve)),1],['corrente na base',q(fmA(e.ib))],['corrente no zener',q(fmA(e.iz)),!e.reg],['P no transistor',q(fP(e.pt)),e.pt>2],['P no zener',q(fP(e.pz))]]);
+  pills(g,u,'vi',20,392,260,TVIN.map(v=>[v,v+' V',T.vin===v]),'entrada');pillsZ(g,u,'z',300,392,580,T.vz,'zener');
+  stpPK(g,u,'T.Rs',20,450,260,'Rs');pills(g,u,'il',300,450,380,TILS.map(([v,t])=>[v,t,T.IL===v]),'corrente da carga');
+  desenhaSel(g);}
+function gTrans(){const z=zPor(T.vz),so=[],ct=[],isc=(T.vin-z.vz)/T.Rs;for(let k=0;k<=80;k++){const il=k/80;so.push([il,il<=isc-z.izk?z.vz:Math.max(0,Math.min(z.vz,T.vin-il*T.Rs))]);const ib=il/(BETA+1);ct.push([il,ib<=isc-z.izk?z.vz-.7:Math.max(0,Math.min(z.vz,T.vin-ib*T.Rs)-.7)]);}
+  const op={t0:0,W:1,zero:0,xlab:'carga',fx:v=>si(v,'A',2),panels:[{lab:'tensão na saída',un:'V',min:0,max:z.vz*1.3,ser:[serV('só zener',C.mute,so,[5,4]),serV('zener e transistor',C.hot,ct)]}]};
+  const gg=plotT(op);if(!oc())marca(gg,op,0,T.IL,estadoT().ve);
+  const lim=Math.max(0,isc-z.izk);leg(`Com o mesmo Rs, o zener sozinho só segura até ${fmA(lim)} de carga; com o transistor, a carga pede ${BETA+1} vezes menos do zener, e a saída fica em Vz − 0,7 V até cerca de ${fmA(lim*(BETA+1))}.`);}
+
+/* ===================== ABA 4: PROTEÇÃO DE ENTRADA ===================== */
+const PR={vin:120,R:10000,vz:3.6,comZ:true};   // vin: 0 a 240 → 0 a 24 V
+const vinP=()=>PR.vin/10,VPMAX=3.6;
+function estadoP(){const v=vinP(),z=zPor(PR.vz);if(!PR.comZ)return {vp:v,iz:0,pr:0,pz:0};
+  if(v<=0)return {vp:0,iz:0,pr:0,pz:0};if(1e-11*PR.R+vZ(z,1e-11)>=v)return {vp:v,iz:0,pr:0,pz:0};let a=-11,b=Math.log10(v/PR.R);
+  for(let k=0;k<60;k++){const m=(a+b)/2,i=10**m;i*PR.R+vZ(z,i)>v?b=m:a=m;}const iz=10**((a+b)/2),vp=Math.min(v,vZ(z,iz));return {vp,iz,pr:iz*iz*PR.R,pz:iz*vp};}
+const adc=v=>Math.max(0,Math.min(4095,Math.round(v/3.3*4095)));
+function cenaProt(){const VH=450,g=prepCena($('#cir'),VW,VH),u=mk(g),e=estadoP(),z=zPor(PR.vz),mal=e.vp>VPMAX;HIT=[];
+  const xf=100,yP=110,yG=320,xr=270,xz=395,xe=570;
+  u.B(xf-50,yP+70,100,80);g.strokeStyle=C.ink;g.lineWidth=1.6;g.beginPath();g.roundRect(xf-50,yP+70,100,80,8);g.stroke();u.T('sensor',xf,yP+98,F1,C.ink);u.T(q(fV(vinP())),xf,yP+122,F2,C.hot);
+  u.L([[xf,yP+70],[xf,yP],[xr-40,yP]],C.ink);resH(g,u,xr,yP,0);u.T(`R ${fR(PR.R)}`,xr,yP-26,F1,C.ink);u.L([[xr+40,yP],[xe-50,yP]],C.ink);u.L([[xf,yP+150],[xf,yG],[xe,yG],[xe,280]],C.ink);
+  if(PR.comZ){u.P(xz,yP,3,C.ink);u.L([[xz,yP],[xz,202]],C.ink);zenerA(g,u,xz,215,-Math.PI/2,e.iz>z.izk);u.L([[xz,228],[xz,yG]],C.ink);u.P(xz,yG,3,C.ink);lab(u,xz+22,206,[z.n,`${vir(z.vz)} V`],'left',90);}
+  else vazio(g,u,xz-24,190,48,50,'sem zener');
+  // ESP32
+  u.B(xe-50,yP-30,160,190);g.strokeStyle=mal?C.hot:C.ink;g.lineWidth=1.8;g.beginPath();g.roundRect(xe-50,yP-30,160,190,8);g.stroke();u.T('ESP32',xe+30,yP+40,F1,mal?C.hot:C.ink);
+  u.T('GPIO34 (ADC)',xe-42,yP-12,11,C.mute,'left');u.P(xe-50,yP,4,mal?C.hot:C.ink);u.T('GND',xe-42,yP+146,11,C.mute,'left');u.L([[xe,yG],[xe,yP+160]],C.ink);
+  u.T(mal?'acima de 3,6 V: o pino se danifica':`leitura do ADC: ${q(String(adc(e.vp)))}`,xe+30,yP+80,12,mal?C.hot:C.ink,'center',C.text,150);
+  if(e.iz>1e-6){fluxo(g,'p1',[[xf,yP+70],[xf,yP],[xz,yP],[xz,202]],Math.min(1,e.iz/.02));fluxo(g,'p2',[[xz,228],[xz,yG],[xf,yG],[xf,yP+150]],Math.min(1,e.iz/.02));}
+  leituras(u,720,104,160,[['tensão no pino',q(fV(e.vp)),mal||1],['corrente no zener',q(fmA(e.iz))],['P no resistor',q(fP(e.pr))],['P no zener',q(fP(e.pz))]]);
+  slider(g,u,'vi',20,372,520,PR.vin,240,C.hot,'tensão do sensor · 0 a 24 V · arraste',v=>{PR.vin=v;});
+  pills(g,u,'r',570,372,310,[[1000,'1 kΩ'],[10000,'10 kΩ']].map(([v,t])=>[v,t,PR.R===v]),'resistor');
+  pills(g,u,'pz',20,426,520,[['3.3','3,3 V',PR.comZ&&PR.vz===3.3],['3.6','3,6 V',PR.comZ&&PR.vz===3.6],['sem','sem zener',!PR.comZ]],'zener de proteção');
+  desenhaSel(g);}
+function gProt(){const sv={...PR},s0=[],s1=[];for(let k=0;k<=96;k++){const v=k/4;PR.vin=v*10;PR.comZ=false;s0.push([v,estadoP().vp]);PR.comZ=sv.comZ;s1.push([v,estadoP().vp]);}Object.assign(PR,sv);
+  const op={t0:0,W:24,zero:0,xlab:'sensor',fx:v=>si(v,'V',2),panels:[{lab:'tensão no pino',un:'V',min:0,max:6,ser:[serV('sem zener',C.mute,s0,[5,4]),serV(PR.comZ?'com zener':'',C.hot,PR.comZ?s1:[])],refs:[{y:VPMAX,t:'3,6 V: máximo do pino',c:C.hot},{y:3.3,t:'3,3 V: fundo de escala do ADC'}]}]};
+  const gg=plotT(op);if(!oc())marca(gg,op,0,vinP(),estadoP().vp);
+  leg('O zener corta o que passa de Vz e o resistor absorve a sobra. Repare no começo da curva: o joelho do zener de baixa tensão é suave, e ele já desvia corrente antes de Vz, o que tira um pouco da leitura perto do fundo de escala.');}
+
+/* ===================== REGISTRO DAS CENAS ===================== */
+const CENAS={
+  curva:{
+    desenha:cenaCurva,grafs:[['c','curva do zener']],gdraw:{c:gCurva},estatico:true,anima:()=>true,
+    botao(k){if(k==='vs-')K.vs=Math.max(0,K.vs-1);else if(k==='vs+')K.vs=Math.min(200,K.vs+1);else if(k==='inv')K.inv=!K.inv;else{const [a,v]=k.split('-');if(a==='r')K.R=+v;else if(a==='z')K.vz=+v;}},
+    arrasta:arrastaSL,popHTML:()=>'',
+    textos(){const z=zPor(K.vz),Vs=vsK(),o=operaK(z,Vs,K.R,K.inv),zo=zonaK(z,o.i,K.inv);let h,p;
+      if(K.inv){h='em direta';p=`Ligado ao contrário, o zener é um diodo comum: conduz com cerca de ${fV(vF(Math.max(o.i,1e-4)))} e a corrente fica (${fV(Vs)} − ${fV(o.v)}) ÷ ${fR(K.R)} = ${fmA(o.i)}. Para regular, o zener trabalha em reversa: catodo no positivo.`;}
+      else if(zo==='abaixo do joelho'||zo==='no joelho'){h=zo;p=`A fonte (${fV(Vs)}) ainda não passa de Vz com folga: a corrente no zener é só ${fmA(o.i)}, abaixo do Izk de ${fmA(z.izk)}, e a tensão nele ainda acompanha a fonte. Ele regula a partir do joelho.`;}
+      else if(zo==='acima de Izm'){h='acima de Izm';p=`A corrente passou da máxima: P = ${fV(o.v)} × ${fmA(o.i)} = ${fP(o.i*o.v)}, mais que 1 W. O zener esquenta além do limite e queima. Aumente o resistor.`;}
+      else{h=`regulando · ${fV(o.v)}`;p=`Em reversa, depois do joelho, a tensão no ${z.n} fica perto de ${vir(z.vz)} V e o resto da fonte fica no resistor: I = (${fV(Vs)} − ${fV(o.v)}) ÷ ${fR(K.R)} = ${fmA(o.i)}. Mudar a fonte muda a corrente, quase não a tensão.`;}
+      return [h,p];},
+    tabela(){if(oc())return null;const z=zPor(K.vz),o=operaK(z,vsK(),K.R,K.inv);return {t:`${z.n} (1 W)`,L:[['Vz (em Izt)',`${vir(z.vz)} V`],['Izt (corrente de teste)',fmA(z.izt)],['Zzt (resistência dinâmica)',fR(z.zzt)],['Izk (joelho)',fmA(z.izk)],['Izm = 1 W ÷ Vz',fmA(izm(z))],['tensão no zener',fV(o.v),1],['corrente',fmA(o.i)],['potência',fP(o.i*o.v)]]};},
+    ctx:['O que é a resistência dinâmica Zzt?','É o quanto a tensão do zener muda com a corrente, na região de trabalho: ΔV = Zzt · ΔI. No 1N4733A, Zzt = 7 Ω: se a corrente variar 10 mA, a tensão varia só 70 mV. Quanto menor o Zzt, melhor ele regula. Os zeners perto de 6 V têm o menor Zzt; os de baixa tensão têm o joelho mais suave.'],
+    dicas:()=>'<button data-a="120">12 V</button><button data-a="40">4 V</button><button data-a="200">20 V</button>',
+    acao(a){K.vs=+a;},
+    calc(){const z=zPor(K.vz),Vs=vsK(),o=operaK(z,Vs,K.R,K.inv);return {t:'Zener com resistor',L:[ln('I ≈ (Vs − Vz) ÷ R',Vs>z.vz?`(${fV(Vs)} − ${vir(z.vz)} V) ÷ ${fR(K.R)} = ${H(fmA((Vs-z.vz)/K.R))}`:'0 (abaixo de Vz)'),ln('simulado',`${fmA(o.i)} com ${fV(o.v)}`),'',ln('Pz = Vz · Iz',fP(o.i*o.v)),ln('Izm = Pmáx ÷ Vz',`1 W ÷ ${vir(z.vz)} V = ${fmA(izm(z))}`),ln('R mínimo = (Vs − Vz) ÷ Izm',Vs>z.vz?fR((Vs-z.vz)/izm(z)):'—')],p:'Para regular, a corrente no zener precisa ficar entre Izk e Izm. Na prática, projeta-se com uma folga acima de Izk.'};},
+    roteiro(){return {nome:'1N4733A (5,1 V) com 12 V e 220 Ω',inicio:()=>{K.vz=5.1;K.vs=120;K.R=220;K.inv=false;},passos:[
+      {t:'Corrente no zener',tx:'O zener de 5,1 V está em reversa, com a fonte de 12 V e o resistor de 220 Ω. Calcule a corrente: I = (Vs − Vz) ÷ R.',num:(12-5.1)/220,un:['mA','A'],ex:'(12 − 5,1) ÷ 220 ≈ 31,4 mA.'},
+      {t:'Potência no zener',tx:'Calcule a potência no zener: P = Vz · I.',num:5.1*(12-5.1)/220,un:['mW','W'],ex:'5,1 × 31,4 mA ≈ 0,16 W.'},
+      {t:'Corrente máxima',tx:'O 1N4733A é de 1 W. Qual é a corrente máxima nele? Izm = P ÷ Vz.',num:1/5.1,un:['mA','A'],ex:'1 ÷ 5,1 ≈ 196 mA.'},
+      {t:'Variar a fonte',tx:'Leve a fonte a 20 V e compare: a corrente muda muito, mas a tensão no zener quase não muda. Qual é a tensão no zener agora?',num:vZ(zPor(5.1),(20-5.1)/220),un:['V','mV'],ex:'Cerca de 5,1 V: o zener segura a tensão.'},
+      {t:'Abaixo do joelho',tx:'Baixe a fonte para 4 V. O que acontece?',sel:['o zener sai da ruptura e a tensão nele acompanha a fonte','o zener continua em 5,1 V','o zener entra em curto'],ans:0,ex:'Abaixo de Vz, quase não há corrente e o zener não regula.'}]};}
+  },
+  reg:{
+    desenha:cenaReg,grafs:[['v','saída e IZ × VE']],gdraw:{v:gReg},estatico:true,anima:()=>true,
+    botao(k){if(k==='ve-')G.VE=Math.max(0,+(G.VE-.1).toFixed(1));else if(k==='ve+')G.VE=Math.min(30,+(G.VE+.1).toFixed(1));else if(k==='vmin')G.VE=veMin();else if(k==='vmax')G.VE=veMax();
+      else if(k==='carga')G.carga=!G.carga;else if(k==='troca')trocaG();else{const [a,v]=k.split('-');if(a==='ven'){G.VEn=+v;G.VE=+v;}else if(a==='z')G.vz=+v;else if(a==='izm')G.izmin=+v;}},
+    arrasta:arrastaSL,
+    popHTML(k){if(k!=='rs')return '';const pk=G.serie==='E12'?'G.Rs12':'G.Rs24',s=solveG(G.VE,G.carga,false),P=s.IT*s.IT*G.Rs;
+      return topo('resistor série',fR(G.Rs))+row('série',seg('serie',[['E12','E12'],['E24','E24']],G.serie))+lst(pk,'valor')+row('potência',sel('pot',PW.map(([v,t])=>[v,t]),G.pr))
+        +nota(`Faixas: ${faixasTxt(G.Rs,G.serie)}. Agora dissipa ${fP(P)} de ${nomeP(G.pr)}; use pelo menos o dobro do que ele dissipa no pior caso (VE máx).`);},
+    age(a,v){if(a==='serie'){G.serie=v;const L=v==='E12'?SER12:SER24;G.Rs=L[ix(L,G.Rs)];}else if(a==='pot')G.pr=+v;},
+    textos(){const z=zPor(G.vz),s=solveG(G.VE,G.carga,false),Pz=s.V*s.IZ,PR=s.IT*s.IT*G.Rs;let h,p;
+      if(G.zq&&G.rq){h='zener e Rs queimados';p='O zener passou de 1 W e entrou em curto; com ele em curto, o Rs ficou com a entrada inteira e também queimou. Aumente o Rs, escolha a potência dele e troque os componentes queimados.';}
+      else if(G.zq){h='zener queimado';p=`O zener passou de 1 W e entrou em curto: a saída foi a zero e toda a corrente, VE ÷ Rs = ${fmA(s.IT)}, passa por ele. Aumente o Rs e troque os componentes queimados.`;}
+      else if(G.rq){h='Rs queimado';p=`O Rs dissipou mais que os ${nomeP(G.pr)} dele e abriu: a saída foi a zero. Escolha uma potência de pelo menos o dobro da calculada no pior caso, com VE máx e sem carga.`;}
+      else if(s.IZ<z.izk*.5){h='abaixo de Vz · sem regulação';p=`Com VE = ${fV(G.VE)}, a corrente do Rs não sobra para o zener: ${G.carga?'a carga leva tudo e ':''}a saída fica em ${fV(s.V)}, abaixo de Vz. Aumente VE ou diminua o Rs.`;}
+      else if(s.IZ<G.izmin){h='perto do joelho';p=`IZ = ${fmA(s.IZ)}, abaixo dos ${fmA(G.izmin)} adotados: o zener ainda segura, mas no joelho a tensão começa a cair. Diminua o Rs.`;}
+      else{h=`regulando · ${fV(s.V)}`;p=`O Rs leva IT = (${fV(G.VE)} − ${fV(s.V)}) ÷ ${fR(G.Rs)} = ${fmA(s.IT)}. A carga usa ${fmA(s.IL)}, e o resto, ${fmA(s.IZ)}, passa pelo zener. Se VE subir, IT sobe e só o zener recebe a diferença: a saída quase não muda.`;}
+      if(!G.zq&&!G.rq&&Pz>PZMAX/2)av(1,`O zener dissipa ${fP(Pz)}, mais que metade de 1 W: perto do limite.`);
+      if(!G.zq&&!G.rq&&PR>G.pr/2)av(1,`O Rs dissipa ${fP(PR)}, mais que metade dos ${nomeP(G.pr)}: escolha uma potência maior.`);
+      av(0,`Confira o projeto nos dois extremos da faixa: VE mín (${fV(veMin())}) com a carga ligada, para regular, e VE máx (${fV(veMax())}) com a carga desligada, para não queimar.`);
+      return [h,p];},
+    tabela(){if(oc())return null;const z=zPor(G.vz),s=solveG(G.VE,G.carga,false),a=solveG(veMin(),true,true),b=solveG(veMax(),false,true);return {t:'Valores do regulador',L:[['zener',`${z.n} · ${vir(z.vz)} V · 1 W`],['VE agora',fV(G.VE)],['faixa da entrada',`${fV(veMin())} a ${fV(veMax())}`],['Rs',`${fR(G.Rs)} · ${nomeP(G.pr)} · ${G.serie}`],['carga',G.carga?`${fIL(G.IL)} (${fR(RLg())})`:'desligada'],['saída',fV(s.V),1],
+      ['IZ em VE mín, com carga',fmA(a.IZ)],['IZ em VE máx, sem carga',fmA(b.IZ)],['P no zener (VE máx, sem carga)',fP(b.V*b.IZ)],['P no Rs (VE máx)',fP((veMax()-b.V)**2/G.Rs)],['variação da saída',si(b.V-a.V,'V')]]};},
+    ctx:['Como se projeta o regulador com zener?','Escolha o zener pela tensão de saída. Calcule o Rs na pior situação para regular, com VE mín e a carga máxima: Rs = (VE mín − Vz) ÷ (IL máx + IZ mín), com IZ mín de 5 a 10 mA, e use o valor comercial logo abaixo. Confira as potências na pior situação para aquecer, com VE máx e a carga desligada: IZ = (VE máx − Vz) ÷ Rs e Pz = Vz · IZ, abaixo de metade da potência do zener; PRs = (VE máx − Vz)² ÷ Rs, com resistor de pelo menos o dobro.'],
+    dicas:()=>(G.zq||G.rq?'<button data-a="troca">trocar os queimados</button>':'')+'<button data-a="calc">usar o Rs calculado</button><button data-a="vmin">VE mín</button><button data-a="vmax">VE máx</button>',
+    acao(a){if(a==='calc'){const z=zPor(G.vz),rs=(veMin()-z.vz)/(G.IL+G.izmin),L=G.serie==='E12'?SER12:SER24;G.Rs=[...L].reverse().find(v=>v<=rs)||L[0];}else if(a==='troca')trocaG();else if(a==='vmin')G.VE=veMin();else if(a==='vmax')G.VE=veMax();},
+    calc(){const z=zPor(G.vz),vmn=veMin(),vmx=veMax(),rs=(vmn-z.vz)/(G.IL+G.izmin),L=G.serie==='E12'?SER12:SER24,rc=[...L].reverse().find(v=>v<=rs)||L[0],iz=(vmx-z.vz)/G.Rs,pr=(vmx-z.vz)**2/G.Rs;
+      return {t:'Projeto do regulador com zener',L:[ln('Izm = Pz ÷ Vz',`1 W ÷ ${vir(z.vz)} V = ${fmA(izm(z))}`),ln('Rs = (VE mín − Vz) ÷ (IL + IZ mín)',`(${vir(vmn)} − ${vir(z.vz)}) ÷ (${fIL(G.IL)} + ${fmA(G.izmin)}) = ${H(fR(rs))}`),ln(`comercial logo abaixo (${G.serie})`,fR(rc)),'',
+        ln(`com Rs = ${fR(G.Rs)}:`,''),ln('IZ = (VE máx − Vz) ÷ Rs, sem carga',fmA(iz)),ln('Pz = Vz · IZ',`${fP(z.vz*iz)} (limite: 0,5 W)`),ln('PRs = (VE máx − Vz)² ÷ Rs',`${fP(pr)} → resistor de ${nomeP((PW.find(x=>x[0]>=2*pr)||PW[PW.length-1])[0])} ou mais`),
+        ln('IT = (VE mín − Vz) ÷ Rs',fmA((vmn-z.vz)/G.Rs)),ln('IZ = IT − IL, na pior condição',fmA((vmn-z.vz)/G.Rs-G.IL))],
+      p:'Rs maior que o calculado deixa o zener sem corrente em VE mín; Rs menor demais esquenta o zener e o Rs em VE máx sem carga.'};},
+    roteiro(){return {nome:'5,1 V e 20 mA com entrada de 12 V ± 10%',inicio:()=>{Object.assign(G,{VEn:12,VE:12,vz:5.1,Rs:470,serie:'E12',pr:.25,carga:true,IL:.02,izmin:.01,zq:false,rq:false});},passos:[
+      {t:'Corrente máxima do zener',tx:'O 1N4733A é de 5,1 V e 1 W. Calcule Izm = Pz ÷ Vz.',num:1/5.1,un:['mA','A'],ex:'1 ÷ 5,1 ≈ 196 mA.'},
+      {t:'Calcular o Rs',tx:'A entrada vai de 10,8 V a 13,2 V; a carga é de 20 mA e IZ mín, 10 mA. Calcule Rs = (VE mín − Vz) ÷ (IL + IZ mín).',num:(10.8-5.1)/.03,un:['Ω','kΩ'],ex:'(10,8 − 5,1) ÷ 0,03 = 190 Ω.'},
+      {t:'Escolher o Rs comercial',tx:'Clique no Rs (ou no botão Rs) e escolha o valor E12 logo abaixo de 190 Ω. O passo avança sozinho.',ok:()=>G.Rs===180,ex:'180 Ω: com ele, sobra pelo menos IZ mín em VE mín.'},
+      {t:'Potência no zener',tx:'Com VE máx (13,2 V) e a carga desligada, toda a corrente passa pelo zener: IZ = (13,2 − 5,1) ÷ 180. Calcule Pz = Vz · IZ.',num:5.1*8.1/180,un:['W','mW'],ex:'IZ = 45 mA; Pz ≈ 0,23 W, abaixo de 0,5 W.'},
+      {t:'Potência do Rs',tx:'PRs = (13,2 − 5,1)² ÷ 180 ≈ 0,36 W. Escolha no Rs uma potência de pelo menos o dobro. O passo avança sozinho.',ok:()=>G.pr>=2*8.1*8.1/180,ex:'1 W: mais que o dobro de 0,36 W.'}]};}
+  },
+  trans:{
+    desenha:cenaTrans,grafs:[['v','saída × carga']],gdraw:{v:gTrans},estatico:true,anima:()=>true,
+    botao(k){const [a,v]=k.split('-');if(a==='vi')T.vin=+v;else if(a==='z')T.vz=+v;else if(a==='il')T.IL=+v;},
+    popHTML:()=>'',
+    textos(){const z=zPor(T.vz),e=estadoT();let h,p;
+      if(T.vin<z.vz+1.5){h='entrada baixa demais';p=`A entrada (${T.vin} V) não passa de Vz com folga: o zener não regula e a saída cai.`;}
+      else if(!e.reg){h='fora de regulação';p=`A base pede ${fmA(e.ib)} e o Rs só entrega ${fmA(e.izsc)}: sobra menos que o Izk para o zener, e a saída cai para ${fV(e.ve)}. Diminua o Rs.`;}
+      else{h=`regulando · ${fV(e.ve)}`;p=`O zener fixa a base em ${fV(e.vb)}; o emissor segue a base, 0,7 V abaixo: saída de ${fV(e.ve)}. A carga de ${fIL(T.IL)} passa pelo transistor; a base só pede ${fIL(T.IL)} ÷ ${BETA+1} = ${fmA(e.ib)}, e o zener fica com ${fmA(e.iz)}.`;}
+      if(e.pt>2)av(1,`O transistor dissipa ${fP(e.pt)}: precisa de dissipador.`);
+      return [h,p];},
+    tabela(){if(oc())return null;const z=zPor(T.vz),e=estadoT();return {t:'Valores do regulador série',L:[['entrada',`${T.vin} V`],['zener',`${z.n} · ${vir(z.vz)} V`],['base',fV(e.vb)],['saída',fV(e.ve),1],['carga',fIL(T.IL)],['corrente na base',fmA(e.ib)],['corrente no zener',fmA(e.iz)],['P no transistor',fP(e.pt)],['P no zener',fP(e.pz)]]};},
+    ctx:['Por que a saída é 0,7 V menor que Vz?','O transistor está ligado como seguidor de emissor: a tensão do emissor acompanha a da base, menos a queda base-emissor (VBE ≈ 0,7 V). Para uma saída de 5 V, escolha um zener de cerca de 5,6 V. É o mesmo princípio dos reguladores integrados, como o 7805, que ainda corrigem a variação de VBE com a carga e a temperatura.'],
+    dicas:()=>'<button data-a="il-1">carga de 1 A</button>',
+    acao(a){if(a==='il-1')T.IL=1;},
+    calc(){const z=zPor(T.vz),e=estadoT();return {t:'Zener e transistor',L:[ln('saída = Vz − 0,7 V',`${vir(z.vz)} − 0,7 = ${H(fV(z.vz-.7))}`),ln('IB = IL ÷ (β + 1)',`${fIL(T.IL)} ÷ ${BETA+1} = ${fmA(T.IL/(BETA+1))}`),ln('IRs = (Vin − Vz) ÷ Rs',`(${T.vin} − ${vir(z.vz)}) ÷ ${fR(T.Rs)} = ${fmA((T.vin-z.vz)/T.Rs)}`),ln('Iz = IRs − IB',fmA(e.iz)),'',ln('P no transistor = (Vin − Vsaída) · IL',fP(e.pt))],p:'O transistor divide a corrente da carga por β para o zener: com β = 50, uma carga de 1 A pede só 20 mA da base.'};},
+    roteiro(){return {nome:'5,1 V com transistor e 500 mA',inicio:()=>{Object.assign(T,{vin:12,vz:5.1,Rs:470,IL:.5});},passos:[
+      {t:'Tensão de saída',tx:'O zener de 5,1 V fixa a base. Qual é a tensão na saída (emissor)?',num:4.4,un:['V','mV'],ex:'5,1 − 0,7 = 4,4 V.'},
+      {t:'Corrente na base',tx:'A carga pede 500 mA e o β do transistor é 50. Calcule IB = IL ÷ (β + 1).',num:.5/51,un:['mA','A'],ex:'0,5 ÷ 51 ≈ 9,8 mA.'},
+      {t:'Corrente no zener',tx:'Pelo Rs de 470 Ω passam (12 − 5,1) ÷ 470 ≈ 14,7 mA. Quanto sobra para o zener?',num:(12-5.1)/470-.5/51,un:['mA','A'],ex:'14,7 − 9,8 ≈ 4,9 mA: acima do Izk.'},
+      {t:'Potência no transistor',tx:'Calcule a potência no transistor: P = (Vin − Vsaída) · IL.',num:(12-4.4)*.5,un:['W','mW'],ex:'7,6 × 0,5 = 3,8 W: precisa de dissipador.'},
+      {t:'Carga de 1 A',tx:'Escolha a carga de 1 A. O passo avança sozinho.',ok:()=>T.IL===1,ex:'Com 1 A, a base pede uns 20 mA, mais que o Rs entrega: diminua o Rs.'}]};}
+  },
+  prot:{
+    desenha:cenaProt,grafs:[['v','pino × sensor']],gdraw:{v:gProt},estatico:true,anima:()=>true,
+    botao(k){if(k==='vi-')PR.vin=Math.max(0,PR.vin-1);else if(k==='vi+')PR.vin=Math.min(240,PR.vin+1);else{const [a,v]=k.split('-');if(a==='r')PR.R=+v;else if(a==='pz'){if(v==='sem')PR.comZ=false;else{PR.comZ=true;PR.vz=+v;}}}},
+    arrasta:arrastaSL,popHTML:()=>'',
+    textos(){const e=estadoP(),z=zPor(PR.vz),v=vinP();let h,p;
+      if(!PR.comZ){h=e.vp>VPMAX?'pino em perigo':'sem proteção';p=`Sem o zener, a entrada não desvia corrente e o pino recebe a tensão inteira do sensor: ${fV(v)}. Acima de 3,6 V, o pino do ESP32 se danifica.`;}
+      else if(v<=z.vz*.8){h=`leitura ${adc(e.vp)}`;p=`Abaixo de Vz, o zener quase não conduz: o pino recebe ${fV(e.vp)} e o ADC lê ${adc(e.vp)} de 4 095.`;}
+      else{h=`grampeado em ${fV(e.vp)}`;p=`Acima de Vz, o zener conduz e segura o pino em ${fV(e.vp)}; a sobra, ${fV(v-e.vp)}, fica no resistor: Iz = ${fV(v-e.vp)} ÷ ${fR(PR.R)} = ${fmA(e.iz)}. O resistor limita a corrente para o zener não queimar.`;}
+      if(PR.comZ&&PR.vz===3.3)av(0,'O zener de 3,3 V tem o joelho suave: começa a conduzir antes de 3,3 V e tira um pouco da leitura perto do fundo de escala. O de 3,6 V protege no limite do pino e atrapalha menos a leitura.');
+      if(PR.comZ&&e.pr>.25)av(1,`O resistor dissipa ${fP(e.pr)}, mais que 1/4 W.`);
+      return [h,p];},
+    tabela(){if(oc())return null;const e=estadoP();return {t:'Valores da proteção',L:[['sensor',fV(vinP())],['resistor',fR(PR.R)],['zener',PR.comZ?`${zPor(PR.vz).n} · ${vir(PR.vz)} V`:'sem zener'],['tensão no pino',fV(e.vp),1],['leitura do ADC (12 bits)',String(adc(e.vp))],['corrente no zener',fmA(e.iz)],['P no resistor',fP(e.pr)],['P no zener',fP(e.pz)]]};},
+    ctx:['Quando usar essa proteção?','Quando um sinal externo pode passar do que o pino aceita: um sensor alimentado em 12 V, um cabo longo que pega picos, um botão numa máquina. O zener com resistor é a proteção mais simples. Se o sinal tiver uma faixa conhecida e maior que 3,3 V (por exemplo, 0 a 10 V), use antes um divisor de tensão, para aproveitar a escala inteira do ADC, e deixe o zener só para os picos.'],
+    dicas:()=>'<button data-a="240">24 V</button><button data-a="30">3,0 V</button>',
+    acao(a){PR.vin=+a;},
+    calc(){const v=vinP(),vz=PR.vz;return {t:'Proteção com zener',L:[ln('Iz = (Vsensor − Vz) ÷ R',v>vz?`(${fV(v)} − ${vir(vz)} V) ÷ ${fR(PR.R)} = ${H(fmA((v-vz)/PR.R))}`:'≈ 0 (abaixo de Vz)'),ln('P no resistor = (Vsensor − Vz)² ÷ R',v>vz?fP((v-vz)**2/PR.R):'≈ 0'),ln('P no zener = Vz · Iz',v>vz?fP(vz*(v-vz)/PR.R):'≈ 0'),'',ln('leitura do ADC = V ÷ 3,3 × 4 095',String(adc(estadoP().vp)))],p:'Com 10 kΩ, mesmo 24 V dão só 2 mA no zener: proteção barata e fria. Com 1 kΩ, a corrente e o calor ficam dez vezes maiores.'};},
+    roteiro(){return {nome:'Sensor de 12 V protegido por zener',inicio:()=>{Object.assign(PR,{vin:120,R:10000,vz:3.6,comZ:true});},passos:[
+      {t:'Corrente no zener',tx:'O sensor está em 12 V, com resistor de 10 kΩ e zener de 3,6 V. Calcule a corrente no zener: (12 − 3,6) ÷ 10 kΩ.',num:(12-3.6)/1e4,un:['mA','A','µA'],ex:'8,4 ÷ 10 000 = 0,84 mA.'},
+      {t:'Potência no resistor',tx:'Calcule a potência no resistor: (12 − 3,6)² ÷ 10 kΩ.',num:(12-3.6)**2/1e4,un:['mW','W'],ex:'8,4² ÷ 10 000 ≈ 7 mW.'},
+      {t:'Tirar o zener',tx:'Escolha “sem zener” e veja a tensão no pino. O passo avança sozinho.',ok:()=>!PR.comZ,ex:'Sem o zener, o pino recebe os 12 V.'},
+      {t:'O que acontece com o pino?',tx:'Sem o zener, com 12 V no sensor, o que acontece com o pino do ESP32?',sel:['passa de 3,6 V e se danifica','fica em 3,3 V','lê 4 095 e nada acontece'],ans:0,ex:'O pino aceita no máximo 3,6 V.'},
+      {t:'Voltar a proteger',tx:'Escolha o zener de 3,6 V de novo. O passo avança sozinho.',ok:()=>PR.comZ&&PR.vz===3.6,ex:'Com o zener, o pino fica grampeado.'}]};}
+  }
+};
+const CENA=()=>CENAS[S.cena];
+const cenaPP=()=>S.cena+(S.sub[S.cena]?'_'+S.sub[S.cena]:'');
+function cena(){CENA().desenha();}
+
+/* ---------- gráfico: abas e despacho ---------- */
+function grafico(){const c=CENA();$('.gbox').hidden=!c.grafs;if(!c.grafs)return;const L=c.grafs,cur=S.g[S.cena]||L[0][0],tk=cenaPP()+'|'+cur;
+  ['#gtabs','#ztabs'].forEach(id=>{const el=$(id);if(el.dataset.k!==tk){el.dataset.k=tk;el.innerHTML=L.map(([v,t])=>`<button data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('');}});
+  c.gdraw[cur]();
+  if(ZM.on)$('#zdica').textContent='Passe o mouse sobre o gráfico para ler cada ponto, como com os cursores do osciloscópio.';}
+function entra(){fecha();ZM.on=true;ZM.mx=ZM.my=null;$('#zoom').hidden=false;grafico();$('#zx').focus();}
+function sai(){ZM.on=false;$('#zoom').hidden=true;grafico();}
+
+/* ---------- textos ---------- */
+const avisos=[];const av=(q,t)=>avisos.push([q?'q':'',t]);
+let ctxAberto=false,tabAberto=false;
+function textos(){avisos.length=0;let h,p;const c=CENA();
+  if(oc()){h='tarefa do desafio';p=S.congela?'O gráfico mostra o circuito com um valor escondido. Entre no gráfico e leia com o cursor o que a tarefa pede.':'Responda no painel do desafio. Os valores calculados ficam escondidos até você conferir; as medidas da cena e do gráfico continuam valendo.';}
+  else [h,p]=c.textos();
+  // tabela (opcional): c.tabela() devolve {t:título, L:[[rótulo, valor, destaque]]}; aparece fechada, como a pergunta de contexto
+  const tb=c.tabela?c.tabela():null,tt=tb?`<details data-k="tab"${tabAberto?' open':''}><summary>${tb.t}</summary><table>${tb.L.filter(Boolean).map(r=>`<tr><td>${r[0]}</td><td${r[2]?' class="h"':''}>${r[1]}</td></tr>`).join('')}</table></details>`:'';
+  const ch=tt+`<details data-k="ctx"${ctxAberto?' open':''}><summary>${c.ctx[0]}</summary>${c.ctx[1]}</details>`;
+  if($('#cap-h').textContent!==h)$('#cap-h').textContent=h;if($('#cap-p').textContent!==p)$('#cap-p').textContent=p;
+  const ah=(oc()?[]:avisos).map(([q,t])=>`<li class="${q}">${t}</li>`).join('');if($('#av').innerHTML!==ah)$('#av').innerHTML=ah;
+  if($('#ctx').dataset.h!==ch){$('#ctx').innerHTML=ch;$('#ctx').dataset.h=ch;}}
+
+/* ---------- ajustes do componente ---------- */
+// valores ajustáveis: 'OBJ.campo': [objeto, campo, lista, formato]; depois de mudar, refaz(objeto) recomeça o trecho atual com os valores novos
+const PK={'G.Rs12':[G,'Rs',SER12,fR],'G.Rs24':[G,'Rs',SER24,fR],'G.IL':[G,'IL',ILS,fIL],'T.Rs':[T,'Rs',RSL,fR]};
+function refaz(o){}
+function popHTML(k){return CENA().popHTML(k)||topo('','');}
+const travado=()=>!!(S.des&&!S.des.done&&!S.des.last&&!(S.des.items[S.des.k]||{}).livre);
+function abre(k){if(travado()){const sp=$('#hint span');if(sp)sp.textContent='durante a tarefa, responda no painel do desafio';return;}
+  if(k.startsWith('pk:')){const p=k.split(':'),[o,f,L]=PK[p[1]];o[f]=L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+p[2])))];refaz(o);fecha();atualiza();return;}
+  if(k.startsWith('b:')&&CENA().botao){fecha();CENA().botao(k.slice(2));atualiza();return;}
+  if((CENA().troca||[]).includes(k)){alterna(k);return;}
+  const pop=$('#pop');SEL={k};pop.innerHTML=popHTML(k);pop.hidden=false;posiciona();}
+function fecha(){$('#pop').hidden=true;SEL=null;}
+function posiciona(){const pop=$('#pop'),rs=HIT.filter(r=>casa(SEL,r));if(!rs.length){fecha();return;}const cv=$('#cir').getBoundingClientRect(),r=rs[0];
+  const rx=cv.left+TR.ox+r.x*TR.k,ry=cv.top+TR.oy+r.y*TR.k,rw=r.w*TR.k,rh=r.h*TR.k,pw=pop.offsetWidth,ph=pop.offsetHeight;
+  let left=rx+rw+14,top=ry+rh/2-ph/2;if(left+pw>innerWidth-8){left=rx-pw-14;if(left<8){left=rx+rw/2-pw/2;top=ry+rh+12;if(top+ph>innerHeight-8)top=ry-ph-12;}}
+  pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,left))+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,top))+'px';}
+function redesenhaPop(){if(SEL)$('#pop').innerHTML=popHTML(SEL.k);}
+// o range continua vivo durante o arrasto: troca só os outros blocos do popover
+function remendaPop(){const pop=$('#pop'),t=document.createElement('div');t.innerHTML=popHTML(SEL.k);const a=[...pop.children],b=[...t.children];if(a.length!==b.length){redesenhaPop();return;}
+  a.forEach((el,k)=>{if(!el.querySelector('input[type=range]'))el.replaceWith(b[k]);});}
+function alterna(k){if(travado())return;CENA().alterna(k);atualiza();redesenhaPop();}
+function age(a,v,d,k){
+  if(a==='fecha'){fecha();cena();return;}
+  if(a==='ld'||a==='lv'){const [o,f,L]=PK[k];o[f]=a==='lv'?L[+v]:L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+d)))];refaz(o);}
+  else if(a==='set'){const [o,f]=PK[k];o[f]=+v;refaz(o);}
+  else if(CENA().age)CENA().age(a,v,d,k);
+  atualiza();if(a==='lv'){remendaPop();return;}redesenhaPop();}
+
+/* ---------- as contas (botão τ) ---------- */
+const ln=(a,b)=>`${a}${b?`  <span class="c">${b}</span>`:''}`,H=t=>`<span class="h">${t}</span>`;
+function calcula(){if(oc()){$('#calc-h').textContent='Durante o desafio';$('#calc-c').innerHTML='<p>As contas ficam escondidas até você conferir a resposta da tarefa.</p>';return;}
+  const c=CENA().calc();$('#calc-h').textContent=c.t;$('#calc-c').innerHTML=`<div class="conta">${c.L.join('\n')}</div><p class="s">${c.p}</p>`;}
+
+/* ---------- passo a passo ---------- */
+// cada cena (e cada subaba) tem um roteiro; os números ficam congelados no início
+let PP=null;
+function roteiro(){return CENA().roteiro();}
+function passoInicia(){const R=roteiro();if(R.inicio)R.inicio();PP={cena:cenaPP(),nome:R.nome,passos:R.passos,i:0,errs:0,fb:null,done:false};fecha();atualiza();desenhaPasso();}
+const passoAtual=()=>PP&&!PP.done?PP.passos[PP.i]:null;
+function passoAvanca(ex){PP.fb={ok:true,t:ex||'Certo.'};PP.i++;if(PP.i>=PP.passos.length)PP.done=true;}
+function passoTick(){const p=passoAtual();if(!p||PP.cena!==cenaPP())return;if(p.ok&&p.ok()){passoAvanca(p.ex);if(!$('#passp').hidden)desenhaPasso();}}
+function passoConfere(){const p=passoAtual();if(!p)return;
+  if(p.num!==undefined){const v=parseNum($('#pp-v').value)*UM[$('#pp-u').value];if(isFinite(v)&&Math.abs(v-p.num)<=Math.abs(p.num)*.03)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Confira a conta, as unidades e os prefixos.'};}}
+  else if(p.sel){const v=$('#pp-s').value;if(v!==''&&+v===p.ans)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Não é essa. Releia o passo.'};}}
+  desenhaPasso();}
+function passoHTML(){if(!PP||PP.cena!==cenaPP())return `<p class="task">O passo a passo resolve o circuito que está aberto, uma conta de cada vez, e pede as manobras na cena. Ele começa com valores próprios. Para outro circuito, escolha-o na cena antes de começar.</p><button class="bt" data-a="ppNovo">começar com este circuito</button>`;
+  let h=`<p class="nota">${PP.nome} · erros: ${PP.errs}</p><ol class="passos">${PP.passos.map((p,i)=>`<li class="${PP.done||i<PP.i?'feito':i===PP.i?'agora':''}">${p.t}</li>`).join('')}</ol>`;
+  if(PP.fb)h+=`<p class="fb ${PP.fb.ok?'ok':'no'}">${PP.fb.t}</p>`;
+  if(PP.done)return h+`<p class="task">Roteiro concluído com ${PP.errs} erro${PP.errs===1?'':'s'}.</p><button class="bt" data-a="ppNovo">recomeçar</button>`;
+  const p=PP.passos[PP.i];h+=`<h3>${PP.i+1}. ${p.t}</h3><p class="task">${p.tx}</p>`;
+  if(p.num!==undefined)h+=`<div class="fld"><span>valor</span><span><input id="pp-v" inputmode="decimal" autocomplete="off"> <select id="pp-u">${p.un.map(u=>`<option>${u}</option>`).join('')}</select></span></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else if(p.sel)h+=`<div class="fld"><span>resposta</span><select id="pp-s"><option value="">escolha…</option>${p.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else h+='<p class="nota">Faça isso na cena; o passo avança sozinho.</p>';
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="ppNovo">recomeçar</button></p>';}
+function desenhaPasso(){const a=document.activeElement,keep=a&&a.id==='pp-v'?a.value:null;$('#pass-c').innerHTML=passoHTML();const i=$('#pp-v');if(i){if(keep!==null)i.value=keep;i.focus();}}
+
+
+/* ---------- desafio ---------- */
+// tarefa: {title, tab, setup(), text, fields:[{label,units}|{label,sel}], check(a)→[{name,ok,msg}], ans()}
+const dentro_=(a,b,tol)=>isFinite(a)&&Math.abs(a/b-1)<=tol;
+// cada tarefa traz sol: as respostas certas (unidades base, ou o índice da opção em sel); o teste usa sol para conferir
+const TAREFAS={
+  rs(){const z=pick(ZEN.slice(0,6)),vmin=pick([10,12,14,15]),IL=pick([.02,.05,.1]),izm_=.005,rs=(vmin-z.vz)/(IL+izm_);
+    return {title:'Resistor série do zener',tab:'reg',setup:()=>{Object.assign(G,{vz:z.vz,Rs:470,pr:1,IL,carga:true,zq:false,rq:false});},
+      text:`Um regulador com zener deve entregar ${vir(z.vz)} V a uma carga de ${fIL(IL)}. A entrada mínima (o vale da ondulação) é ${vir(vmin)} V. Com Iz mínima de 5 mA, calcule o Rs.`,
+      fields:[{label:'Rs',units:['Ω','kΩ']}],
+      check(a){return [{name:'Rs',ok:dentro_(a[0],rs,.02),msg:'Rs = (Vin mín − Vz) ÷ (IL + Iz mín), com as correntes em ampères.'}];},
+      sol:[rs],ans:()=>`Rs = (${vir(vmin)} − ${vir(z.vz)}) ÷ (${fIL(IL)} + 5 mA) ≈ ${fR(rs)}.`};},
+  comercial(){const rs=pick([95,130,175,205,250,310,385,450,600,760]),L=RSL.filter(v=>v>=33&&v<=1000),j=L.length-1-[...L].reverse().findIndex(v=>v<=rs),ops=L.slice(Math.max(0,j-1),j+3);const k=ops.indexOf(L[j]);
+    return {title:'Valor comercial do Rs',tab:'reg',setup:()=>{},
+      text:`O cálculo deu Rs = ${fR(rs)}. Que valor comercial da série E12 usar, para o zener não ficar sem corrente no vale?`,
+      fields:[{label:'Rs comercial',sel:ops.map(fR)}],
+      check(a){return [{name:'Rs',ok:a[0]===k,msg:'Use o valor comercial logo abaixo do calculado: um Rs maior deixaria menos corrente para o zener.'}];},
+      sol:[k],ans:()=>`${fR(L[j])}: o valor E12 logo abaixo de ${fR(rs)}.`};},
+  pz(){const z=pick(ZEN.slice(2,6)),vmax=pick([12,14,16,18]),Rs=pick([100,150,220,330]),iz=(vmax-z.vz)/Rs,pz=z.vz*iz;
+    return {title:'Potência no zener sem carga',tab:'reg',setup:()=>{Object.assign(G,{VEn:12,VE:12,vz:z.vz,Rs,pr:5,carga:false,zq:false,rq:false});},
+      text:`Um regulador com zener de ${vir(z.vz)} V tem Rs = ${fR(Rs)} e entrada máxima de ${vir(vmax)} V. Com a carga desligada, toda a corrente do Rs passa pelo zener. Calcule essa corrente e a potência no zener.`,
+      fields:[{label:'corrente no zener',units:['mA','A']},{label:'potência no zener',units:['W','mW']}],
+      check(a){return [{name:'corrente',ok:dentro_(a[0],iz,.02),msg:'Iz = (Vin máx − Vz) ÷ Rs.'},{name:'potência',ok:dentro_(a[1],pz,.02),msg:'Pz = Vz · Iz.'}];},
+      sol:[iz,pz],ans:()=>`Iz = (${vir(vmax)} − ${vir(z.vz)}) ÷ ${fR(Rs)} = ${fmA(iz)}; Pz = ${vir(z.vz)} × ${fmA(iz)} = ${fP(pz)}${pz>1?': passa de 1 W':''}.`};},
+  leitura(){const z=pick([ZEN[2],ZEN[3],ZEN[4],ZEN[5]]),vs=pick([10,12,15,18]),R=pick([220,470]);let o;
+    return {title:'Ponto de operação pelo gráfico',tab:'curva',setup:()=>{K.vz=z.vz;K.vs=vs*10;K.R=R;K.inv=false;S.congela=true;},
+      text:`O gráfico mostra a curva do ${z.n} e a reta de carga de uma fonte com resistor (valores escondidos). Entre no gráfico e leia com o cursor a tensão e a corrente no cruzamento.`,
+      fields:[{label:'tensão no zener',units:['V','mV']},{label:'corrente',units:['mA','A']}],
+      check(a){o=operaK(z,vs,R,false);return [{name:'tensão',ok:dentro_(a[0],o.v,.06),msg:'É o valor de V no cruzamento.'},{name:'corrente',ok:dentro_(a[1],o.i,.06),msg:'É o valor de I no cruzamento.'}];},
+      get sol(){const oo=operaK(z,vs,R,false);return [oo.v,oo.i];},ans:()=>{const oo=operaK(z,vs,R,false);return `V ≈ ${fV(oo.v)} e I ≈ ${fmA(oo.i)} (fonte de ${vs} V com ${fR(R)}).`;}};},
+  transistor(){const z=pick(ZEN.slice(2,7)),vin=pick([12,15,24]),IL=pick([.25,.5,1]),vo=z.vz-.7,pt=(vin-vo)*IL;
+    if(vin<z.vz+2)return TAREFAS.transistor();
+    return {title:'Regulador com zener e transistor',tab:'trans',setup:()=>{Object.assign(T,{vin,vz:z.vz,Rs:470,IL});},
+      text:`Um zener de ${vir(z.vz)} V fixa a base de um transistor NPN ligado como seguidor de emissor. A entrada é de ${vin} V e a carga pede ${fIL(IL)}. Calcule a tensão na saída e a potência no transistor (VBE = 0,7 V).`,
+      fields:[{label:'tensão na saída',units:['V','mV']},{label:'potência no transistor',units:['W','mW']}],
+      check(a){return [{name:'saída',ok:dentro_(a[0],vo,.02),msg:'Vsaída = Vz − 0,7 V.'},{name:'potência',ok:dentro_(a[1],pt,.02),msg:'P = (Vin − Vsaída) · IL.'}];},
+      sol:[vo,pt],ans:()=>`Vsaída = ${vir(z.vz)} − 0,7 = ${fV(vo)}; P = (${vin} − ${fV(vo)}) × ${fIL(IL)} = ${fP(pt)}.`};},
+  grampo(){const v=pick([5,9,12,24]),R=pick([1000,4700,10000]),vz=pick([3.3,3.6]),iz=(v-vz)/R,pr=(v-vz)**2/R;
+    return {title:'Proteção de entrada com zener',tab:'prot',setup:()=>{Object.assign(PR,{vin:v*10,R,vz,comZ:true});},
+      text:`Um sensor de ${v} V chega ao pino do ESP32 por um resistor de ${fR(R)}, com um zener de ${vir(vz)} V do pino ao GND. Calcule a corrente no zener e a potência no resistor (use Vz no pino).`,
+      fields:[{label:'corrente no zener',units:['mA','A','µA']},{label:'potência no resistor',units:['mW','W']}],
+      check(a){return [{name:'corrente',ok:dentro_(a[0],iz,.02),msg:'Iz = (Vsensor − Vz) ÷ R.'},{name:'potência',ok:dentro_(a[1],pr,.02),msg:'P = (Vsensor − Vz)² ÷ R.'}];},
+      sol:[iz,pr],ans:()=>`Iz = (${v} − ${vir(vz)}) ÷ ${fR(R)} = ${fmA(iz)}; P = ${fP(pr)}.`};}};
+const ORDEM=['rs','comercial','pz','leitura','transistor','grampo'];
+const DES_INTRO='Seis tarefas por rodada: resistor série, valor comercial do Rs, potência no zener sem carga, ponto de operação lido no gráfico, regulador com transistor e proteção de entrada. Durante a tarefa, a cena fica travada; entre no gráfico para ler os valores com o cursor.';
+function limpaDes(){S.congela=false;}
+function novaRodada(){S.des={items:ORDEM.map(k=>TAREFAS[k]()),k:0,res:[],last:null,done:false};carregaTarefa();}
+function carregaTarefa(){const t=S.des.items[S.des.k];fecha();limpaDes();t.setup();S.cena=t.tab;atualiza();}
+function desHTML(){const D=S.des;if(!D)return `<p class="task">${DES_INTRO}</p><button class="bt" data-a="desNovo">começar a rodada</button>`;
+  const N_=D.items.length,ok=D.res.filter(Boolean).length;let h=`<div class="placar"><span>tarefa ${Math.min(D.k+1,N_)} de ${N_}</span><span>acertos: ${ok}</span></div>`;
+  if(D.done)return h+`<p class="task">Rodada concluída: ${ok} de ${N_}.</p><button class="bt" data-a="desNovo">nova rodada</button><button class="bt" data-a="desSai">sair do desafio</button>`;
+  const t=D.items[D.k];h+=`<h3>${t.title}</h3><p class="task">${t.text}</p>`;
+  if(!D.last)h+=t.fields.map((f,i)=>`<div class="fld"><span>${f.label}</span>${f.sel?`<select id="df-${i}"><option value="">escolha…</option>${f.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select>`:`<span><input id="df-${i}" inputmode="decimal" autocomplete="off"> <select id="du-${i}">${f.units.map(u=>`<option>${u}</option>`).join('')}</select></span>`}</div>`).join('')+'<button class="bt" data-a="desConf">conferir</button>';
+  else h+=D.last.map(c=>`<div class="crit ${c.ok?'ok':'no'}"><span class="ic">${c.ok?'✓':'✗'}</span><span><b>${c.name}</b>${c.ok?'':' · '+c.msg}</span></div>`).join('')+`<p class="nota">${t.ans()}</p><button class="bt" data-a="desProx">${D.k<N_-1?'próxima tarefa':'ver o resultado'}</button>`;
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="desSai">sair do desafio</button></p>';}
+function desenhaDes(){$('#des-c').innerHTML=desHTML();}
+
+/* ---------- laço principal ---------- */
+// o gráfico é percorrido em cerca de 6 s, qualquer que seja a constante de tempo; "tempo real" só em janelas de 1 s ou mais
+function janela(){const c=CENA();return c.janela?c.janela():1;}
+function subtabs(){const el=$('#subtabs'),c=CENA(),t=travado();let h='';
+  if(!t&&c.sub)h=c.sub().map(x=>x==='|'?'<span class="sep"></span>':`<button data-s="${x[0]}" data-v="${x[1]}" aria-pressed="${!!x[3]}">${x[2]}</button>`).join('');
+  el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
+function dicas(){const c=CENA(),t=travado();let hb='';
+  if(!t&&c.dicas)hb=c.dicas();
+  if(!c.estatico&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':'atalhos:'}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+function atualiza(){C=cores();subtabs();cena();grafico();textos();dicas();
+  document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
+  passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}
+let tAnt=performance.now(),acT=0;
+// só redesenha quando o tempo corre; nas cenas estáticas, quem redesenha são os eventos (clique, ajuste, hover)
+function quadro(now){dtR=Math.min(.05,Math.max(0,(now-tAnt)/1000));tAnt=now;const c=CENA();
+  const roda=!S.pausa&&!S.congela&&!c.estatico&&!!c.avanca;
+  if(roda){const W=janela(),rate=S.real&&W>=1?1:W/6;c.avanca(rate*dtR);}
+  const extra=c.anima&&c.anima(dtR);
+  if(roda||extra){C=cores();cena();grafico();acT+=dtR;if(acT>.15){acT=0;textos();dicas();passoTick();}}
+  requestAnimationFrame(quadro);}
+const cv=$('#cir');
+const sob=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-TR.ox)/TR.k,y=(e.clientY-r.top-TR.oy)/TR.k;return HIT.find(h=>x>=h.x-4&&x<=h.x+h.w+4&&y>=h.y-4&&y<=h.y+h.h+4)||null;};
+cv.addEventListener('mousemove',e=>{const h0=sob(e),c_=CENA(),dr=!!(h0&&c_.arrasta&&c_.arrasta(h0.k,null)),h=dr?null:h0,mud=(h&&h.k)!==(HOV&&HOV.k);HOV=h;cv.style.cursor=travado()?'default':dr?'grab':h?'pointer':'default';if(mud)cena();});
+cv.addEventListener('mouseleave',()=>{if(HOV){HOV=null;cena();}});
+cv.addEventListener('click',e=>{const h=sob(e);if(!h){fecha();cena();return;}if(SEL&&casa(SEL,h)){fecha();cena();return;}if(CENA().arrasta&&CENA().arrasta(h.k,null)){cena();return;}abre(h.k);cena();});
+$('#ctx').addEventListener('toggle',e=>{if(e.target.dataset.k==='tab')tabAberto=e.target.open;else ctxAberto=e.target.open;},true);
+$('#subtabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b||travado())return;const c=CENA();if(c.subAge)c.subAge(b.dataset.s,b.dataset.v);
+  fecha();$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#hint').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='pausa')S.pausa=!S.pausa;else if(a==='real')S.real=!S.real;
+  else if(!travado()){const c=CENA();if(c.acao)c.acao(a,b);fecha();}
+  $('#hint').dataset.h='';atualiza();redesenhaPop();});
+const pop=$('#pop');
+pop.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)age(b.dataset.a,b.dataset.v,b.dataset.d,b.dataset.k);});
+pop.addEventListener('change',e=>{const t=e.target;if(t.matches('select[data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+pop.addEventListener('input',e=>{const t=e.target;if(t.matches('input[type=range][data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+document.addEventListener('pointerdown',e=>{if(pop.hidden)return;if(pop.contains(e.target)||e.target===cv)return;fecha();cena();});
+$('#cenas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.des&&!S.des.done)return;fecha();S.cena=b.dataset.v;$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#desp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const D=S.des;
+  if(b.dataset.a==='desNovo')novaRodada();
+  else if(b.dataset.a==='desSai'){S.des=null;limpaDes();fecha();}
+  else if(b.dataset.a==='desConf'){const t=D.items[D.k],a=t.fields.map((f,i)=>f.sel?($('#df-'+i).value===''?-1:+$('#df-'+i).value):parseNum($('#df-'+i).value)*UM[$('#du-'+i).value]);
+    const cr=t.check(a);D.res[D.k]=cr.every(c=>c.ok);D.last=cr;}
+  else if(b.dataset.a==='desProx'){if(D.k<D.items.length-1){D.k++;D.last=null;carregaTarefa();}else{D.done=true;limpaDes();}}
+  $('#hint').dataset.h='';atualiza();desenhaDes();});
+$('#passp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ppNovo')passoInicia();else if(b.dataset.a==='ppConf')passoConfere();});
+$('#passp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,select')){e.preventDefault();passoConfere();}});
+const GAV={help:['#helpb','#help-x'],calcp:['#calcb','#calc-x'],desp:['#desb','#des-x'],passp:['#passb','#pass-x']};
+function gaveta(id,abrir){Object.keys(GAV).forEach(x=>{const on=x===id&&abrir;$('#'+x).hidden=!on;$(GAV[x][0]).setAttribute('aria-expanded',String(on));});
+  if(abrir){fecha();if(id==='calcp')calcula();if(id==='desp')desenhaDes();if(id==='passp')desenhaPasso();$(GAV[id][1]).focus();}}
+Object.entries(GAV).forEach(([id,[b,x]])=>{$(b).addEventListener('click',()=>gaveta(id,$('#'+id).hidden));$(x).addEventListener('click',()=>gaveta(id,false));});
+['#gtabs','#ztabs'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;S.g[S.cena]=b.dataset.v;grafico();dicas();}));
+$('#entrar').addEventListener('click',entra);$('#gr').addEventListener('click',entra);$('#zx').addEventListener('click',sai);
+const zg=$('#zg'),zpos=e=>{const r=zg.getBoundingClientRect();ZM.mx=(e.clientX-r.left-ZT.ox)/ZT.k;ZM.my=(e.clientY-r.top-ZT.oy)/ZT.k;};
+zg.addEventListener('pointermove',e=>{zpos(e);grafico();});
+zg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){ZM.mx=ZM.my=null;grafico();}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden){fecha();cena();}else if(Object.keys(GAV).some(x=>!$('#'+x).hidden))gaveta('',false);else if(ZM.on)sai();});
+$('#fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});});
+document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'sair da tela cheia':'tela cheia';setTimeout(atualiza,50);});
+$('#tema').addEventListener('click',()=>{const f=!tema();document.documentElement.className=f?'fosforo':'papel';try{localStorage.setItem(CHAVE_TEMA,f?'fosforo':'papel');}catch(e){}atualiza();});
+addEventListener('resize',()=>{atualiza();if(SEL)posiciona();});
+/* ---------- arrastar (opcional): CENA().arrasta(k,p) devolve true se o hit k se arrasta; p = ponto na cena, ou null só para perguntar ---------- */
+let arr=null;
+function arrasta(e){const r=cv.getBoundingClientRect();CENA().arrasta(arr,{x:(e.clientX-r.left-TR.ox)/TR.k,y:(e.clientY-r.top-TR.oy)/TR.k});fecha();atualiza();}
+cv.addEventListener('pointerdown',e=>{const h=sob(e),c=CENA();if(!h||!c.arrasta||!c.arrasta(h.k,null)||travado())return;arr=h.k;try{cv.setPointerCapture(e.pointerId);}catch(_){}arrasta(e);e.preventDefault();});
+cv.addEventListener('pointermove',e=>{if(arr)arrasta(e);});
+['pointerup','pointercancel'].forEach(v=>cv.addEventListener(v,()=>{arr=null;}));
+atualiza();requestAnimationFrame(quadro);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(atualiza);
+</script>
+</body>
+</html>
