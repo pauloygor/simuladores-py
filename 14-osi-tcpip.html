@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSI e TCP/IP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Padrão dos simuladores: uma cena por circuito; cada componente abre os próprios ajustes ao ser clicado.
+   Temas papel e fósforo; coluna lateral com estado, avisos, contexto e gráfico; gavetas de ajuda, contas, passo a passo e desafio. */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#8c8c8c;--line:#e4e4e4;--hot:#ff3d00;
+  --ft:'Instrument Serif',Georgia,'Times New Roman',serif;--fm:'DM Mono',ui-monospace,Menlo,Consolas,monospace}
+html.fosforo{color-scheme:dark;--bg:#020a04;--ink:#2fdc62;--mute:#1c9447;--line:#0f5a28;--hot:#c9ffd8;--ft:VT323,ui-monospace,monospace;--fm:VT323,ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--fm);display:flex;flex-direction:column;overflow:hidden}
+html.fosforo body{text-shadow:0 0 7px rgba(60,255,120,.55)}
+button,input,select{font:inherit;color:inherit;background:none}
+select{background:var(--bg)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between;padding:14px 20px 6px}
+h1{font:400 1.75rem/1 var(--ft);margin:0;letter-spacing:-.01em}
+/* link de volta para a página inicial dos simuladores */
+.volta{display:block;font-size:.76rem;color:var(--mute);text-decoration:none;margin-bottom:5px}.volta:hover{color:var(--ink)}html.fosforo .volta{font-size:1.05rem}
+html.fosforo h1{font-size:2rem;letter-spacing:.04em}
+.ctl{display:flex;gap:10px;align-items:center}
+.rb{width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);cursor:pointer;font-size:1.05rem;line-height:1;padding:0}
+.rb:hover,.rb[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+html.fosforo .rb{border-radius:0;font-size:1.4rem}
+.lk{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.lk:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .ctl{font-size:1.3rem}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,440px);overflow:hidden;border-top:1px solid var(--line)}
+.stage{min-width:0;min-height:0;position:relative}
+#cir{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+html.fosforo .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+.hint{position:absolute;left:20px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:.82rem;color:var(--mute);z-index:2}
+.hint button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.hint button:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .hint{font-size:1.15rem}
+footer{display:flex;flex-direction:column;gap:14px;padding:12px 20px 18px;border-left:1px solid var(--line);overflow-y:auto;scrollbar-gutter:stable;min-height:0}
+.ctx{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:.84rem;line-height:1.42;color:var(--mute)}
+.ctx summary{cursor:pointer;color:var(--ink);font-weight:500;list-style:none}.ctx summary::-webkit-details-marker{display:none}.ctx summary::before{content:'+ ';color:var(--mute)}.ctx details[open] summary::before{content:'− '}.ctx details[open] summary{margin-bottom:4px}
+html.fosforo .ctx{font-size:1.18rem;line-height:1.1}
+.ctx details+details{margin-top:8px}.ctx table{width:100%;border-collapse:collapse;margin-top:4px}.ctx td{padding:3px 0;border-bottom:1px dotted var(--line);vertical-align:top}.ctx td+td{text-align:right;color:var(--ink);padding-left:10px;white-space:nowrap}.ctx td.h{color:var(--hot)}
+.cap{min-width:0;padding-top:6px}
+.cap h2{font:400 2.1rem/1.05 var(--ft);margin:0;letter-spacing:-.015em}
+.cap p{font:400 .9rem/1.5 var(--fm);margin:8px 0 0;max-width:56ch;text-wrap:pretty}
+html.fosforo .cap h2{font-size:2.4rem;letter-spacing:.03em}html.fosforo .cap p{font-style:normal;font-size:1.4rem;line-height:1.05}
+#av{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;max-width:52ch;font-size:.85rem;line-height:1.35}
+#av li{padding-left:14px;position:relative;color:var(--mute)}
+#av li::before{content:"";position:absolute;left:0;top:.5em;width:6px;height:6px;background:currentColor}
+#av li.q{color:var(--hot)}
+html.fosforo #av{font-size:1.2rem;line-height:1.05}
+.gbox[hidden]{display:none}
+.workspace.largo{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) clamp(150px,24vh,210px)}
+.workspace.largo footer{border-left:0;border-top:1px solid var(--line);height:100%;max-height:none;padding:10px 20px 14px}
+.workspace.largo .gbox{display:none}
+.workspace.largo .cap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 36px;align-items:start}
+.workspace.largo #cap-h,.workspace.largo #cap-p,.workspace.largo #av{grid-column:1}
+.workspace.largo #cap-h{font-size:1.55rem}html.fosforo .workspace.largo #cap-h{font-size:1.9rem}
+.workspace.largo #cap-p{max-width:none}
+.workspace.largo .ctx{grid-column:2;grid-row:1/span 3;margin-top:4px;border-top:0;padding-top:0}
+@media (max-width:760px){.workspace.largo .cap{display:block}}
+.gbox{min-width:0;border-top:1px solid var(--line);padding-top:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;font-size:.92rem}
+.tabs button{border:0;border-bottom:1px solid transparent;padding:2px 0;cursor:pointer;color:var(--mute)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+html.fosforo .tabs{font-size:1.3rem}
+#gleg{font:400 .8rem/1.45 var(--fm);color:var(--mute);margin:6px 0 2px;min-height:2.5em}
+html.fosforo #gleg{font-style:normal;font-size:1.2rem;line-height:1.05}
+#gr{display:block;width:100%;cursor:zoom-in}
+.gtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+html.fosforo .gtop .lk{font-size:1.3rem}
+#zoom{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:16px 22px 14px}
+#zoom[hidden]{display:none}
+.zh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#zoom .tabs{font-size:1.05rem}html.fosforo #zoom .tabs{font-size:1.45rem}
+#zleg{font:400 .95rem/1.45 var(--fm);color:var(--mute);margin:8px 0 4px;max-width:80ch}
+html.fosforo #zleg{font-style:normal;font-size:1.45rem;line-height:1.05}
+.zc{flex:1;min-height:0;position:relative}
+#zg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+html.fosforo #zoom .zc::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}
+/* ajustes do componente */
+.pop{position:fixed;z-index:8;background:var(--bg);border:1px solid var(--ink);padding:12px 16px 14px;width:310px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+html.fosforo .pop{border-radius:0;box-shadow:0 0 0 1px var(--line),0 0 24px rgba(47,220,98,.15)}
+.pop[hidden]{display:none}
+.pop .ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.pop h3{font:400 1.55rem/1.05 var(--ft);margin:0}
+html.fosforo .pop h3{font-size:1.8rem}
+.pop small{display:block;color:var(--mute);font-size:.78rem;margin-bottom:4px}
+html.fosforo .pop small{font-size:1.1rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.row>span:first-child{color:var(--mute);white-space:nowrap}
+html.fosforo .row{font-size:1.25rem}
+.seg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:flex-end}
+.seg button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.seg button:hover{color:var(--ink);border-color:var(--ink)}
+.seg button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+.row select{border:0;border-bottom:1px solid var(--ink);padding:2px 0;text-align:right;border-radius:0;max-width:190px}
+.stp{display:flex;align-items:center;gap:8px}
+.stp button{border:1px solid var(--line);width:26px;height:24px;padding:0;cursor:pointer;line-height:1}
+.stp button:hover:not(:disabled){border-color:var(--ink)}
+.stp button:disabled{opacity:.3;cursor:default}
+.stp b{font-weight:400;min-width:4.6em;text-align:center}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--hot)}
+.row .val{min-width:4.6em;text-align:right;white-space:nowrap}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.pre button{border:1px solid var(--line);padding:3px 9px;border-radius:999px;cursor:pointer;font-size:.82rem;color:var(--mute)}
+.pre button:hover{border-color:var(--ink);color:var(--ink)}
+.pre button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+html.fosforo .pre button{border-radius:0;font-size:1.15rem}
+.nota{color:var(--mute);font-size:.8rem;line-height:1.35;margin:8px 0 0}
+html.fosforo .nota{font-size:1.15rem;line-height:1.05}
+/* painéis laterais: ajuda e cálculo */
+.dw{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);z-index:9;background:var(--bg);border-left:1px solid var(--ink);padding:20px 24px 40px;overflow:auto}
+.dw[hidden]{display:none}
+.dw .hh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.dw small{color:var(--mute);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.dw h2{font:400 2rem/1.05 var(--ft);margin:2px 0 0}
+.dw h3{font:500 1.25rem/1.2 var(--ft);margin:18px 0 6px}
+.dw p{font:400 1.1rem/1.45 var(--ft);margin:0 0 12px}
+.dw p.s{color:var(--mute);font-size:.95rem}
+html.fosforo .dw p{font-size:1.32rem;line-height:1.12}html.fosforo .dw h3{font-size:1.5rem}
+.conta{white-space:pre-wrap;font-size:.95rem;line-height:1.55;margin:10px 0 16px}
+.conta .c{color:var(--mute)}
+.conta .h{color:var(--hot)}
+html.fosforo .conta{font-size:1.3rem;line-height:1.15}
+#alvo{width:4em;border:0;border-bottom:1px solid var(--ink);text-align:center;border-radius:0;padding:2px 0}
+#usar{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%}
+#usar:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+#usar:disabled{opacity:.3;cursor:default}
+@media (max-width:1080px){
+  body{overflow:auto;height:auto;min-height:100%}
+  .workspace{display:block;overflow:visible}
+  .stage{height:64vh;min-height:360px}
+  footer{border-left:0;border-top:1px solid var(--line);overflow:visible;display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,520px);gap:14px 28px}
+  .gbox{border-top:0;padding-top:0}
+}
+@media (max-width:760px){
+  footer{grid-template-columns:1fr}
+  .hint{bottom:2px}
+}
+
+.cenas{position:absolute;left:20px;top:6px;z-index:2;font-size:.92rem}
+html.fosforo .cenas{font-size:1.3rem}
+.subtabs{position:absolute;left:20px;top:36px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.subtabs[hidden]{display:none}
+.subtabs button{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;color:var(--mute);cursor:pointer;background:var(--bg)}
+.subtabs button:hover{border-color:var(--ink);color:var(--ink)}
+.subtabs button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+.subtabs .sep{width:1px;height:14px;background:var(--line);margin:0 2px}
+html.fosforo .subtabs{top:42px}
+html.fosforo .subtabs button{border-radius:0;font-size:1.12rem}
+#desb[aria-expanded="true"]{color:var(--hot);border-color:var(--hot)}
+.task{font:400 1.1rem/1.45 var(--ft);margin:6px 0 10px}
+html.fosforo .task{font-size:1.32rem;line-height:1.12}
+.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.fld>span{color:var(--mute)}
+.fld select,.fld input{border:0;border-bottom:1px solid var(--ink);padding:2px 0;border-radius:0;max-width:230px;text-align:right}
+.fld input{width:6em}
+html.fosforo .fld{font-size:1.25rem}
+.crit{display:flex;gap:8px;margin:6px 0;font-size:.88rem;line-height:1.35}
+.crit b{font-weight:500}
+.crit .ic{width:1em;flex:none}
+.crit.ok .ic{color:var(--ink)}.crit.no .ic,.crit.no b{color:var(--hot)}
+html.fosforo .crit{font-size:1.2rem;line-height:1.05}
+.dw .bt{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%;margin-top:10px}
+.dw .bt:hover{background:var(--ink);color:var(--bg)}
+.placar{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem;margin:6px 0}
+html.fosforo .placar{font-size:1.2rem}
+#gt{font:600 .78rem/1 var(--fm);color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin:4px 0 0}
+html.fosforo #gt{font-size:1.1rem}
+
+.passos{margin:8px 0 12px;padding-left:1.4em;font-size:.84rem;color:var(--mute);line-height:1.5}
+.passos li.feito{color:var(--ink)}.passos li.feito::marker{content:'✓ '}
+.passos li.agora{color:var(--hot)}
+html.fosforo .passos{font-size:1.15rem;line-height:1.1}
+.fb{font-size:.9rem;margin:6px 0;padding-left:10px;border-left:2px solid var(--ink)}
+.fb.no{color:var(--hot);border-color:var(--hot)}
+html.fosforo .fb{font-size:1.25rem}
+@media (max-width:760px){.stage{overflow-x:auto;overflow-y:hidden}#cir{right:auto}.cenas{position:sticky;left:0;top:0;padding:6px 20px 0;width:max-content;max-width:100vw}}
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl"><a class="volta" href="index.html">← simuladores</a><h1>OSI e TCP/IP</h1></div>
+  <div class="ctl">
+    <button class="lk" id="passb" aria-expanded="false" aria-controls="passp">passo a passo</button>
+    <button class="lk" id="desb" aria-expanded="false" aria-controls="desp">desafio</button>
+    <button class="rb" id="calcb" aria-expanded="false" aria-controls="calcp" title="As contas">∑</button>
+    <button class="rb" id="helpb" aria-expanded="false" aria-controls="help" title="Como funciona">?</button>
+    <button class="lk" id="fs">tela cheia</button>
+    <button class="lk" id="tema">fósforo</button>
+  </div>
+</header>
+<div class="workspace">
+<main class="stage" id="stage">
+  <nav class="tabs cenas" id="cenas" aria-label="circuito"><button data-v="mod">os dois modelos</button><button data-v="cap">captura</button><button data-v="enc">encapsulamento</button><button data-v="tcp">TCP e UDP</button></nav>
+  <div class="subtabs" id="subtabs" hidden aria-label="modo do circuito"></div>
+  <canvas id="cir" role="img" aria-label="circuito"></canvas>
+  <div class="hint" id="hint"></div>
+</main>
+<footer>
+  <div class="cap"><h2 id="cap-h"></h2><p id="cap-p"></p><ul id="av"></ul><div class="ctx" id="ctx"></div></div>
+  <div class="gbox"><div class="gtop"><div class="tabs" id="gtabs"></div><button class="lk" id="entrar" title="Ver o gráfico em detalhe">entrar no gráfico ⤢</button></div><p id="gleg"></p><canvas id="gr" role="img" aria-label="gráfico"></canvas></div>
+</footer>
+</div>
+<section id="zoom" hidden aria-label="gráfico em detalhe">
+  <div class="zh"><div class="tabs" id="ztabs"></div><button class="rb" id="zx" title="Voltar ao circuito">−</button></div>
+  <p id="zleg"></p>
+  <div class="zc"><canvas id="zg" role="img" aria-label="gráfico em detalhe"></canvas></div>
+  <p class="nota" id="zdica"></p>
+</section>
+<div class="pop" id="pop" hidden role="dialog" aria-label="ajustes do componente"></div>
+<aside class="dw" id="calcp" hidden aria-label="As contas">
+  <div class="hh"><div><small>as contas</small><h2 id="calc-h">Carga</h2></div><button class="lk" id="calc-x">fechar</button></div>
+  <div id="calc-c"></div>
+</aside>
+<aside class="dw" id="passp" hidden aria-label="Passo a passo">
+  <div class="hh"><div><small>passo a passo</small><h2 id="pass-h">Uma conta de cada vez</h2></div><button class="lk" id="pass-x">fechar</button></div>
+  <div id="pass-c"></div>
+</aside>
+<aside class="dw" id="desp" hidden aria-label="Desafio">
+  <div class="hh"><div><small>desafio</small><h2>Seis tarefas</h2></div><button class="lk" id="des-x">fechar</button></div>
+  <div id="des-c"></div>
+</aside>
+<aside class="dw" id="help" hidden aria-label="Como funciona">
+  <div class="hh"><div><small>como funciona</small><h2>OSI e TCP/IP</h2></div><button class="lk" id="help-x">fechar</button></div>
+  <h3>Como usar</h3>
+  <p>Escolha a aba no alto da cena. Em “os dois modelos”, escolha uma camada, um protocolo, um equipamento ou um meio físico; o card “Exemplo de uso” mostra onde ele aparece no dia a dia. Na captura, escolha uma situação: cada linha do fluxo é um pacote; clique para abrir as camadas dele, depois um campo para ver os seus bytes, em hexadecimal, na coluna da direita. O encapsulamento usa a situação e o pacote escolhidos, nas duas abas. Na conexão TCP, abra uma conexão e veja, à direita, o que aparece para o usuário. O botão ∑ mostra as contas; o passo a passo percorre a aba aberta; o desafio traz tarefas para resolver sozinho.</p>
+  <h3>Os dois modelos</h3>
+  <p>O modelo OSI tem 7 camadas: física, enlace, rede, transporte, sessão, apresentação e aplicação. O TCP/IP, usado na internet, tem 4: acesso à rede (OSI 1 e 2), internet (OSI 3), transporte (OSI 4) e aplicação (OSI 5 a 7). Cada equipamento trabalha até a camada que lê: o hub repete bits (1), o switch lê o endereço MAC (2), o roteador lê o endereço IP (3).</p>
+  <h3>O quadro, byte a byte</h3>
+  <p>Ethernet II: MAC de destino (6 bytes), MAC de origem (6), tipo (2: 0x0800 é IPv4, 0x0806 é ARP), dados e FCS (4, um CRC-32). Mínimo de 64 bytes com o FCS. No cabo, vão antes 7 bytes 0x55 e 1 byte 0xD5, e cada byte sai do bit menos significativo para o mais significativo. No Wi-Fi (802.11), o cabeçalho tem 24 bytes, com três endereços, mais 8 de LLC/SNAP. IPv4: 20 bytes, com versão, tamanho, TTL, protocolo (6 = TCP, 17 = UDP, 1 = ICMP, 2 = IGMP), checksum e os dois endereços. TCP: 20 bytes, com portas, sequência, confirmação, flags e janela. UDP: 8 bytes. Exemplo: a porta 80 aparece como 00 50 em hexadecimal; o TTL 64, como 40.</p>
+  <h3>TCP e UDP</h3>
+  <p>O TCP abre a conexão em três vias (SYN, SYN + ACK, ACK), numera os bytes e confirma: ack = seq + bytes recebidos; SYN e FIN contam 1. Se a confirmação não chega a tempo, reenvia. Fecha com FIN e ACK nos dois sentidos. O UDP só manda: sem conexão, sem confirmação. Por isso vídeo ao vivo e voz usam UDP, e páginas e mensagens usam TCP.</p>
+  <h3>As situações</h3>
+  <p>Abrir uma página: DNS, conexão TCP, GET e resposta 200. Ligar na rede: o DHCP empresta um IP ao celular. Publicar (HTTPS): o TLS, na camada de apresentação, criptografa o HTTP. Vídeo ao vivo: UDP com RTP; uma perda não é reenviada. TV por IP: o decodificador entra no grupo multicast do canal pelo IGMP, e o canal chega para o grupo, num MAC que começa com 01:00:5e. Chamada de voz: o SIP combina a ligação e o RTP leva a voz em pacotes de 20 ms. ESP32 → ThingSpeak: o mesmo caminho da página, com a chave e o valor na URL. Comando → ESP32: na rede local, o ARP descobre o MAC, e o quadro vai direto. Roteador e NAT: o mesmo segmento dos dois lados do roteador, que troca o IP privado pelo IP público da casa. Ping: ICMP direto sobre o IP.</p>
+  <h3>A conexão TCP</h3>
+  <p>No chat, cada mensagem é um segmento, e o ✓ aparece quando chega a confirmação. No ThingSpeak, o canal gratuito aceita uma gravação a cada 15 s: antes disso, a resposta é 200 com o texto 0. Na foto, 5000 bytes vão em 4 segmentos de até 1460 bytes; se um se perde, o celular repete o último ack (ACK duplicado) e o servidor reenvia o pedaço que faltou.</p>
+  <h3>Simplificações</h3>
+  <p class="s">Os quadros têm bytes reais, com tamanhos, checksums e FCS calculados, mas os cabeçalhos vêm sem opções: o SYN real leva mais 12 a 20 bytes de opções. Os IPs públicos são do intervalo reservado para exemplos (203.0.113.0/24 e 198.51.100.0/24), e os MACs são inventados, salvo o prefixo da Espressif. No Wi-Fi, aparece só o quadro que sai de quem transmite. O TLS mostra só o Client Hello e o Server Hello; o real tem mais mensagens. O RTP de vídeo leva 96 bytes por pacote, e o da TV um só pacote MPEG-TS de 188 bytes, e não os cerca de 1300 reais. Na fibra, o quadro entre o roteador e a operadora aparece como Ethernet. O SIP vem sem alguns cabeçalhos obrigatórios. O chat vai sem criptografia, para o texto aparecer. O reenvio do TCP sai depois de 1 s, o valor inicial da norma. Os números de sequência iniciais, sorteados na prática, são redondos aqui. No desafio, as contas são exatas.</p>
+  <h3>Vocabulário</h3>
+  <p class="s">PDU = nome do bloco em cada camada (dados, segmento, pacote, quadro) · cabeçalho = informação de controle posta na frente · FCS = verificação de erro no fim do quadro · MAC = endereço físico · porta = número do programa · TTL = tempo de vida, em saltos de roteador · flag = bit de controle · ARP = descobre o MAC de um IP · DNS = traduz nome em IP · TLS = criptografia do HTTPS · RTP = transporte de áudio e vídeo em tempo real · DHCP = empresta IPs · NAT = troca do IP privado pelo público · multicast = um envio para um grupo · IGMP = entrar e sair de um grupo · SIP = sinalização de chamadas.</p>
+</aside>
+<script>
+
+'use strict';
+/* ===== MODELO: troque o nome da chave do tema por simulador (ex.: 'tr-tema', 'ci-tema') ===== */
+// mesma chave da página inicial (index.html): o tema escolhido vale para todos os simuladores do site
+const CHAVE_TEMA='sim-tema';
+const $=s=>document.querySelector(s);
+const tema=()=>document.documentElement.classList.contains('fosforo');
+try{if(localStorage.getItem(CHAVE_TEMA)==='fosforo')document.documentElement.className='fosforo';}catch(e){}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const vir=s=>String(s).replace('.',',');
+const sig3=(x,n)=>vir(+x.toPrecision(n||3));
+function si(v,u,n){if(!isFinite(v))return '—';if(Math.abs(v)<1e-13)v=0;const a=Math.abs(v);const P=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+  let m=[1,''];if(a>0)m=P.find(p=>a>=p[0]*.99995)||P[P.length-1];return sig3(v/m[0],n||3)+' '+m[1]+u;}
+const fV=v=>!isFinite(v)?'—':Math.abs(v)<1e-4?'0,00 V':Math.abs(v)<.1?si(v,'V'):vir(Math.abs(v)<10?v.toFixed(2):Math.abs(v)<100?v.toFixed(1):v.toFixed(0))+' V';
+const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v,'H'),fQ=v=>si(v,'C'),fW=v=>si(v,'J'),fHz=v=>si(v,'Hz');
+const fR=r=>r===Infinity?'sem':si(r,'Ω');
+const fE=v=>vir(+v.toFixed(1))+' V';
+const pct=x=>vir(Math.round(x*100))+'%';
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
+  'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3,'°C':1,'LSB':1,'dB':1,'código':1,'níveis':1,'%':.01};
+const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
+const nice=x=>{const e=10**Math.floor(Math.log10(x)),m=x/e;return (m<=1?1:m<=2?2:m<=5?5:10)*e;};
+
+/* ---------- listas de valores ---------- */
+const E12=[10,12,15,18,22,27,33,39,47,56,68,82];
+const RLIST=[10,100,1000,10000,100000].flatMap(d=>E12.map(m=>m*d)).filter(r=>r>=100).concat([1e6]);
+const CLIST=[1e-9,1e-8,1e-7,1e-6,1e-5,1e-4,1e-3].flatMap(d=>[1,2.2,4.7].map(m=>+(m*d).toPrecision(3)));
+const ELIST=[];for(let v=1;v<=30.001;v+=.5)ELIST.push(+v.toFixed(1));
+const FLIST=[.1,1,10,100,1000].flatMap(d=>[1,2,5].map(m=>+(m*d).toPrecision(3))).concat([10000]);
+const PWMF=[50,100,245,490,980,2000,5000,10000,20000,50000];
+const LLIST=[.01,.022,.047,.1,.22,.47,1];
+const RLR=[10,22,47,70,100,120,220,400,470,1000];
+const CPLIST=[1e-10,4.7e-10,1e-9,4.7e-9];
+const ACLIST=[1e-8,2.2e-8,4.7e-8,1e-7,2.2e-7,4.7e-7,1e-6,2e-6,2.2e-6,4.7e-6,1e-5,2.2e-5,4.7e-5,1e-4,2.2e-4,4.7e-4,1e-3];
+const ALLIST=[.001,.0022,.0047,.01,.015,.022,.047,.1,.22,.47];
+const VTLIST=[6.3,10,16,25,35,50,63,100];
+const ix=(L,v)=>{let b=0,bd=1e99;L.forEach((x,i)=>{const d=x>0&&v>0?Math.abs(Math.log(x/v)):Math.abs(x-v)*1e3;if(d<bd){bd=d;b=i;}});return b;};
+
+/* ---------- linha do tempo de um capacitor ---------- */
+// Cada manobra abre um trecho: vC tende a vf com constante tau a partir de v0. A corrente sai da fonte do trecho (vs) pelo R do trecho.
+const linha=()=>({t:0,segs:[],win:null,tEv:null});
+const vSeg=(s,t)=>s.tau===Infinity?s.v0:s.tau<=0?s.vf:s.vf+(s.v0-s.vf)*Math.exp(-(t-s.t0)/s.tau);
+const iSeg=(s,t)=>s.ifix!==undefined?s.ifix:s.R===Infinity?0:(s.vs-vSeg(s,t))/s.R;
+function segEm(o,t){const S_=o.segs;if(!S_.length)return null;let lo=0,hi=S_.length-1;if(t<S_[0].t0)return null;while(lo<hi){const m=(lo+hi+1)>>1;if(S_[m].t0<=t)lo=m;else hi=m-1;}return S_[lo];}
+const vEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?vSeg(s,Math.max(t,s.t0)):0;};
+const iEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?iSeg(s,Math.max(t,s.t0)):0;};
+function trecho(o,p,v0){const v=v0!==undefined?v0:vEm(o,o.t);const s=Object.assign({t0:o.t,v0:v},p);if(s.tau===Infinity)s.vf=v;
+  const L=o.segs;if(L.length&&L[L.length-1].t0>=o.t)L.pop();L.push(s);
+  if(L.length>6000){const lim=o.t-(o.win?o.win.W:0)*1.6;let n=0;while(n<L.length-2&&L[n+1].t0<lim)n++;if(n)L.splice(0,n);}}
+// manobra: nova janela se a anterior acabou ou se a escala mudou muito
+function manobra(o,W){if(!o.win||o.t>=o.win.t0+o.win.W)o.win={t0:o.t,W};o.tEv=o.t;}
+const desde=o=>o.tEv==null?0:o.t-o.tEv;
+
+/* ---------- desenho: base ---------- */
+function cores(){const f=tema();return {ink:f?'#2fdc62':'#111',mute:f?'#1c9447':'#8c8c8c',dim:f?'#0f5a28':'#d6d6d6',band:f?'#062312':'#f4f4f4',hot:f?'#c9ffd8':'#ff3d00',bg:f?'#020a04':'#fff',
+  carga:f?'rgba(201,255,216,':'rgba(255,61,0,',lamp:f?'#c9ffd8':'#ffc400',mono:f?'VT323,monospace':'"DM Mono",ui-monospace,monospace',text:f?'VT323,monospace':'"Instrument Serif",Georgia,serif',fs:f?1.28:1,f};}
+let C=cores();
+function mk(g){return {
+  T:(s,x,y,sz,col,al,f,maxw)=>{g.font=`${sz*C.fs}px ${f||C.mono}`;g.fillStyle=col||C.ink;g.textAlign=al||'center';g.textBaseline='middle';if(maxw){const w=g.measureText(s).width;if(w>maxw){g.save();g.translate(x,y);g.scale(maxw/w,1);g.fillText(s,0,0);g.restore();return;}}g.fillText(s,x,y);},
+  L:(p,col,lw,dash)=>{g.strokeStyle=col;g.lineWidth=lw||1.6;g.setLineDash(dash||[]);g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([]);},
+  P:(x,y,r,col)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=col;g.fill();},
+  B:(x,y,w,h)=>{g.fillStyle=C.bg;g.fillRect(x,y,w,h);}};}
+function prep(cv,vw,vh){const w=cv.getBoundingClientRect().width||600,k=Math.min(1.2,w/vw),h=Math.round(vh*k),d=Math.min(2,devicePixelRatio||1);cv.style.height=h+'px';
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  const g=cv.getContext('2d');g.setTransform(d*k,0,0,d*k,(w-vw*k)/2*d,0);g.fillStyle=C.bg;g.fillRect(-2000,-10,6000,4000);return g;}
+let HIT=[],TR={k:1,ox:0,oy:0},HOV=null,SEL=null;
+function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas').offsetHeight||24)+(sub&&!sub.hidden?(sub.offsetHeight||28)+16:10);
+  // no celular a cena fica larga e rola de lado, para o texto do esquema continuar legível
+  if(matchMedia('(max-width:760px)').matches){const w=Math.max(st.clientWidth,860),h=Math.round(tp+w/vw*vh+64);cv.style.width=w+'px';if(Math.abs(st.offsetHeight-h)>2)st.style.height=h+'px';}
+  else{if(st.style.height)st.style.height='';cv.style.width='';cv.style.height='';}
+  const r=cv.getBoundingClientRect(),W=r.width||800,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
+const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+const casa=(a,r)=>a&&a.k===r.k;
+function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
+  g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
+
+/* ---------- componentes ---------- */
+function resZ(g,x0,y0,x1,y1,col){const n=6,dx=(x1-x0)/n,dy=(y1-y0)/n,len=Math.hypot(x1-x0,y1-y0),nx=-(y1-y0)/len*7,ny=(x1-x0)/len*7;
+  g.strokeStyle=col||C.ink;g.lineWidth=1.6;g.beginPath();g.moveTo(x0,y0);for(let i=0;i<n;i++){g.lineTo(x0+dx*(i+.25)+nx,y0+dy*(i+.25)+ny);g.lineTo(x0+dx*(i+.75)-nx,y0+dy*(i+.75)-ny);}g.lineTo(x1,y1);g.stroke();}
+// calor no resistor: fundo laranja proporcional a P ÷ Pnominal
+function resH(g,u,x,y,calor){u.B(x-40,y-11,80,22);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-38,y-10,76,20);g.globalAlpha=1;}resZ(g,x-36,y,x+36,y);u.L([[x-40,y],[x-36,y]],C.ink);u.L([[x+36,y],[x+40,y]],C.ink);}
+function resV(g,u,x,y,calor){u.B(x-11,y-40,22,80);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-10,y-38,20,76);g.globalAlpha=1;}resZ(g,x,y-36,x,y+36);u.L([[x,y-40],[x,y-36]],C.ink);u.L([[x,y+36],[x,y+40]],C.ink);}
+// bateria vertical: placa longa (positivo) em cima
+function fonteV(g,u,x,y,txt,sub){u.B(x-24,y-18,48,36);u.L([[x-20,y-6],[x+20,y-6]],C.ink,2);u.L([[x-10,y+6],[x+10,y+6]],C.ink,5);u.T('+',x+26,y-14,13,C.mute);
+  u.T(txt,x-30,y-6,15,C.ink,'right');if(sub)u.T(sub,x-30,y+12,12,C.mute,'right');}
+function chaveH(g,u,x1,x2,y,fech,lab,sub){u.B(x1-3,y-30,x2-x1+6,36);u.P(x1,y,3.6,C.ink);u.P(x2,y,3.6,C.ink);
+  if(fech)u.L([[x1,y],[x2,y]],C.ink,2.6);else u.L([[x1,y],[x2-6,y-24]],C.ink,2.6);u.T(lab,(x1+x2)/2,y+18,14,C.ink);if(sub)u.T(sub,(x1+x2)/2,y+34,11.5,fech?C.hot:C.mute);}
+// capacitor com as placas horizontais, num fio vertical; frac é a carga relativa, para pintar entre as placas
+function capV(g,u,x,y,frac,pol){const w=44,gp=7;u.B(x-w/2-4,y-gp-4,w+8,2*gp+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-w/2+3,y-gp+2,w-6,2*gp-4);}
+  u.L([[x-w/2,y-gp],[x+w/2,y-gp]],C.ink,3);if(pol){g.beginPath();g.moveTo(x-w/2,y+gp+3);g.quadraticCurveTo(x,y+gp-5,x+w/2,y+gp+3);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-w/2-8,y-gp-6,13,C.ink);}
+  else u.L([[x-w/2,y+gp],[x+w/2,y+gp]],C.ink,3);
+  const n=Math.round(5*a);for(let k=0;k<n;k++){const xx=x-w/2+6+k*(w-12)/4;u.T(frac>0?'+':'−',xx,y-gp-8,10,C.hot);u.T(frac>0?'−':'+',xx,y+gp+9,10,C.hot);}}
+function capH(g,u,x,y,frac,pol){const h=44,gp=7;u.B(x-gp-4,y-h/2-4,2*gp+8,h+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-gp+2,y-h/2+3,2*gp-4,h-6);}
+  u.L([[x-gp,y-h/2],[x-gp,y+h/2]],C.ink,3);if(pol){g.beginPath();g.moveTo(x+gp+3,y-h/2);g.quadraticCurveTo(x+gp-5,y,x+gp+3,y+h/2);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-gp-8,y-h/2-6,13,C.ink);}
+  else u.L([[x+gp,y-h/2],[x+gp,y+h/2]],C.ink,3);}
+function bobV(g,u,x,y0,y1){u.B(x-12,y0,24,y1-y0);const n=4,h=(y1-y0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x,y0);for(let k=0;k<n;k++)g.arc(x,y0+h*k+h/2,h/2,-Math.PI/2,Math.PI/2,false);g.stroke();}
+function bobH(g,u,x0,x1,y){u.B(x0,y-14,x1-x0,16);const n=4,w=(x1-x0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x0,y);for(let k=0;k<n;k++)g.arc(x0+w*k+w/2,y,w/2,Math.PI,0,false);g.stroke();}
+// diodo vertical com o catodo para cima; zener com o catodo para baixo
+function diodoV(g,u,x,y){u.B(x-12,y-12,24,24);g.beginPath();g.moveTo(x-10,y+9);g.lineTo(x+10,y+9);g.lineTo(x,y-8);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-10,y-8],[x+10,y-8]],C.ink,1.8);}
+function zenerV(g,u,x,y){u.B(x-14,y-12,28,24);g.beginPath();g.moveTo(x-10,y-8);g.lineTo(x+10,y-8);g.lineTo(x,y+9);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-14,y+5],[x-10,y+9],[x+10,y+9],[x+14,y+13]],C.ink,1.8);}
+function tbj(g,u,x,y,morto){g.beginPath();g.arc(x,y,24,0,7);g.fillStyle=morto?C.band:C.bg;g.fill();g.strokeStyle=morto?C.hot:C.ink;g.lineWidth=1.6;g.stroke();
+  u.L([[x-8,y-13],[x-8,y+13]],C.ink,3);u.L([[x-30,y],[x-8,y]],C.ink,1.6);u.L([[x-8,y-6],[x+10,y-20],[x+10,y-30]],C.ink,1.6);u.L([[x-8,y+6],[x+10,y+20],[x+10,y+30]],C.ink,1.6);
+  const a=Math.atan2(10,14),bx=x+8,by=y+18;g.beginPath();g.moveTo(bx,by);g.lineTo(bx-8*Math.cos(a-.45),by-8*Math.sin(a-.45));g.lineTo(bx-8*Math.cos(a+.45),by-8*Math.sin(a+.45));g.closePath();g.fillStyle=C.ink;g.fill();}
+function lampada(g,u,x,y,on){if(on){const gr=g.createRadialGradient(x,y,4,x,y,46);gr.addColorStop(0,C.lamp);gr.addColorStop(1,C.f?'rgba(201,255,216,0)':'rgba(255,196,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,46,0,7);g.fill();}
+  g.beginPath();g.arc(x,y,16,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-11,y-11],[x+11,y+11]],on?C.lamp:C.ink,1.6);u.L([[x-11,y+11],[x+11,y-11]],on?C.lamp:C.ink,1.6);}
+function vazio(g,u,x,y,w,h,t){g.setLineDash([4,4]);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();g.setLineDash([]);u.T(t,x+w/2,y+h/2,10.5,C.mute,'center',C.mono,w-6);}
+// caixa de um gerador: ícone da onda conforme o ciclo ativo
+function caixaG(g,u,x,y,w,h,tit,D,on,linhas){g.strokeStyle=C.ink;g.lineWidth=1.6;u.B(x,y,w,h);g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();u.T(tit,x+w/2,y+16,15,C.mute,'center',C.text);
+  const x0=x+14,x1=x+w-14,yb=y+50,yt=y+32,n=3,p=(x1-x0)/n,pts=[[x0,yb]];if(D>=1)pts.push([x0,yt],[x1,yt]);else if(D<=0)pts.push([x1,yb]);else for(let k=0;k<n;k++){const a=x0+k*p;pts.push([a,yb],[a,yt],[a+p*D,yt],[a+p*D,yb]);}pts.push([x1,yb]);
+  u.L(pts,on?C.hot:C.mute,1.8);(linhas||[]).forEach((l,i)=>u.T(l,x+w/2,y+70+i*17,i?12:14,i?C.mute:C.ink,'center',C.mono,w-8));}
+// rótulos: nome em cima, valores embaixo; corrente nos fios em laranja
+const F1=14,F2=12.5;
+function lab(u,x,y,linhas,al,mw){linhas.filter(Boolean).forEach((l,i)=>{const [t,k]=Array.isArray(l)?l:[l,i?'v':'n'];u.T(t,x,y+i*17,i===0?F1:F2,k==='h'?C.hot:k==='n'?C.ink:C.mute,al||'left',C.mono,mw||190);});}
+function cur(u,x,y,i,seta,al){if(!(Math.abs(i)>1e-9))return;u.T(`${seta} ${fI(Math.abs(i))}`,x,y,F2,C.hot,al||'left');}
+function leituras(u,x,y,w,linhas){linhas.filter(Boolean).forEach(([a,b,q],i)=>{const yy=y+i*21;u.T(a,x,yy,12.5,C.mute,'left',C.mono,w*.52);u.T(b,x+w,yy,13,q?C.hot:C.ink,'right',C.mono,w*.44);});}
+// pontos de corrente: andam pelo fio com velocidade proporcional à corrente relativa
+const FX={};let dtR=0;
+function fluxo(g,key,pts,rel){if(!isFinite(rel)||Math.abs(rel)<.004)return;const sp=24;FX[key]=((FX[key]||0)+Math.sign(rel)*Math.min(1,Math.sqrt(Math.abs(rel)))*80*dtR)%sp;
+  let L=0;const seg=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(l);L+=l;}
+  g.fillStyle=C.hot;g.globalAlpha=.85;for(let s=((FX[key]%sp)+sp)%sp;s<L;s+=sp){let r=s,i=0;while(i<seg.length-1&&r>seg[i]){r-=seg[i];i++;}const f=r/seg[i],a=pts[i],b=pts[i+1];g.beginPath();g.arc(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,2.4,0,7);g.fill();}g.globalAlpha=1;}
+
+/* ---------- gráficos ---------- */
+// GB é a área do gráfico. No rodapé ele é pequeno; em "entrar no gráfico" o mesmo gráfico abre grande, com grade e leitura sob o mouse.
+let GB={},ZM={on:false,mx:null,my:null},ZT={k:1,ox:0,oy:0};
+function prepZoom(cv){const r=cv.getBoundingClientRect(),W=r.width||900,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const vw=980,vh=Math.max(380,Math.min(640,vw*H/W)),k=Math.min(W/vw,H/vh),ox=(W-vw*k)/2,oy=(H-vh*k)/2;ZT={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return {g,vh};}
+function quadroG(){if(ZM.on){const {g,vh}=prepZoom($('#zg'));GB={x0:96,x1:950,yT:40,yB:vh-62,det:true,mx:ZM.mx,my:ZM.my};return g;}
+  GB={x0:62,x1:470,yT:24,yB:226,det:false,mx:null,my:null};return prep($('#gr'),480,262);}
+const leg=t=>{$(ZM.on?'#zleg':'#gleg').textContent=t;};
+const fs=()=>GB.det?12.5:10;
+const dentroX=()=>GB.det&&GB.mx!=null&&GB.mx>=GB.x0&&GB.mx<=GB.x1&&GB.my>=GB.yT-10&&GB.my<=GB.yB;
+function caixa(g,u,linhas,x,y){linhas=linhas.filter(Boolean);g.font=`${13*C.fs}px ${C.mono}`;const w=Math.max(...linhas.map(l=>g.measureText(l.t||l).width))+20,h=linhas.length*20+12;
+  let bx=x+18,by=y-h-12;if(bx+w>GB.x1)bx=x-18-w;if(by<GB.yT-6)by=y+14;if(by+h>GB.yB)by=GB.yB-h;
+  g.fillStyle=C.bg;g.fillRect(bx,by,w,h);g.strokeStyle=C.ink;g.lineWidth=1;g.strokeRect(bx,by,w,h);linhas.forEach((l,n)=>u.T(l.t||l,bx+10,by+16+n*20,13,l.c||C.ink,'left'));}
+function etiqueta(g,u,t,x,y,al,col){const z=GB.det?13:11;g.font=`${z*C.fs}px ${C.mono}`;const w=g.measureText(t).width,x0=al==='right'?x-w:al==='center'?x-w/2:x;g.fillStyle=C.bg;g.globalAlpha=.88;g.fillRect(x0-3,y-9,w+6,18);g.globalAlpha=1;u.T(t,x,y,z,col||C.hot,al||'left');}
+// interpolação numa série ordenada pelo tempo
+function valEm(pts,t){if(!pts.length)return NaN;let lo=0,hi=pts.length-1;if(t<pts[0][0]||t>pts[hi][0])return NaN;while(hi-lo>1){const m=(lo+hi)>>1;if(pts[m][0]<=t)lo=m;else hi=m;}const a=pts[lo],b=pts[hi];return b[0]===a[0]?b[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}
+// amostra uma função no tempo, com pontos extras nas manobras (para os degraus ficarem retos)
+function amostra(ta,tb,n,fn,quebras,ini){if(ini!==undefined)ta=Math.max(ta,ini);if(!(tb>ta))return [];const ts=[];for(let k=0;k<=n;k++)ts.push(ta+(tb-ta)*k/n);const e=(tb-ta)*1e-7;
+  (quebras||[]).forEach(t=>{if(t>ta&&t<tb){ts.push(t-e,t);}});ts.sort((a,b)=>a-b);return ts.map(t=>[t,fn(t)]);}
+const quebrasDe=(o,ta,tb)=>o.segs.filter(s=>s.t0>ta&&s.t0<tb).map(s=>s.t0);
+const ini=o=>o.segs.length?o.segs[0].t0:Infinity;
+/* gráfico no tempo, com um ou dois painéis empilhados que dividem o eixo do tempo
+   p: {lab,un,min,max,ser:[{n,c,d,pts}],refs:[{y,t}]} · o.mk: marcas de τ a partir de um instante */
+function plotT(o){const g=quadroG(),u=mk(g),np=o.panels.length,gap=GB.det?40:26,H=(GB.yB-GB.yT-gap*(np-1))/np,X=t=>GB.x0+(t-o.t0)/o.W*(GB.x1-GB.x0);
+  const dt=nice(o.W/(GB.det?10:5)),off=o.zero===undefined?o.t0:o.zero;
+  o.panels.forEach((p,k)=>{const yT=GB.yT+k*(H+gap),yB=yT+H,Y=v=>yB-(v-p.min)/(p.max-p.min)*H;p.Y=Y;p.yT=yT;p.yB=yB;
+    if(GB.det){g.strokeStyle=C.f?'#0a3a1a':'#ececec';g.lineWidth=1;g.beginPath();for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);g.moveTo(x,yT);g.lineTo(x,yB);}for(let q=1;q<4;q++){const y=yT+q*H/4;g.moveTo(GB.x0,y);g.lineTo(GB.x1,y);}g.stroke();}
+    u.L([[GB.x0,yT],[GB.x0,yB],[GB.x1,yB]],C.mute,1);if(p.min<0&&p.max>0)u.L([[GB.x0,Y(0)],[GB.x1,Y(0)]],C.dim,1);
+    const nt=GB.det||np===1?4:2;for(let q=0;q<=nt;q++){const v=p.min+q*(p.max-p.min)/nt;u.T(p.fy?p.fy(v):si(v,p.un,2),GB.x0-6,Y(v),fs(),C.mute,'right');}
+    u.T(p.lab,GB.x0+6,yT-(GB.det?14:9),GB.det?13:10.5,C.mute,'left',C.text);
+    g.save();g.beginPath();g.rect(GB.x0,yT-4,GB.x1-GB.x0,H+8);g.clip();
+    (p.refs||[]).forEach(r=>{const y=Y(r.y);u.L([[GB.x0,y],[GB.x1,y]],r.c||C.mute,1,[4,4]);if(r.t&&GB.det)etiqueta(g,u,r.t,GB.x1-4,y-9,'right',r.c||C.mute);});
+    p.ser.forEach(s=>{if(s.pts.length<2)return;u.L(s.pts.map(q=>[X(q[0]),Y(q[1])]),s.c,s.w||(GB.det?2:1.7),s.d);});
+    p.ser.forEach(s=>{const q=s.pts[s.pts.length-1];if(q&&o.ponto)u.P(X(q[0]),Y(q[1]),GB.det?4.5:3.4,s.c);});
+    g.restore();
+    let lx=GB.x1;[...p.ser].reverse().forEach(s=>{if(!s.n)return;g.font=`${(GB.det?13:10.5)*C.fs}px ${C.mono}`;const w=g.measureText(s.n).width;lx-=w+(GB.det?30:22);u.L([[lx,yT-(GB.det?14:9)],[lx+(GB.det?16:12),yT-(GB.det?14:9)]],s.c,2,s.d);u.T(s.n,lx+(GB.det?20:15),yT-(GB.det?14:9),GB.det?13:10.5,s.c,'left');});});
+  for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);if(x<GB.x0-1)continue;u.T((o.fx||fT)(Math.abs(t)<dt*1e-6?0:t),x,GB.yB+(GB.det?16:12),fs(),C.mute);}
+  u.T(o.xlab||'t',GB.x1,GB.yB+(GB.det?36:26),GB.det?13:10.5,C.mute,'right',C.text);
+  if(o.mk){const m=o.mk;for(let k=1;k<=5;k++){const x=X(m.t+k*m.tau);if(x>GB.x1)break;u.L([[x,GB.yT],[x,GB.yB]],C.dim,1,[3,4]);u.T(k+'τ',x+3,GB.yT+6,fs(),C.mute,'left');}
+    if(m.y!=null){const p=o.panels[0],y=p.Y(m.y);u.L([[X(m.t),y],[GB.x1,y]],C.dim,1,[6,4]);etiqueta(g,u,m.yt,GB.x1-4,y-9,'right',C.mute);}}
+  (o.notas||[]).forEach(nt=>{const p=o.panels[nt.p||0];etiqueta(g,u,nt.t,Math.min(GB.x1-4,Math.max(GB.x0+4,X(nt.x)+(nt.dx||0))),Math.max(p.yT+8,p.Y(nt.y)+(nt.dy||0)),nt.al||'left',nt.c||C.hot);});
+  if(o.vazio)u.T(o.vazio,(GB.x0+GB.x1)/2,o.panels[0].yT+(o.panels[0].yB-o.panels[0].yT)/2,GB.det?16:12,C.mute,'center',C.text);
+  if(dentroX()){const t=o.t0+(GB.mx-GB.x0)/(GB.x1-GB.x0)*o.W,x=GB.mx;u.L([[x,GB.yT],[x,GB.yB]],C.mute,1);
+    const lin=[{t:(o.xlab||'t')+' = '+(o.fx||fT)(t-off)}];o.panels.forEach(p=>p.ser.forEach(s=>{const v=valEm(s.pts,t);if(isFinite(v))lin.push({t:`${s.n||p.lab} = ${p.fy?p.fy(v):si(v,p.un,4)}`,c:s.c});}));if(lin.length>1)caixa(g,u,lin,x,GB.my);}
+  return g;}
+
+const serV=(n,c,pts,d)=>({n,c,pts,d});
+/* ---------- ajustes do componente ---------- */
+const bt=(a,v,t,on,extra)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}"${extra||''}>${t}</button>`;
+const seg=(a,ops,cur)=>`<div class="seg">${ops.map(([v,t])=>bt(a,v,t,String(v)===String(cur))).join('')}</div>`;
+const sel=(a,ops,cur,k)=>`<select data-a="${a}"${k!==undefined?` data-k="${k}"`:''}>${ops.map(([v,t])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`).join('')}</select>`;
+const row=(l,h)=>`<div class="row"><span>${l}</span>${h}</div>`;
+const topo=(sm,t)=>`<div class="ph"><div><small>${sm}</small><h3>${t}</h3></div><button class="lk" data-a="fecha">fechar</button></div>`;
+const nota=t=>`<p class="nota">${t}</p>`;
+function lst(k,l){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);return row(l,`<div class="stp"><button data-a="ld" data-k="${k}" data-d="-1" aria-label="menos"${i<=0?' disabled':''}>−</button><b>${fm(o[f])}</b><button data-a="ld" data-k="${k}" data-d="1" aria-label="mais"${i>=L.length-1?' disabled':''}>+</button></div>`)
+  +row('',`<input type="range" data-a="lv" data-k="${k}" min="0" max="${L.length-1}" value="${i}" aria-label="${l}">`);}
+const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v=>bt('set',v,fm(v),near(o[f],v),` data-k="${k}"`)).join('')}</div>`;};
+/* ---------- controles visíveis na cena (Paulo: tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
+   btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
+   btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
+function btn(g,u,k,x,y,w,h,txt,on,dis){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
+  u.T(txt,x+w/2,y+h/2,13,dis?C.dim:on?C.hot:C.ink,'center',C.mono,w-14);if(!dis)hit('b:'+k,x,y,w,h);}
+function pills(g,u,k,x,y,w,ops,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');const n=ops.length,bw=(w-(n-1)*6)/n;ops.forEach(([v,t,on,dis],i)=>btn(g,u,k+'-'+v,x+i*(bw+6),y,bw,28,t,on,dis));}
+function stpDes(g,u,x,y,w,lab,val,k1,k2,d1,d2){u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,30);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,30,15);g.stroke();
+  u.T('−',x+17,y+15,18,d1?C.dim:C.ink);u.T('+',x+w-17,y+15,18,d2?C.dim:C.ink);u.T(val,x+w/2,y+15,14,C.ink,'center',C.mono,w-76);if(!d1)hit(k1,x,y,34,30);if(!d2)hit(k2,x+w-34,y,34,30);}
+const stp=(g,u,k,x,y,w,lab,val)=>stpDes(g,u,x,y,w,lab,val,'b:'+k+'-','b:'+k+'+');
+function stpPK(g,u,k,x,y,w,lab){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);stpDes(g,u,x,y,w,lab,fm(o[f]),'pk:'+k+':-1','pk:'+k+':1',i<=0,i>=L.length-1);}
+function btnPop(g,u,k,x,y,w,txt,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,28);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,28,6);g.stroke();
+  u.T(txt,x+12,y+14,13,C.ink,'left',C.mono,w-36);u.T('▾',x+w-14,y+14,13,C.mute);hit(k,x,y,w,28);}
+
+/* ===================== OSI E TCP/IP =====================
+   Quatro abas: os dois modelos, a captura (como um analisador de protocolos: fluxo, camadas e bytes),
+   o encapsulamento camada por camada e a conexão TCP com o que o usuário vê.
+   Todos os quadros têm bytes reais: cabeçalhos Ethernet II ou 802.11, IPv4, TCP, UDP, ICMP, IGMP e ARP com
+   tamanhos, checksums e FCS (CRC-32) calculados; DNS, DHCP, HTTP, SIP, TLS, RTP e MPEG-TS no formato de verdade. */
+UM.bytes=1;UM.bits=1;UM['gravações']=1;UM['nº']=1;
+
+/* ---------- bytes ---------- */
+const hx=(n,d)=>n.toString(16).padStart(d||2,'0');
+const u16=n=>[(n>>8)&255,n&255],u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];
+const ipb=s=>s.split('.').map(Number),macb=s=>s.split(':').map(x=>parseInt(x,16));
+const utf8=s=>[...new TextEncoder().encode(s)];
+const be=(b,a,n)=>{let v=0;for(let i=0;i<n;i++)v=v*256+b[a+i];return v;};
+function soma16(b){let s=0;for(let i=0;i<b.length;i+=2)s+=(b[i]<<8)+(i+1<b.length?b[i+1]:0);while(s>>>16)s=(s&65535)+(s>>>16);return (~s)&65535;}
+const CRCT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t.push(c>>>0);}return t;})();
+function crc32(b){let c=0xFFFFFFFF;for(const x of b)c=CRCT[(c^x)&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function pseudo(n,seed){let a=seed>>>0;const r=[];for(let i=0;i<n;i++){a=(Math.imul(a,1103515245)+12345)>>>0;r.push((a>>>16)&255);}return r;}
+const milhar=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+
+/* ---------- aparelhos ---------- */
+const BSSID='9c:5c:8e:11:22:34';
+const HO={pc:{nome:'notebook',ip:'192.168.0.15',mac:'3c:52:82:1a:2b:3c',meio:'eth'},cel:{nome:'celular',ip:'192.168.0.23',mac:'5a:1f:c2:44:90:7e',meio:'wifi'},
+  esp:{nome:'ESP32',ip:'192.168.0.50',mac:'24:6f:28:a1:b2:c3',meio:'wifi'},rot:{nome:'roteador',ip:'192.168.0.1',mac:'9c:5c:8e:11:22:33'},
+  web:{nome:'www.exemplo.com',ip:'203.0.113.10'},stb:{nome:'decodificador de TV',ip:'192.168.0.40',mac:'00:1a:2b:3c:4d:5e',meio:'eth'},
+  tv:{nome:'TV da operadora',ip:'198.51.100.50'},voz:{nome:'voz.exemplo.com',ip:'198.51.100.60'},msg:{nome:'servidor do chat',ip:'198.51.100.80'},
+  soc:{nome:'social.exemplo.com',ip:'198.51.100.30'},vid:{nome:'servidor de vídeo',ip:'198.51.100.7'},ts:{nome:'api.thingspeak.com',ip:'203.0.113.20'}};
+const MACX={[BSSID]:'roteador (rádio Wi-Fi)','ff:ff:ff:ff:ff:ff':'todos (broadcast)','00:00:00:00:00:00':'ainda não conhecido','9c:5c:8e:11:22:35':'roteador (porta da operadora)','00:25:9e:aa:bb:cc':'equipamento da operadora','01:00:5e:01:01:07':'grupo 239.1.1.7 (multicast)','01:00:5e:01:01:08':'grupo 239.1.1.8 (multicast)','01:00:5e:00:00:02':'todos os roteadores (multicast)'};
+const nomeMac=m=>MACX[m]||(Object.values(HO).find(h=>h.mac===m)||{nome:'?'}).nome;
+const IPX={'0.0.0.0':'ainda sem IP','255.255.255.255':'todos da rede (broadcast)','198.51.100.200':'IP público da casa','239.1.1.7':'canal 7 (grupo multicast)','239.1.1.8':'canal 8 (grupo multicast)','224.0.0.2':'todos os roteadores'};
+const nomeIp=i=>IPX[i]||(Object.values(HO).find(h=>h.ip===i)||{nome:'?'}).nome;
+const local=k=>!!HO[k].mac;
+
+/* ---------- camadas: cada uma devolve {k,nome,osi,tcpip,bytes,campos:[{nome,o,n,v,ex}]} ---------- */
+function cab(k,nome,osi,tcpip){return {k,nome,osi,tcpip,bytes:[],campos:[]};}
+function cp(L,nome,bytes,v,bits,ex){L.campos.push({nome,o:L.bytes.length,n:bytes.length,v,ex});L.bytes.push(...bytes);}
+const PROTO={1:'ICMP',2:'IGMP',6:'TCP',17:'UDP'};
+function ipv4(src,dst,proto,id,ttl,len,op){const L=cab('ip','IPv4',[3],2),o=op||[],hl=20+o.length;
+  cp(L,'Versão e tamanho do cabeçalho',[0x40|(hl/4)],`versão 4 · ${hl/4} palavras de 32 bits = ${hl} bytes`,null,'O primeiro byte guarda dois números de 4 bits: a versão do IP e o tamanho do cabeçalho, contado em palavras de 4 bytes.');
+  cp(L,'Serviço (DSCP e ECN)',[0],'0: sem prioridade',null,'Marca a prioridade do pacote; a operadora pode dar preferência a voz e vídeo.');
+  cp(L,'Tamanho total',u16(hl+len),`${hl+len} bytes (cabeçalho IP e tudo o que vem dentro)`,null,'Conta do primeiro byte do IP até o fim dos dados; não inclui o quadro.');
+  cp(L,'Identificação',u16(id),`${id} (0x${hx(id,4)})`,null,'Número do pacote, usado para remontar fragmentos.');
+  cp(L,'Flags e deslocamento',u16(0x4000),'0x4000: não fragmentar',null,'DF pede que o pacote não seja dividido no caminho; MF e o deslocamento servem para os fragmentos.');
+  cp(L,'Tempo de vida (TTL)',[ttl],`${ttl}`,null,'Cada roteador diminui 1; em 0, o pacote é descartado. Evita que um pacote fique rodando para sempre.');
+  cp(L,'Protocolo',[proto],`${proto} = ${PROTO[proto]}`,null,'Diz o que vem dentro: 1 = ICMP, 2 = IGMP, 6 = TCP, 17 = UDP.');
+  cp(L,'Checksum do cabeçalho',[0,0],'',null,'Soma em complemento de 1 dos bytes do cabeçalho; cada roteador confere e recalcula (o TTL muda).');
+  cp(L,'Endereço de origem',ipb(src),`${src} (${nomeIp(src)})`);cp(L,'Endereço de destino',ipb(dst),`${dst} (${nomeIp(dst)})`);
+  if(o.length)cp(L,'Opções',o,'alerta de roteador',null,'Pede a cada roteador que leia este pacote, mesmo não sendo para ele: é o caso do IGMP.');
+  const c=soma16(L.bytes);L.bytes[10]=c>>8;L.bytes[11]=c&255;L.campos[7].v=`0x${hx(c,4)} (confere)`;return L;}
+function pseudoCab(src,dst,proto,len){return [...ipb(src),...ipb(dst),0,proto,...u16(len)];}
+const FLAGS=['FIN','SYN','RST','PSH','ACK','URG','ECE','CWR','NS'];
+const nomesFlags=f=>{const o=[];['SYN','PSH','ACK','FIN','RST'].forEach(n=>{if(f&(1<<FLAGS.indexOf(n)))o.push(n);});return o.join(', ');};
+const FL={F:1,S:2,R:4,P:8,A:16};
+function tcp(sp,dp,seq,ack,fl,win,dados,src,dst){const L=cab('tcp','TCP',[4],3);
+  cp(L,'Porta de origem',u16(sp),`${sp}`,null,sp<1024?'Porta conhecida do serviço.':'Porta temporária, sorteada pelo sistema para esta conexão.');
+  cp(L,'Porta de destino',u16(dp),`${dp}${dp===80?' (HTTP)':dp===443?' (HTTPS)':''}`,null,'Diz a qual programa entregar: 80 é o servidor HTTP; 443, o HTTPS.');
+  cp(L,'Número de sequência',u32(seq),milhar(seq),null,'Posição do primeiro byte deste segmento na conversa. SYN e FIN também contam 1.');
+  cp(L,'Número de confirmação',u32(ack),fl&FL.A?milhar(ack):'0 (sem ACK)',null,'O próximo byte que este lado espera receber: confirma tudo antes dele.');
+  const w=(5<<12)|fl;cp(L,'Tamanho do cabeçalho e flags',u16(w),`20 bytes · ${nomesFlags(fl)}`,null,'Cada flag é um bit: SYN abre, ACK confirma, PSH entrega já ao programa, FIN fecha, RST corta.');
+  cp(L,'Janela',u16(win),`${milhar(win)} bytes`,null,'Quantos bytes o outro lado pode mandar antes de esperar confirmação.');
+  cp(L,'Checksum',[0,0],'',null,'Soma em complemento de 1 do cabeçalho, dos dados e de um pseudo-cabeçalho com os IPs.');
+  cp(L,'Ponteiro de urgência',[0,0],'0');
+  const c=soma16([...pseudoCab(src,dst,6,20+dados.length),...L.bytes,...dados]);L.bytes[16]=c>>8;L.bytes[17]=c&255;L.campos[6].v=`0x${hx(c,4)} (confere)`;return L;}
+function udp(sp,dp,dados,src,dst){const L=cab('udp','UDP',[4],3),n=8+dados.length;
+  cp(L,'Porta de origem',u16(sp),`${sp}`);cp(L,'Porta de destino',u16(dp),`${dp}${dp===53?' (DNS)':dp===67?' (servidor DHCP)':dp===68?' (cliente DHCP)':dp===5060?' (SIP)':''}`,null,'Diz a qual programa entregar: 53 é o DNS; 67 e 68, o DHCP; 5060, a telefonia (SIP).');
+  cp(L,'Tamanho',u16(n),`${n} bytes (8 de cabeçalho e ${dados.length} de dados)`);cp(L,'Checksum',[0,0],'',null,'Opcional no IPv4, mas quase sempre calculado, com o mesmo pseudo-cabeçalho do TCP.');
+  const c=soma16([...pseudoCab(src,dst,17,n),...L.bytes,...dados])||65535;L.bytes[6]=c>>8;L.bytes[7]=c&255;L.campos[3].v=`0x${hx(c,4)} (confere)`;return L;}
+function icmp(tipo,id,sq){const L=cab('icmp','ICMP',[3],2),d=utf8('abcdefghijklmnopqrstuvwabcdefghi');
+  cp(L,'Tipo',[tipo],tipo===8?'8 = pedido de eco (ping)':'0 = resposta de eco',null,'O ICMP é da camada de rede: viaja dentro do IP, sem porta e sem transporte.');cp(L,'Código',[0],'0');cp(L,'Checksum',[0,0],'');
+  cp(L,'Identificador',u16(id),`${id}`);cp(L,'Sequência',u16(sq),`${sq}`,null,'Numera os pings; a resposta volta com o mesmo número.');cp(L,'Dados',d,'32 bytes de enchimento (a…w)',null,'Conteúdo qualquer; a resposta devolve igual.');
+  const c=soma16(L.bytes);L.bytes[2]=c>>8;L.bytes[3]=c&255;L.campos[2].v=`0x${hx(c,4)} (confere)`;return L;}
+function arp(op,sha,spa,tha,tpa){const L=cab('arp','ARP',[2,3],1);
+  cp(L,'Hardware',u16(1),'1 = Ethernet (MAC de 6 bytes)');cp(L,'Protocolo',u16(0x0800),'0x0800 = IPv4');cp(L,'Tamanhos',[6,4],'MAC 6 B · IP 4 B');
+  cp(L,'Operação',u16(op),op===1?'1 = pergunta (quem tem este IP?)':'2 = resposta (sou eu)',null,'O ARP liga a camada de rede à de enlace: descobre o MAC de um IP da rede local.');
+  cp(L,'MAC de quem envia',macb(sha),`${sha} (${nomeMac(sha)})`);cp(L,'IP de quem envia',ipb(spa),spa);cp(L,'MAC procurado',macb(tha),`${tha} (${nomeMac(tha)})`);cp(L,'IP procurado',ipb(tpa),tpa);return L;}
+function nomeDNS(n){const o=[];n.split('.').forEach(p=>{o.push(p.length,...utf8(p));});o.push(0);return o;}
+function dns(id,nome,ip){const L=cab('dns','DNS',[7],4),r=!!ip;
+  cp(L,'Identificação',u16(id),`0x${hx(id,4)}`,null,'A resposta volta com o mesmo número, para casar com a pergunta.');
+  cp(L,'Flags',u16(r?0x8180:0x0100),r?'0x8180: resposta, sem erro':'0x0100: pergunta',null,'Dizem se é pergunta ou resposta e se houve erro.');
+  cp(L,'Perguntas',u16(1),'1');cp(L,'Respostas',u16(r?1:0),r?'1':'0');cp(L,'Autoridade e adicionais',[0,0,0,0],'0 e 0');
+  cp(L,'Nome consultado',nomeDNS(nome),nome,null,'Cada parte do nome vem precedida do seu tamanho: 3 www 7 exemplo 3 com 0.');cp(L,'Tipo e classe',[0,1,0,1],'A (endereço IPv4) · IN (internet)');
+  if(r){cp(L,'Resposta: nome',[0xc0,0x0c],'ponteiro para o nome da pergunta (byte 12)');cp(L,'Resposta: tipo e classe',[0,1,0,1],'A · IN');cp(L,'Resposta: validade (TTL)',u32(300),'300 s em cache');cp(L,'Resposta: tamanho',u16(4),'4 bytes');cp(L,'Resposta: endereço',ipb(ip),ip,null,'O IP do nome: é para ele que o aparelho vai se conectar.');}
+  return L;}
+function http(t,nome){const L=cab('http',nome||'HTTP',[7],4);t.split('\r\n').forEach((ln,i,a)=>{if(i===a.length-1&&!ln)return;const b=utf8(ln+(i<a.length-1?'\r\n':''));
+  cp(L,ln===''?'Linha em branco (fim do cabeçalho)':i===0?'Linha inicial':/^[\x20-\x7e]*:/.test(ln)?'Cabeçalho '+ln.split(':')[0]:'Corpo: '+ln.slice(0,16),b,ln===''?'\\r\\n':ln,null,ln===''?'Os bytes 0D 0A 0D 0A separam o cabeçalho do corpo.':null);});return L;}
+function tlsHello(cli){const L=cab('tls','TLS',[6],4),sni=utf8('social.exemplo.com'),rnd=pseudo(32,cli?7:9);
+  const ext=cli?[0,0,...u16(sni.length+5),...u16(sni.length+3),0,...u16(sni.length),...sni,0,0x2b,0,3,2,3,4]:[0,0x2b,0,2,3,4];
+  const corpo=cli?[3,3,...rnd,0,0,4,0x13,1,0x13,2,1,0,...u16(ext.length),...ext]:[3,3,...rnd,0,0x13,1,0,...u16(ext.length),...ext];
+  cp(L,'Tipo de conteúdo',[0x16],'22 = handshake (apresentação)',null,'Abre a conversa segura: os dois lados combinam a cifra e as chaves.');cp(L,'Versão do registro',cli?[3,1]:[3,3],cli?'0x0301':'0x0303');cp(L,'Tamanho do registro',u16(corpo.length+4),`${corpo.length+4} bytes`);
+  cp(L,'Tipo da mensagem',[cli?1:2],cli?'1 = Client Hello':'2 = Server Hello');cp(L,'Tamanho da mensagem',[0,...u16(corpo.length)],`${corpo.length} bytes`);
+  cp(L,'Versão',[3,3],'0x0303');cp(L,'Número aleatório',rnd,'32 bytes sorteados',null,'Entra no cálculo das chaves da sessão.');cp(L,'Sessão',[0],'sem sessão anterior');
+  cp(L,cli?'Cifras oferecidas':'Cifra escolhida',cli?[0,4,0x13,1,0x13,2]:[0x13,1],cli?'AES-128-GCM e AES-256-GCM':'AES-128-GCM',null,cli?'O celular lista as cifras que conhece; o servidor escolhe uma.':'A cifra que vai criptografar os dados daqui em diante.');
+  cp(L,'Compressão',cli?[1,0]:[0],'nenhuma');cp(L,'Extensões',[...u16(ext.length),...ext],cli?'nome do servidor: social.exemplo.com · TLS 1.3':'TLS 1.3',null,cli?'O nome do site vai aberto aqui (SNI): a operadora consegue ver o nome, mas não o conteúdo.':null);return L;}
+function tlsDados(n,seed){const L=cab('tls','TLS',[6],4);cp(L,'Tipo de conteúdo',[0x17],'23 = dados da aplicação (criptografados)',null,'Daqui para a frente, o HTTP vai dentro do TLS, ilegível para quem está no caminho.');cp(L,'Versão do registro',[3,3],'0x0303');cp(L,'Tamanho do registro',u16(n),`${n} bytes`);
+  cp(L,'Dados criptografados',pseudo(n,seed),`${n} bytes ilegíveis`,null,'Lá dentro está o pedido HTTP, mas só o celular e o servidor têm a chave.');return L;}
+function rtp(sq,ts,mk,seed,pt,n){pt=pt==null?96:pt;n=n||96;const L=cab('rtp','RTP',[7],4);
+  cp(L,'Versão e opções',[0x80],'versão 2');cp(L,'Marcador e tipo',[(mk?0x80:0)|pt],pt?`tipo ${pt} (vídeo)${mk?' · fim do quadro de imagem':''}`:'tipo 0 (voz G.711, 8 kHz)');
+  cp(L,'Número de sequência',u16(sq),`${sq}`,null,'Numera os pacotes: o receptor percebe uma perda pelo salto no número, mas não pede de novo.');cp(L,'Instante',u32(ts),`${milhar(ts)}`,null,pt?'Diz quando a imagem deve aparecer: no relógio de 90 kHz, 3000 a mais é 1/30 s depois.':'Diz quando a amostra deve tocar: no relógio de 8 kHz, 160 a mais é 20 ms depois.');
+  cp(L,'Fonte',u32(pt?0x5a17c0de:0x0ce1a0b2),pt?'0x5a17c0de':'0x0ce1a0b2');cp(L,pt?'Vídeo comprimido':'Voz',pseudo(n,seed),pt?`${n} bytes de imagem (H.264)`:`${n} amostras de voz = 20 ms`,null,pt?'Um pedaço de quadro de vídeo comprimido.':'A voz é amostrada 8000 vezes por segundo, 1 byte por amostra: 160 bytes a cada 20 ms.');return L;}
+function dadosApp(nome,b,v){const L=cab('app',nome,[7],4);cp(L,nome,b,v);return L;}
+
+/* ---------- enlace e montagem do quadro ---------- */
+// quadro do ponto de vista de quem transmite: Ethernet II (cabo) ou 802.11 (Wi-Fi, com LLC/SNAP)
+function montaQuadro(de,dst,meio,tipo,carga,sq,paraAP){const bytes=[],ladoT=tipo===0x0806?'0x0806 (ARP)':'0x0800 (IPv4)';let L;
+  if(meio==='eth'){L=cab('eth','Ethernet II',[2],1);cp(L,'MAC de destino',macb(dst),`${dst} (${nomeMac(dst)})`,null,'O próximo aparelho do caminho na rede local, não o destino final.');cp(L,'MAC de origem',macb(de),`${de} (${nomeMac(de)})`,null,'Os 3 primeiros bytes identificam o fabricante da placa.');
+    cp(L,'Tipo',u16(tipo),ladoT,null,'Diz o que vem dentro do quadro.');}
+  else{L=cab('wifi','IEEE 802.11 (Wi-Fi)',[2],1);const up=paraAP!==false,a1=up?BSSID:dst,a2=up?de:BSSID,a3=up?dst:de;
+    cp(L,'Controle do quadro',[0x08,up?0x01:0x02],up?'dados · vai para o roteador (ToDS)':'dados · vem do roteador (FromDS)',null,'Tipo 2 = dados. ToDS e FromDS dizem para que lado o quadro vai: do aparelho para o roteador ou o contrário.');
+    cp(L,'Duração',[0x2c,0],'44 µs',null,'Tempo que o meio fica reservado; os outros esperam.');
+    cp(L,'Endereço 1 (quem recebe no ar)',macb(a1),`${a1} (${nomeMac(a1)})`,null,'No Wi-Fi há três endereços: quem recebe a onda, quem transmite e o destino ou a origem final.');
+    cp(L,'Endereço 2 (quem transmite)',macb(a2),`${a2} (${nomeMac(a2)})`);cp(L,up?'Endereço 3 (destino final)':'Endereço 3 (origem)',macb(a3),`${a3} (${nomeMac(a3)})`);
+    cp(L,'Controle de sequência',[(sq&15)<<4,(sq>>4)&255],`quadro nº ${sq}`,null,'Os campos do 802.11 vêm com o byte menos significativo primeiro.');
+    cp(L,'LLC/SNAP',[0xaa,0xaa,0x03,0,0,0],'cabeçalho de compatibilidade');cp(L,'Tipo',u16(tipo),ladoT,null,'Diz o que vem dentro do quadro.');}
+  bytes.push(...L.bytes);const ini=bytes.length,Ls=[L];
+  carga.forEach(c=>{c.a=bytes.length;bytes.push(...c.bytes);c.b=bytes.length;Ls.push(c);});
+  L.a=0;L.b=ini;let pad=0;if(meio==='eth'&&bytes.length<60){pad=60-bytes.length;const P={k:'pad',nome:'Enchimento',osi:[2],tcpip:1,a:bytes.length,campos:[{nome:'Enchimento',o:0,n:pad,v:`${pad} bytes de zeros (mínimo de 60 bytes)`,ex:'O quadro Ethernet tem no mínimo 64 bytes com o FCS; quando falta, completa-se com zeros.'}]};bytes.push(...Array(pad).fill(0));P.b=bytes.length;Ls.push(P);}
+  const f=crc32(bytes),F={k:'fcs',nome:'FCS',osi:[2],tcpip:1,a:bytes.length,campos:[{nome:'FCS (CRC-32)',o:0,n:4,v:`0x${hx(f,8)} (confere)`,ex:'Verificação de erro: um CRC-32 calculado sobre o quadro inteiro. Quem recebe refaz a conta; se não bater, descarta.'}]};
+  bytes.push(f&255,(f>>>8)&255,(f>>>16)&255,(f>>>24)&255);F.b=bytes.length;Ls.push(F);
+  return {bytes,L:Ls,pad};}
+
+/* ---------- protocolos acrescentados: IGMP, DHCP, MPEG-TS ---------- */
+function igmp(tipo,grp){const L=cab('igmp','IGMP',[3],2);cp(L,'Tipo',[tipo],tipo===0x16?'0x16 = entrar no grupo (relatório)':'0x17 = sair do grupo',null,'O IGMP avisa o roteador de que este aparelho quer, ou não quer mais, receber um grupo multicast.');
+  cp(L,'Tempo de resposta',[0],'0');cp(L,'Checksum',[0,0],'');cp(L,'Grupo',ipb(grp),`${grp} (${nomeIp(grp)})`,null,'Endereços de 224.0.0.0 a 239.255.255.255 são grupos: o mesmo pacote serve a todos que entraram no grupo.');
+  const c=soma16(L.bytes);L.bytes[2]=c>>8;L.bytes[3]=c&255;L.campos[2].v=`0x${hx(c,4)} (confere)`;return L;}
+const DHCPT={1:'DISCOVER: alguém me dá um IP?',2:'OFFER: ofereço este IP',3:'REQUEST: quero este IP',5:'ACK: o IP é seu'};
+function dhcp(tipo,xid,mac,ofer){const L=cab('dhcp','DHCP',[7],4),srv=tipo===2||tipo===5,z=n=>Array(n).fill(0);
+  cp(L,'Operação',[srv?2:1],srv?'2 = resposta do servidor':'1 = pedido do cliente');cp(L,'Hardware',[1,6,0],'Ethernet, MAC de 6 bytes, 0 saltos');
+  cp(L,'Transação',u32(xid),`0x${hx(xid,8)}`,null,'Número sorteado pelo celular; as respostas voltam com o mesmo, para ele saber que são para ele.');cp(L,'Segundos e flags',[0,0,0x80,0],'0x8000: responda em broadcast',null,'Sem IP ainda, o celular pede que as respostas venham para todos.');
+  cp(L,'IP do cliente',z(4),'0.0.0.0 (ainda não tem)');cp(L,'IP oferecido',srv?ipb(ofer):z(4),srv?`${ofer}`:'0.0.0.0',null,srv?'O endereço que o roteador separou para o celular.':null);cp(L,'IP do servidor e do agente',z(8),'0.0.0.0 e 0.0.0.0');
+  cp(L,'MAC do cliente',[...macb(mac),...z(10)],`${mac} (${nomeMac(mac)})`,null,'O servidor reconhece o aparelho pelo MAC: costuma dar o mesmo IP da última vez.');
+  cp(L,'Nome do servidor e arquivo',z(192),'192 bytes de zeros',null,'Campos antigos, de quando os computadores carregavam o sistema pela rede. Hoje vão vazios.');
+  cp(L,'Cookie mágico',[0x63,0x82,0x53,0x63],'63 82 53 63: daqui em diante, opções DHCP');
+  cp(L,'Opção 53: tipo',[53,1,tipo],DHCPT[tipo],null,'Cada opção tem: número, tamanho e valor.');
+  if(tipo===3)cp(L,'Opção 50: IP pedido',[50,4,...ipb(ofer)],ofer);
+  if(srv||tipo===3)cp(L,'Opção 54: servidor',[54,4,...ipb(HO.rot.ip)],HO.rot.ip);
+  if(srv){cp(L,'Opção 51: validade',[51,4,...u32(86400)],'86 400 s = 1 dia',null,'Depois desse tempo, o aparelho precisa renovar o empréstimo do IP.');cp(L,'Opção 1: máscara',[1,4,255,255,255,0],'255.255.255.0: a rede local vai de 192.168.0.1 a .254');
+    cp(L,'Opção 3: roteador',[3,4,...ipb(HO.rot.ip)],`${HO.rot.ip} (para onde mandar o que é de fora)`);cp(L,'Opção 6: DNS',[6,4,...ipb(HO.rot.ip)],`${HO.rot.ip} (quem traduz nomes)`);}
+  cp(L,'Fim das opções',[255],'255');return L;}
+function mpegts(cc,seed){const L=cab('ts','MPEG-TS',[7],4);cp(L,'Sincronismo',[0x47],'0x47',null,'Todo pacote de TV digital começa com 0x47: o receptor acha o começo de cada um por esse byte.');
+  cp(L,'PID',[0x41,0x00],'0x100: o vídeo do canal',null,'Número do fluxo dentro do canal: vídeo, áudio, legenda.');cp(L,'Contador',[0x10|(cc&15)],`${cc&15}`,null,'Sobe de 1 em 1: um salto mostra que um pacote se perdeu.');
+  cp(L,'Vídeo',pseudo(184,seed),'184 bytes de vídeo');return L;}
+// quadro com endereços dados à mão (para broadcast, multicast e NAT)
+function ipQuadro(o){const len=o.carga.reduce((s,c)=>s+c.bytes.length,0),ip=ipv4(o.src,o.dst,o.proto,IPID++,o.ttl||64,len,o.op);return montaQuadro(o.mDe,o.mPara,o.meio,0x0800,[ip,...o.carga],o.sq||0,o.paraAP);}
+
+/* ---------- situações: cada uma é uma lista de pacotes com bytes reais ---------- */
+// pacote: {de, para (aparelhos do fluxo), proto, info (rótulo curto), ex (explicação), perdido, bytes, L, meio}
+let IPID=0x1c40;
+function pacoteIP(de,para,viaDe,viaPara,meio,proto,carga,ttl,sq,paraAP){const src=HO[de].ip,dst=HO[para].ip,len=carga.reduce((s,c)=>s+c.bytes.length,0);
+  const ip=ipv4(src,dst,proto,IPID++,ttl||64,len);return montaQuadro(viaDe,viaPara,meio,0x0800,[ip,...carga],sq,paraAP);}
+// conversa TCP: guarda seq e ack dos dois lados
+function conversa(c,s,sp,dp,isnC,isnS){return {c,s,sp,dp,sq:{[c]:isnC,[s]:isnS},ak:{[c]:0,[s]:0}};}
+function segTCP(cv,de,fl,dados){const para=de===cv.c?cv.s:cv.c,sp=de===cv.c?cv.sp:cv.dp,dp=de===cv.c?cv.dp:cv.sp,b=dados?dados.bytes:[];
+  const L=tcp(sp,dp,cv.sq[de],fl&FL.A?cv.ak[de]:0,fl,de===cv.c?64240:65535,b,HO[de].ip,HO[para].ip);
+  const r={seq:cv.sq[de],ack:fl&FL.A?cv.ak[de]:0,fl,len:b.length};cv.sq[de]+=b.length+((fl&(FL.S|FL.F))?1:0);cv.ak[para]=cv.sq[de];return {L:[L].concat(dados?[dados]:[]),r};}
+// endereçamento do enlace: o quadro sai de quem transmite; para fora da rede local, o MAC de destino é o do roteador
+function enlace(de,para){const mDe=local(de)?HO[de].mac:HO.rot.mac,mPara=local(para)?HO[para].mac:HO.rot.mac;
+  const meio=local(de)&&HO[de].meio?HO[de].meio:local(para)&&HO[para].meio?HO[para].meio:'eth',paraAP=local(de)&&de!=='rot';return {mDe,mPara,meio,paraAP};}
+function montaTCP(cv,de,fl,dados,ttl,sq){const s=segTCP(cv,de,fl,dados),para=de===cv.c?cv.s:cv.c,e=enlace(de,para);
+  return Object.assign(pacoteIP(de,para,e.mDe,e.mPara,e.meio,6,s.L,ttl,sq,e.paraAP),{tcp:s.r,meio:e.meio});}
+function montaUDP(de,para,sp,dp,app,ttl,sq){const u=udp(sp,dp,app.bytes,HO[de].ip,HO[para].ip),e=enlace(de,para);return Object.assign(pacoteIP(de,para,e.mDe,e.mPara,e.meio,17,[u,app],ttl,sq,e.paraAP),{meio:e.meio});}
+const P_=(de,para,proto,info,q,ex,extra)=>Object.assign({de,para,proto,info,ex},q,extra||{});
+function abertura(cv,P,ttlS,sqC,sqS){const a=montaTCP(cv,cv.c,FL.S,null,64,sqC),b=montaTCP(cv,cv.s,FL.S|FL.A,null,ttlS,sqS),c=montaTCP(cv,cv.c,FL.A,null,64,(sqC||0)+1);
+  P.push(P_(cv.c,cv.s,'TCP','SYN',a,`${HO[cv.c].nome} pede para abrir uma conexão TCP com a porta ${cv.dp}: flag SYN e um número de sequência inicial (aqui, ${milhar(a.tcp.seq)}).`),
+    P_(cv.s,cv.c,'TCP','SYN, ACK',b,`O servidor aceita: SYN com o número inicial dele e ACK = ${milhar(a.tcp.seq)} + 1, porque o SYN conta um número.`),
+    P_(cv.c,cv.s,'TCP','ACK',c,'Terceira via: o cliente confirma o SYN do servidor. A conexão está aberta dos dois lados.'));}
+function fechamento(cv,P,ttlS,sqC,sqS){const a=montaTCP(cv,cv.c,FL.F|FL.A,null,64,sqC),b=montaTCP(cv,cv.s,FL.F|FL.A,null,ttlS,sqS),c=montaTCP(cv,cv.c,FL.A,null,64,(sqC||0)+1);
+  P.push(P_(cv.c,cv.s,'TCP','FIN, ACK',a,`${HO[cv.c].nome} terminou: FIN pede para fechar a conexão. O FIN ocupa 1 número de sequência.`),
+    P_(cv.s,cv.c,'TCP','FIN, ACK',b,'O servidor confirma o FIN (ack + 1) e fecha o seu lado com outro FIN.'),P_(cv.c,cv.s,'TCP','ACK',c,'Último ACK: a conexão está fechada dos dois lados.'));}
+const HTML_='<html><body><h1>Olá, mundo!</h1></body></html>';
+const corpoSDP=ip=>`v=0\r\nc=IN IP4 ${ip}\r\nm=audio ${ip===HO.voz.ip?30000:40000} RTP/AVP 0\r\n`;
+const sipMsg=(l1,cseq,sdp)=>`${l1}\r\nFrom: <sip:paulo@voz.exemplo.com>\r\nTo: <sip:ana@voz.exemplo.com>\r\nCall-ID: 8f3a2c@celular\r\nCSeq: ${cseq}\r\n`+(sdp?`Content-Type: application/sdp\r\nContent-Length: ${utf8(sdp).length}\r\n\r\n${sdp}`:'Content-Length: 0\r\n\r\n');
+const SIT={
+  web:{nome:'abrir uma página',hosts:['pc','rot','web'],tx:'O notebook, ligado no cabo, abre http://www.exemplo.com. É o que acontece em todo site: primeiro o DNS descobre o IP, depois o TCP abre uma conexão, o HTTP pede a página e recebe a resposta, e a conexão é fechada.',mk(){const P=[];IPID=0x1c40;
+    P.push(P_('pc','rot','DNS','consulta www.exemplo.com',montaUDP('pc','rot',53412,53,dns(0x3f2a,'www.exemplo.com'),64),'Antes de conectar, o navegador precisa do IP do site. Pergunta ao DNS (aqui, o roteador), por UDP na porta 53.'));
+    P.push(P_('rot','pc','DNS','resposta 203.0.113.10',montaUDP('rot','pc',53,53412,dns(0x3f2a,'www.exemplo.com','203.0.113.10'),64),'O DNS responde com o IP. Agora o navegador sabe para onde mandar.'));
+    const cv=conversa('pc','web',51234,80,1000000,5000000);abertura(cv,P,52);
+    P.push(P_('pc','web','HTTP','GET /',montaTCP(cv,'pc',FL.P|FL.A,http('GET / HTTP/1.1\r\nHost: www.exemplo.com\r\nUser-Agent: Navegador/1.0\r\nAccept: text/html\r\n\r\n'),64),'O pedido HTTP vai como dados do TCP: texto puro, linha por linha, terminado por uma linha em branco.'));
+    P.push(P_('web','pc','TCP','ACK',montaTCP(cv,'web',FL.A,null,52),'O servidor confirma que recebeu o pedido.'));
+    const corpo=utf8(HTML_).length;P.push(P_('web','pc','HTTP','200 OK',montaTCP(cv,'web',FL.P|FL.A,http(`HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${corpo}\r\n\r\n${HTML_}`),52),'A resposta: código 200 e a página. O “á” de Olá ocupa 2 bytes (C3 A1): é a codificação UTF-8, assunto da camada de apresentação.'));
+    P.push(P_('pc','web','TCP','ACK',montaTCP(cv,'pc',FL.A,null,64),'O notebook confirma a página.'));fechamento(cv,P,52);return P;}},
+  dhcp:{nome:'ligar na rede (DHCP)',hosts:['cel','rot'],tx:'O celular acaba de entrar no Wi-Fi e ainda não tem IP. Pelo DHCP, o roteador empresta um endereço e diz quem é o roteador e o DNS. Acontece toda vez que um aparelho se conecta, e é o mesmo que o roteador faz com a operadora ao ligar.',mk(){const P=[];IPID=0x0001;const x=0x3903f326,b='255.255.255.255',m=HO.cel.mac;
+    const o={src:'0.0.0.0',dst:b,mDe:m,mPara:'ff:ff:ff:ff:ff:ff',meio:'wifi',proto:17,ttl:64};
+    const um=(tipo,de,ofer,sq)=>{const d=dhcp(tipo,x,m,ofer),srv=de==='rot',u=udp(srv?67:68,srv?68:67,d.bytes,srv?HO.rot.ip:'0.0.0.0',b);
+      return ipQuadro(Object.assign({},o,srv?{src:HO.rot.ip,mDe:HO.rot.mac,paraAP:false}:{},{carga:[u,d],sq}));};
+    P.push(P_('cel','rot','DHCP','DISCOVER',um(1,'cel',null,200),'Sem IP, o celular grita para todos: origem 0.0.0.0, destino 255.255.255.255 e MAC ff:ff:ff:ff:ff:ff. A porta 68 é do cliente; a 67, do servidor.',{meio:'wifi'}));
+    P.push(P_('rot','cel','DHCP','OFFER 192.168.0.23',um(2,'rot','192.168.0.23',7),'O roteador oferece um IP livre, com a máscara, o roteador, o DNS e o tempo de empréstimo.',{meio:'wifi'}));
+    P.push(P_('cel','rot','DHCP','REQUEST',um(3,'cel','192.168.0.23',201),'O celular aceita a oferta, ainda em broadcast: se houvesse dois servidores, o outro saberia que não foi escolhido.',{meio:'wifi'}));
+    P.push(P_('rot','cel','DHCP','ACK',um(5,'rot','192.168.0.23',8),'Confirmado: 192.168.0.23 é do celular por 1 dia. A partir daqui ele usa esse IP.',{meio:'wifi'}));return P;}},
+  soc:{nome:'publicar (HTTPS)',hosts:['cel','soc'],tx:'O celular, no Wi-Fi, publica uma mensagem numa rede social. Como todo site e aplicativo hoje, usa HTTPS: depois do TCP, o TLS combina as chaves, e o HTTP passa criptografado.',mk(){const P=[];IPID=0x2210;let s=1;
+    const cv=conversa('cel','soc',49876,443,2000000,7000000);abertura(cv,P,54,s,s);s+=2;
+    P.push(P_('cel','soc','TLS','Client Hello',montaTCP(cv,'cel',FL.P|FL.A,tlsHello(true),64,s++),'Começa a camada de apresentação: o celular oferece cifras e manda o nome do site. Até aqui, tudo ainda é legível.'));
+    P.push(P_('soc','cel','TLS','Server Hello',montaTCP(cv,'soc',FL.P|FL.A,tlsHello(false),54,s++),'O servidor escolhe a cifra. Na conversa real vêm também o certificado e a troca de chaves; aqui aparece só o Server Hello.'));
+    P.push(P_('cel','soc','TLS','dados (POST)',montaTCP(cv,'cel',FL.P|FL.A,tlsDados(96,31),64,s++),'O pedido HTTP com a mensagem vai dentro do TLS: quem está no caminho, inclusive a operadora, vê os IPs e as portas, mas não o texto.'));
+    P.push(P_('soc','cel','TLS','dados (resposta)',montaTCP(cv,'soc',FL.P|FL.A,tlsDados(48,77),54,s++),'A resposta também vem criptografada. Só o aplicativo, com a chave, lê o “publicado”.'));
+    P.push(P_('cel','soc','TCP','ACK',montaTCP(cv,'cel',FL.A,null,64,s++),'O celular confirma. A conexão fica aberta para os próximos pedidos.'));return P;}},
+  vid:{nome:'vídeo ao vivo (UDP)',hosts:['vid','cel'],tx:'O servidor transmite vídeo ao vivo para o celular por UDP com RTP: sem conexão e sem confirmação. É assim em transmissões ao vivo e chamadas de vídeo: um pedaço atrasado já não serve. Um pacote se perde no caminho e não volta.',mk(){const P=[];IPID=0x5100;
+    for(let i=0;i<7;i++){const sq=4001+i,ts=180000+i*3000;
+      if(i===3){P.push({de:'vid',para:'cel',proto:'UDP',info:`RTP ${sq} perdido`,perdido:true,ex:'Este pacote se perdeu (interferência no Wi-Fi ou fila cheia num roteador). Não existe confirmação: ninguém pede de novo.'});continue;}
+      P.push(P_('vid','cel','RTP',`seq ${sq}`,montaUDP('vid','cel',5004,50000,rtp(sq,ts,true,90+i),55,40+i),i===4?'O celular recebe o 4005 depois do 4003: percebe que o 4004 faltou pelo número de sequência. A imagem falha um instante e o vídeo segue, sem esperar.':'Um pedaço do vídeo: o UDP leva sem conexão; o RTP numera e marca o instante. No ao vivo, chegar na hora vale mais do que chegar tudo.'));}return P;}},
+  tv:{nome:'TV por IP (multicast)',hosts:['stb','rot','tv'],tx:'O decodificador de TV, no cabo, assiste ao canal 7 e depois troca para o 8. Na TV por IP, a operadora manda cada canal uma vez só para um grupo multicast, e cada casa entra no grupo do canal que quer ver: o mesmo pacote serve a milhares de aparelhos.',mk(){const P=[];IPID=0x4400;const RA=[0x94,0x04,0,0],g7='239.1.1.7',g8='239.1.1.8',mg=g=>'01:00:5e:01:01:0'+g.slice(-1);
+    const ig=(t,g,dst)=>ipQuadro({src:HO.stb.ip,dst,mDe:HO.stb.mac,mPara:dst==='224.0.0.2'?'01:00:5e:00:00:02':mg(g),meio:'eth',proto:2,ttl:1,op:RA,carga:[igmp(t,g)]});
+    const ts=(g,cc)=>{const t=mpegts(cc,300+cc),u=udp(1234,1234,t.bytes,HO.tv.ip,g);return ipQuadro({src:HO.tv.ip,dst:g,mDe:HO.rot.mac,mPara:mg(g),meio:'eth',proto:17,ttl:58,carga:[u,t]});};
+    P.push(P_('stb','rot','IGMP','entrar no 239.1.1.7',ig(0x16,g7,g7),'Ao escolher o canal 7, o decodificador avisa o roteador que quer o grupo 239.1.1.7. TTL 1: o aviso não passa do roteador.',{meio:'eth'}));
+    [0,1,2].forEach(i=>P.push(P_('tv','stb','UDP',`canal 7 · ${i+1}`,ts(g7,i),i?'O vídeo continua em pacotes de 188 bytes, cada um começando com 0x47.':'O vídeo do canal chega para o grupo, não para o aparelho: o MAC de destino 01:00:5e:01:01:07 vem do próprio IP do grupo (os últimos 23 bits de 239.1.1.7).',{meio:'eth'})));
+    P.push(P_('stb','rot','IGMP','sair do 239.1.1.7',ig(0x17,g7,'224.0.0.2'),'Ao trocar de canal, o decodificador sai do grupo antigo: o roteador pode parar de mandar o canal 7 para esta casa.',{meio:'eth'}));
+    P.push(P_('stb','rot','IGMP','entrar no 239.1.1.8',ig(0x16,g8,g8),'E entra no grupo do canal 8.',{meio:'eth'}));
+    P.push(P_('tv','stb','UDP','canal 8 · 1',ts(g8,0),'O canal 8 começa a chegar. O tempo que isso leva é a demora na troca de canal.',{meio:'eth'}));return P;}},
+  voz:{nome:'chamada de voz (VoIP)',hosts:['cel','voz'],tx:'O celular faz uma ligação pela internet, como no telefone fixo da operadora ou num aplicativo de chamadas. O SIP combina a ligação (chamar, tocar, atender, desligar) e o RTP leva a voz, em pacotes de 20 ms, por UDP.',mk(){const P=[];IPID=0x6600;let s=300;
+    const sip=(de,t)=>montaUDP(de,de==='cel'?'voz':'cel',5060,5060,http(t,'SIP'),de==='cel'?64:56,s++);
+    P.push(P_('cel','voz','SIP','INVITE',sip('cel',sipMsg('INVITE sip:ana@voz.exemplo.com SIP/2.0','1 INVITE',corpoSDP(HO.cel.ip))),'O celular pede a ligação: INVITE, em texto, como o HTTP. No corpo, o SDP diz onde ele quer receber a voz (IP e porta) e em que formato (0 = G.711).'));
+    P.push(P_('voz','cel','SIP','180 Ringing',sip('voz',sipMsg('SIP/2.0 180 Ringing','1 INVITE')),'O telefone do outro lado está tocando.'));
+    P.push(P_('voz','cel','SIP','200 OK',sip('voz',sipMsg('SIP/2.0 200 OK','1 INVITE',corpoSDP(HO.voz.ip))),'Atendeu: 200 OK, com o SDP do outro lado.'));
+    P.push(P_('cel','voz','SIP','ACK',sip('cel',sipMsg('ACK sip:ana@voz.exemplo.com SIP/2.0','1 ACK')),'O celular confirma. A partir daqui, a voz vai direto por RTP.'));
+    [0,1].forEach(i=>{P.push(P_('cel','voz','RTP',`voz ${i+1}`,montaUDP('cel','voz',40000,30000,rtp(7001+i,160*i,!i,500+i,0,160),64,s++),'20 ms de voz: 160 amostras de 1 byte. São 50 pacotes por segundo em cada sentido.'));
+      P.push(P_('voz','cel','RTP',`voz ${i+1}`,montaUDP('voz','cel',30000,40000,rtp(9001+i,160*i,!i,600+i,0,160),56,s++),'A voz do outro lado, no sentido contrário. Se um pacote se perde, ouve-se um estalo; esperar um reenvio daria um eco.'));});
+    P.push(P_('cel','voz','SIP','BYE',sip('cel',sipMsg('BYE sip:ana@voz.exemplo.com SIP/2.0','2 BYE')),'Desligar: BYE.'));
+    P.push(P_('voz','cel','SIP','200 OK',sip('voz',sipMsg('SIP/2.0 200 OK','2 BYE')),'Ligação encerrada.'));return P;}},
+  ts:{nome:'ESP32 → ThingSpeak',hosts:['esp','rot','ts'],tx:'O ESP32, no Wi-Fi, envia uma leitura de temperatura ao ThingSpeak: é o mesmo caminho de um navegador abrindo uma página, mas quem pede é um aparelho, e o pedido leva a chave e o valor na URL.',mk(){const P=[];IPID=0x0a01;let s=10;
+    P.push(P_('esp','rot','DNS','consulta api.thingspeak.com',montaUDP('esp','rot',4210,53,dns(0x0101,'api.thingspeak.com'),64,s++),'O ESP32 também começa pelo DNS: http.begin() recebe um nome, e a biblioteca descobre o IP.'));
+    P.push(P_('rot','esp','DNS','resposta 203.0.113.20',montaUDP('rot','esp',53,4210,dns(0x0101,'api.thingspeak.com','203.0.113.20'),64,s),'O roteador responde com o IP do servidor.'));
+    const cv=conversa('esp','ts',57001,80,3000000,9000000);abertura(cv,P,47,s++,s);s++;
+    P.push(P_('esp','ts','HTTP','GET /update',montaTCP(cv,'esp',FL.P|FL.A,http('GET /update?api_key=K7Q2M9X4T1B8R6W3&field1=23.5 HTTP/1.1\r\nHost: api.thingspeak.com\r\n\r\n'),64,s++),'http.GET() manda o pedido: a chave de escrita e o valor vão na própria URL. Sem HTTPS, a chave passa legível pela rede.'));
+    P.push(P_('ts','esp','HTTP','200 OK · 57',montaTCP(cv,'ts',FL.P|FL.A,http('HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\n\r\n57'),47,s),'Resposta 200 com o corpo 57: o número da nova entrada do canal. É o que http.getString() devolve.'));
+    P.push(P_('esp','ts','TCP','ACK',montaTCP(cv,'esp',FL.A,null,64,s++),'O ESP32 confirma a resposta.'));fechamento(cv,P,47,s,s+1);return P;}},
+  cmd:{nome:'comando → ESP32',hosts:['cel','esp'],tx:'O celular abre uma página do próprio ESP32, na rede de casa, e manda ligar o LED. Como os dois estão na mesma rede, o pacote não passa pela internet: o ARP descobre o MAC do ESP32 e o quadro vai direto.',mk(){const P=[];IPID=0x3300;let s=100;
+    P.push(P_('cel','esp','ARP','quem tem 192.168.0.50?',montaQuadro(HO.cel.mac,'ff:ff:ff:ff:ff:ff','wifi',0x0806,[arp(1,HO.cel.mac,HO.cel.ip,'00:00:00:00:00:00',HO.esp.ip)],s++),'Na mesma rede, o celular manda direto ao ESP32, mas precisa do MAC dele. O ARP pergunta a todos (broadcast).',{meio:'wifi'}));
+    P.push(P_('esp','cel','ARP','sou eu: 24:6f:28:a1:b2:c3',montaQuadro(HO.esp.mac,HO.cel.mac,'wifi',0x0806,[arp(2,HO.esp.mac,HO.esp.ip,HO.cel.mac,HO.cel.ip)],1),'Só o ESP32 responde, com o seu MAC. Os 3 primeiros bytes, 24:6f:28, são da Espressif.',{meio:'wifi'}));
+    const cv=conversa('cel','esp',50511,80,4000000,600000);abertura(cv,P,64,s++,2);s++;
+    P.push(P_('cel','esp','HTTP','GET /led?estado=1',montaTCP(cv,'cel',FL.P|FL.A,http('GET /led?estado=1 HTTP/1.1\r\nHost: 192.168.0.50\r\n\r\n'),64,s++),'O comando é o próprio endereço: o servidor web do ESP32 lê o parâmetro estado=1 e liga o LED.'));
+    P.push(P_('esp','cel','HTTP','200 OK · LED ligado',montaTCP(cv,'esp',FL.P|FL.A,http('HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 10\r\n\r\nLED ligado'),64,3),'O ESP32 responde. Como é rede local, o TTL chega em 64 (nenhum roteador no meio).'));
+    fechamento(cv,P,64,s,4);return P;}},
+  nat:{nome:'roteador e NAT',hosts:['pc','rot','web'],tx:'Dentro de casa, todos os aparelhos usam IPs privados (192.168.…), que não valem na internet. A operadora dá à casa um IP público só, e o roteador troca o endereço e a porta de cada pacote que sai (NAT), guardando numa tabela para desfazer na volta. Aqui, o mesmo SYN e o mesmo SYN + ACK aparecem dos dois lados do roteador.',mk(){const P=[];IPID=0x7a00;const pub='198.51.100.200',ont='00:25:9e:aa:bb:cc',wan='9c:5c:8e:11:22:35';
+    const seg=(src,dst,sp,dp,seq,ack,fl,ttl,mDe,mPara)=>ipQuadro({src,dst,mDe,mPara,meio:'eth',proto:6,ttl,carga:[tcp(sp,dp,seq,ack,fl,fl&FL.A?65535:64240,[],src,dst)]});
+    P.push(P_('pc','rot','TCP','SYN (dentro de casa)',seg(HO.pc.ip,HO.web.ip,51234,80,1000000,0,FL.S,64,HO.pc.mac,HO.rot.mac),'Saindo do notebook: IP de origem privado, 192.168.0.15, porta 51234.',{meio:'eth'}));
+    P.push(P_('rot','web','TCP','SYN (depois do NAT)',seg(pub,HO.web.ip,40001,80,1000000,0,FL.S,63,wan,ont),'O mesmo SYN, saindo do roteador para a operadora: origem trocada para o IP público 198.51.100.200, porta 40001. O TTL caiu 1 e os checksums foram refeitos. O número de sequência é o mesmo.',{meio:'eth'}));
+    P.push(P_('web','rot','TCP','SYN, ACK (no IP público)',seg(HO.web.ip,pub,80,40001,5000000,1000001,FL.S|FL.A,52,ont,wan),'O servidor só conhece o IP público: responde para 198.51.100.200, porta 40001.',{meio:'eth'}));
+    P.push(P_('rot','pc','TCP','SYN, ACK (de volta à casa)',seg(HO.web.ip,HO.pc.ip,80,51234,5000000,1000001,FL.S|FL.A,51,HO.rot.mac,HO.pc.mac),'Pela tabela do NAT, o roteador sabe que a porta 40001 é do notebook, porta 51234, e desfaz a troca.',{meio:'eth'}));return P;}},
+  ping:{nome:'ping',hosts:['pc','web'],tx:'O notebook testa se www.exemplo.com responde e quanto demora. É o primeiro teste de um técnico quando “a internet não funciona”: o ping usa ICMP, direto sobre o IP, sem TCP nem UDP.',mk(){const P=[];IPID=0x6000;
+    [0,1].forEach(i=>{P.push(P_('pc','web','ICMP',`pedido de eco ${i+1}`,pacoteIP('pc','web',HO.pc.mac,HO.rot.mac,'eth',1,[icmp(8,1,i+1)],128),'O ping manda um pedido de eco. O TTL inicial do Windows é 128.',{meio:'eth'}),
+      P_('web','pc','ICMP',`resposta de eco ${i+1}`,pacoteIP('web','pc',HO.rot.mac,HO.pc.mac,'eth',1,[icmp(0,1,i+1)],52),'O servidor devolve os mesmos dados. O tempo entre o pedido e a resposta é a latência.',{meio:'eth'}));});return P;}}};
+const SITK=Object.keys(SIT);
+const CAPS={};SITK.forEach(k=>{CAPS[k]=SIT[k].mk();CAPS[k].forEach((p,i)=>p.n=i+1);});
+
+/* ---------- modelos ---------- */
+const OSI=[null,'física','enlace','rede','transporte','sessão','apresentação','aplicação'];
+const TCPN=[null,'acesso à rede','internet','transporte','aplicação'];
+const O2T=n=>n<=2?1:n===3?2:n===4?3:4;            // camada OSI → camada TCP/IP
+const T2O=n=>n===1?[1,2]:n===2?[3]:n===3?[4]:[5,6,7];
+const DESC_O={1:'Bits como sinais: tensão no cabo, luz na fibra, ondas de rádio. Define conectores, cabos e velocidades.',2:'Entrega o quadro ao próximo aparelho da mesma rede, pelo endereço MAC, e confere erros com o FCS.',
+  3:'Leva o pacote de uma rede a outra pelo endereço IP; o roteador escolhe o caminho.',4:'Entrega os dados ao programa certo, pela porta: o TCP confirma e reenvia; o UDP só envia.',
+  5:'Abre, mantém e fecha o diálogo entre os dois programas.',6:'Formato dos dados: codificação de texto, compressão e criptografia (TLS).',7:'O protocolo que o programa usa: HTTP, DNS, e-mail.'};
+const DESC_T={1:'Junta a física e o enlace do OSI: o hardware de rede e o driver (Wi-Fi, Ethernet, fibra).',2:'O IP: endereços e roteamento entre redes.',3:'TCP e UDP: portas, confirmação e ordem dos dados.',4:'Junta as três camadas de cima do OSI: o protocolo do programa, o formato e a sessão.'};
+const EX_O={1:'No cabo de rede, o bit 1 e o bit 0 são níveis de tensão diferentes; na fibra da operadora, pulsos de luz; no Wi-Fi, variações da onda de rádio. Um conector mal crimpado ou uma fibra dobrada demais são defeitos da camada 1.',
+  2:'O switch da sala usa o MAC para mandar cada quadro só para a porta certa. O Wi-Fi do celular também é camada 2: liga o aparelho ao roteador. Uma luz de “link” apagada na porta indica problema nas camadas 1 ou 2.',
+  3:'O roteador de casa recebe um pacote para 203.0.113.10 e o manda para a operadora; os roteadores da operadora o passam adiante até o destino. Cada roteador diminui o TTL; o tracert mostra esse caminho.',
+  4:'O TCP garante que a foto do chat chegue inteira; o UDP leva a voz da chamada, que não pode esperar. A porta diz qual programa recebe: 80 para o servidor web, 53 para o DNS, 5060 para a telefonia.',
+  5:'Ao entrar no site do banco, a sessão fica aberta enquanto você navega e acaba no “sair”. Na internet, quem faz esse papel é a conexão TCP, o TLS e o próprio aplicativo.',
+  6:'O cadeado do navegador é o TLS criptografando os dados. Os acentos de uma mensagem viram bytes pelo UTF-8; uma foto é comprimida em JPEG. Tudo isso é formato: camada de apresentação.',
+  7:'O navegador usa HTTP; o e-mail, SMTP e IMAP; o ESP32 que envia ao ThingSpeak usa HTTP também. É a camada que o programador enxerga.'};
+const EX_T={1:'O Wi-Fi do celular, o cabo do computador e a fibra que chega à casa: o hardware e o driver da placa de rede.',2:'O IP de cada aparelho e os roteadores, da casa e da operadora, que levam o pacote de uma rede a outra.',3:'TCP e UDP, com as portas: a página chega inteira pelo TCP; a voz da chamada vai por UDP.',4:'Tudo o que o programa faz: HTTP no navegador, DNS para achar o IP, TLS no cadeado, SIP na telefonia.'};
+// itens: nome, camadas do OSI, grupo (p = protocolo, e = equipamento, m = meio físico), o que é, exemplo de uso
+const ITENS={
+  HTTP:['HTTP',[7],'p','Pedidos e respostas da web, em texto.','Abrir www.exemplo.com no navegador, o ESP32 enviando uma leitura ao ThingSpeak e o celular mandando /led?estado=1 ao ESP32: os três são HTTP. Veja na aba captura.'],
+  DNS:['DNS',[7],'p','Traduz um nome, como www.exemplo.com, no endereço IP.','Antes de abrir qualquer site, o aparelho pergunta o IP do nome. Se o DNS falha, parece que “a internet caiu”, mesmo com a conexão funcionando.'],
+  DHCP:['DHCP',[7],'p','Empresta um IP a quem entra na rede, com a máscara, o roteador e o DNS.','Ao entrar no Wi-Fi, o celular ganha um IP sem ninguém configurar. O roteador da casa recebe o IP público da operadora da mesma forma.'],
+  TLS:['TLS (HTTPS)',[6],'p','Criptografa os dados: o HTTPS é o HTTP passando pelo TLS.','O cadeado do navegador. Bancos, redes sociais e aplicativos de mensagem usam sempre: quem está no caminho vê os endereços, mas não o conteúdo.'],
+  SIP:['SIP',[7],'p','Combina uma ligação pela internet: chamar, tocar, atender e desligar.','O telefone fixo por fibra, os ramais de uma empresa e muitos aplicativos de chamada. A voz vai em outro protocolo, o RTP, por UDP.'],
+  TCP:['TCP',[4],'p','Transporte com conexão: numera, confirma e reenvia o que se perde.','Páginas, e-mails, downloads e mensagens de chat: tudo o que precisa chegar inteiro e na ordem.'],
+  UDP:['UDP',[4],'p','Transporte sem conexão: mais rápido, sem confirmação.','Chamadas de voz e vídeo, TV ao vivo, jogos online e o DNS: rapidez antes de garantia.'],
+  IP:['IP',[3],'p','O endereço lógico de cada aparelho e o roteamento entre redes.','Dentro de casa, 192.168.0.15; na internet, o IP público que a operadora dá ao roteador.'],
+  ICMP:['ICMP (ping)',[3],'p','Mensagens de controle da rede, como o ping.','O primeiro teste de um técnico: ping www.exemplo.com mostra se o destino responde e quanto demora; o tracert mostra cada roteador do caminho.'],
+  ARP:['ARP',[2,3],'p','Descobre o MAC de um IP da rede local.','Antes do primeiro quadro, o computador pergunta “quem tem 192.168.0.1?” e anota o MAC do roteador numa tabela (o comando arp -a mostra essa tabela).'],
+  ETH:['Ethernet',[1,2],'p','Rede com cabo: o quadro com MAC (camada 2), o cabo e os sinais (camada 1).','O cabo do computador até o switch ou o roteador, a 100 Mbit/s ou 1 Gbit/s.'],
+  WIFI:['Wi-Fi',[1,2],'p','Rede sem fio (IEEE 802.11): rádio na camada 1 e quadro com MAC na camada 2.','O celular, o notebook e o ESP32 ligados ao roteador sem fio, em 2,4 ou 5 GHz.'],
+  PLACA:['placa de rede',[1,2],'e','Trabalha nas camadas 1 e 2: transforma quadros em sinais e confere o MAC.','Todo aparelho tem uma; no ESP32 ela fica dentro do próprio chip. O MAC é dela.'],
+  HUB:['hub',[1],'e','Trabalha só na camada 1: repete os bits em todas as portas, sem ler endereço.','Equipamento antigo, trocado pelo switch: todos recebiam tudo, e as colisões deixavam a rede lenta.'],
+  SW:['switch',[1,2],'e','Trabalha até a camada 2: lê o MAC e manda cada quadro só para a porta certa.','O switch de 24 portas do laboratório: aprende em que porta está cada MAC.'],
+  AP:['ponto de acesso',[1,2],'e','Trabalha até a camada 2: liga os aparelhos sem fio à rede com cabo.','A parte Wi-Fi do roteador de casa, ou as antenas espalhadas pelo teto de uma empresa.'],
+  ROT:['roteador',[1,2,3],'e','Trabalha até a camada 3: lê o IP e escolhe para onde mandar.','O roteador de casa liga a rede local à operadora; os roteadores da operadora ligam bairros, cidades e países.'],
+  ONT:['ONT (fibra)',[1,2],'e','Trabalha nas camadas 1 e 2: converte a luz da fibra em sinal elétrico.','O aparelho que a operadora instala onde chega a fibra óptica; dele sai o cabo para o roteador.'],
+  UTP:['cabo de par trançado',[1],'m','Meio físico: 4 pares de fios trançados, com conector RJ-45.','O cabo de rede comum. Trançar os pares reduz a interferência; acima de 100 m, o sinal fica fraco demais.'],
+  FIBRA:['fibra óptica',[1],'m','Meio físico: pulsos de luz num fio de vidro.','A fibra que chega às casas: quase sem perda por quilômetros e imune a interferência elétrica.'],
+  RADIO:['rádio',[1],'m','Meio físico: ondas eletromagnéticas pelo ar.','Wi-Fi, 4G e 5G. Paredes e distância enfraquecem o sinal, e a velocidade cai.'],
+  COAX:['cabo coaxial',[1],'m','Meio físico: um fio central e uma malha em volta.','O cabo da TV a cabo e da internet por cabo, ligado ao modem.']};
+const ITK=Object.keys(ITENS);
+const M={sel:null};
+function selec(){const k=M.sel;if(!k)return null;
+  if(k[0]==='o'&&/\d/.test(k[1])){const n=+k[1];return {nome:`camada ${n} · ${OSI[n]} (OSI)`,o:[n],t:[O2T(n)],tx:DESC_O[n],ex:EX_O[n]};}
+  if(k[0]==='t'&&/\d/.test(k[1])){const n=+k[1];return {nome:`${TCPN[n]} (TCP/IP)`,o:T2O(n),t:[n],tx:DESC_T[n],ex:EX_T[n]};}
+  const p=ITENS[k];return {nome:p[0],o:p[1],t:[...new Set(p[1].map(O2T))],tx:p[3],ex:p[4],g:p[2]};}
+
+/* ---------- desenho comum ---------- */
+function caixa_(g,u,x,y,w,h,acesa,apagada){u.B(x,y,w,h);g.strokeStyle=apagada?C.dim:acesa?C.hot:C.ink;g.lineWidth=acesa?2:1.4;g.setLineDash(apagada?[4,4]:[]);g.beginPath();g.roundRect(x,y,w,h,8);g.stroke();g.setLineDash([]);}
+function camadaBtn(g,u,k,x,y,w,h,txt,acesa){caixa_(g,u,x,y,w,h,acesa);u.T(txt,x+w/2,y+h/2,13.5,acesa?C.hot:C.ink,'center',C.mono,w-12);hit('b:'+k,x,y,w,h);}
+function codBox(g,u,x,y,w,tit,linhas){const h=24+linhas.length*21;u.B(x,y,w,h);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,h,8);g.stroke();u.T(tit,x+12,y-12,12,C.mute,'left');
+  linhas.forEach((l,i)=>{const [t,c,hl]=Array.isArray(l)?l:[l],yy=y+20+i*21;if(hl){g.fillStyle=C.band;g.fillRect(x+4,yy-10,w-8,20);u.L([[x+5,yy-9],[x+5,yy+9]],C.hot,2.5);}
+    u.T(t,x+12,yy,12.5,c||C.ink,'left',C.mono,w-24);});return y+h;}
+
+/* ---------- aba 1: os dois modelos ---------- */
+function cenaM(){const g=prepCena($('#cir'),VW,580),u=mk(g),s=selec(),XO=150,WO=250,XT=520,WT=230,Y0=36,HC=34,GP=8;HIT=[];
+  const yO=n=>Y0+(7-n)*(HC+GP);
+  u.T('OSI · 7 camadas',XO+WO/2,Y0-14,12,C.mute);u.T('TCP/IP · 4 camadas',XT+WT/2,Y0-14,12,C.mute);
+  for(let n=7;n>=1;n--){const on=!!s&&s.o.includes(n);camadaBtn(g,u,'o'+n,XO,yO(n),WO,HC,`${n} · ${OSI[n]}`,on);}
+  for(let n=4;n>=1;n--){const os=T2O(n),yt=yO(Math.max(...os)),yb=yO(Math.min(...os))+HC,on=!!s&&s.t.includes(n);camadaBtn(g,u,'t'+n,XT,yt,WT,yb-yt,TCPN[n],on);
+    os.forEach(m=>{const y=yO(m)+HC/2,ac=on&&s.o.includes(m);u.L([[XO+WO,y],[XT,(yt+yb)/2]],ac?C.hot:C.dim,ac?1.6:1);});}
+  const grupo=(g_,y,lab)=>{const L=ITK.filter(k=>ITENS[k][2]===g_).map(k=>[k,ITENS[k][0],M.sel===k]);for(let i=0;i<L.length;i+=6)pills(g,u,'p',30,y+(i/6)*36,840,L.slice(i,i+6),i?null:lab);};
+  grupo('p',364,'protocolos');grupo('e',458,'equipamentos (trabalham até a camada acesa)');grupo('m',518,'meios físicos (camada 1)');
+  desenhaSel(g);}
+function txM(){const s=selec();if(!s)return ['dois modelos, as mesmas funções','O OSI divide a comunicação em 7 camadas; o TCP/IP, que a internet usa de fato, em 4. Cada camada cuida de uma tarefa e conversa só com a de cima e a de baixo. Escolha uma camada, um protocolo, um equipamento ou um meio físico para ver onde ele fica nos dois modelos.'];
+  const os=s.o.length>1?`camadas ${s.o.join(', ').replace(/, (\d)$/,' e $1')}`:`camada ${s.o[0]} (${OSI[s.o[0]]})`,ts=s.t.map(n=>TCPN[n]).join(' e ');
+  return [s.nome,`${s.tx} No OSI: ${os}. No TCP/IP: ${ts}.`];}
+function tabM(){const s=selec();return s?{t:'Exemplo de uso',html:`<p style="margin:4px 0 0">${s.ex}</p>`}:null;}
+
+/* ---------- estado ---------- */
+const S={cena:'mod',sub:{},g:{},real:false,pausa:false,des:null,congela:false};
+const oc=()=>!!(S.des&&!S.des.done&&!S.des.last),q=s=>oc()?'?':s;
+const VW=900,VH=480,VL=1240;   // VL: largura das abas sem a coluna da direita
+const CAP={sit:'web',sel:0,lay:'tr',fld:null,play:false,tp:0};
+const pkC=()=>{const L=CAPS[CAP.sit];CAP.sel=Math.max(0,Math.min(L.length-1,CAP.sel));return L[CAP.sel];};
+const APP=['http','dns','rtp','tls','app','dhcp','ts'];
+
+/* ---------- linhas das camadas de um pacote (OSI de 1 a 7) ---------- */
+const INFO={
+  fisE:'Os bits saem no cabo como níveis de tensão. Antes do quadro vão 7 bytes 0x55 (preâmbulo) e 1 byte 0xD5 (início do quadro), que acertam o relógio do receptor; depois do FCS, o cabo fica em silêncio por 96 bits.',
+  fisW:'Os bits saem em ondas de rádio de 2,4 GHz. Antes do quadro vai um preâmbulo de rádio, que o receptor usa para sincronizar e medir o sinal; a velocidade depende da qualidade do sinal.',
+  sesT:'O TCP/IP não tem camada de sessão separada: a conexão TCP, aberta com SYN e fechada com FIN, faz esse papel. No HTTPS, o TLS também guarda a sessão segura.',
+  sesU:'Sem sessão: cada pacote UDP vale sozinho, sem abrir nem fechar conexão. Quem organiza a conversa é o próprio programa.',
+  sesN:'Este pacote não pertence a uma conversa de transporte.',
+  aprT:'Os dados são texto em UTF-8: letras sem acento ocupam 1 byte (o mesmo código ASCII); letras acentuadas ocupam 2. No TCP/IP, isso é parte da aplicação; no OSI, é a camada de apresentação.',
+  aprB:'Os dados estão no formato binário do próprio protocolo, sem conversão nem criptografia.',
+  aprN:'Este pacote não leva dados de aplicação: só controle.',
+  aplC:'O pedido HTTP está aqui, mas dentro do TLS e criptografado: só o celular e o servidor o leem.',
+  aplH:'Ainda não há dados do aplicativo: os dois lados estão combinando a criptografia.',
+  aplN:'Sem dados de aplicativo: este pacote só controla a conexão ou a rede.'};
+function linhas(p){if(p.perdido)return [];const L=p.L,f=k=>L.find(l=>l.k===k),R=[],tem=k=>!!f(k);
+  const link=L.filter(l=>['eth','wifi','pad','fcs'].includes(l.k)),tr=f('tcp')||f('udp'),app=L.find(l=>APP.includes(l.k)&&l.k!=='tls'),tls=f('tls');
+  R.push({id:'fis',osi:1,sub:p.meio==='eth'?'cabo (Ethernet)':'rádio (Wi-Fi)',info:p.meio==='eth'?INFO.fisE:INFO.fisW});
+  R.push({id:'enl',osi:2,sub:link[0].nome,cam:link});
+  if(tem('arp'))R.push({id:'arp',osi:2,sub:'ARP',cam:[f('arp')],rot:'2–3',nomeC:'enlace e rede'});
+  if(tem('ip'))R.push({id:'ip',osi:3,sub:'IPv4',cam:[f('ip')]});
+  ['icmp','igmp'].forEach(k=>{if(tem(k))R.push({id:k,osi:3,sub:f(k).nome,cam:[f(k)]});});
+  if(tr)R.push({id:'tr',osi:4,sub:tr.nome,cam:[tr]});
+  R.push({id:'ses',osi:5,sub:tem('tcp')?'conexão TCP':tem('udp')?'sem sessão':'—',info:tem('tcp')?INFO.sesT:tem('udp')?INFO.sesU:INFO.sesN});
+  if(tls)R.push({id:'apr',osi:6,sub:'TLS',cam:[tls]});else R.push({id:'apr',osi:6,sub:tem('http')?'texto UTF-8':app?'binário':'—',info:tem('http')?INFO.aprT:app?INFO.aprB:INFO.aprN});
+  if(app)R.push({id:'apl',osi:7,sub:app.nome,cam:[app]});else R.push({id:'apl',osi:7,sub:tls?(tls.campos[0].v.startsWith('23')?'HTTP criptografado':'—'):'—',info:tls?(tls.campos[0].v.startsWith('23')?INFO.aplC:INFO.aplH):INFO.aplN});
+  R.forEach(r=>{r.tcpip=TCPN[O2T(r.osi)];r.f=(r.cam||[]).flatMap(l=>l.campos.map(c=>Object.assign({abs:l.a+c.o},c)));r.n=(r.cam||[]).reduce((s,l)=>s+(l.b-l.a),0);});return R;}
+const linhaSel=p=>linhas(p).find(r=>r.id===CAP.lay)||null;
+const campoSel=p=>{const r=linhaSel(p);return r&&CAP.fld!=null?r.f[CAP.fld]||null:null;};
+
+/* ---------- fluxo (escada de pacotes) ---------- */
+function seta(g,u,x0,x1,y,cor,lw,perdido){const xe=perdido?(x0+x1)/2:x1,d=Math.sign(x1-x0);u.L([[x0,y],[xe,y]],cor,lw||1.4,perdido?[4,3]:null);
+  if(perdido){u.L([[xe-5,y-5],[xe+5,y+5]],C.hot,2);u.L([[xe-5,y+5],[xe+5,y-5]],C.hot,2);return;}
+  g.beginPath();g.moveTo(xe,y);g.lineTo(xe-8*d,y-4);g.lineTo(xe-8*d,y+4);g.closePath();g.fillStyle=cor;g.fill();}
+const RH=26;
+// o: {x0,x1 (área da linha), c0,c1 (colunas dos aparelhos), y0, lista, hs, sel, rot (texto ao lado do nº), lab, prog, pref}
+function escada(g,u,o){const hs=o.hs,xs=hs.length===1?[(o.c0+o.c1)/2]:hs.map((h,i)=>o.c0+i*(o.c1-o.c0)/(hs.length-1)),X={},sp=(o.c1-o.c0)/Math.max(1,hs.length-1);hs.forEach((h,i)=>X[h]=xs[i]);
+  hs.forEach(h=>{const mw=Math.min(sp-12,150);u.T(HO[h].nome,X[h],o.y0,12.5,C.ink,'center',C.mono,mw);u.T(HO[h].ip,X[h],o.y0+16,11,C.mute,'center',C.mono,mw);});
+  const yA=o.y0+32,yB=yA+o.lista.length*RH+4;hs.forEach(h=>u.L([[X[h],yA],[X[h],yB]],C.dim,1));
+  o.lista.forEach((p,i)=>{const y=yA+i*RH+RH/2+4,on=i===o.sel,x0=X[p.de],x1=X[p.para];
+    if(on){g.fillStyle=C.band;g.fillRect(o.x0,y-RH/2-1,o.x1-o.x0,RH);}
+    u.T(String(p.n||i+1),o.x0+8,y,12,on?C.hot:C.mute,'left');if(o.rot)u.T(o.rot(p),o.x0+32,y,11,on?C.hot:C.mute,'left',C.mono,o.c0-o.x0-44);
+    seta(g,u,x0,x1,y+5,on?C.hot:C.ink,on?2:1.3,p.perdido);
+    u.T(o.lab?o.lab(p):`${p.proto} · ${p.info}`,(x0+x1)/2,y-6,12,on?C.hot:p.perdido?C.mute:C.ink,'center',C.mono,Math.abs(x1-x0)-14);
+    if(on&&o.prog!=null&&!p.perdido)u.P(x0+(x1-x0)*Math.min(1,o.prog),y+5,5,C.hot);
+    hit('b:'+(o.pref||'pk')+'-'+i,o.x0,y-RH/2-1,o.x1-o.x0,RH);});
+  return yB;}
+
+/* ---------- captura: camadas e bytes ---------- */
+function arvore(g,u,x,y,w,p){const R=linhas(p);u.T(`camadas do pacote ${p.n} (clique para abrir)`,x,y,12,C.mute,'left',C.mono,w);let yy=y+14;
+  R.forEach(r=>{const on=CAP.lay===r.id,h=24,vazio=r.info&&r.sub==='—';if(on){g.fillStyle=C.band;g.fillRect(x,yy,w,h);}
+    u.T(`${on?'▾':'▸'} ${r.rot||r.osi} ${r.nomeC||OSI[r.osi]}`,x+6,yy+h/2,13,on?C.hot:vazio?C.mute:C.ink,'left',C.mono,150);
+    u.T(r.sub,x+160,yy+h/2,13,on?C.hot:vazio?C.mute:C.ink,'left',C.mono,w-210);u.T(r.n?r.n+' B':'',x+w-6,yy+h/2,11.5,C.mute,'right');
+    hit('b:ly-'+r.id,x,yy,w,h);yy+=h;
+    if(on){u.T('no TCP/IP: '+r.tcpip,x+20,yy+9,11,C.mute,'left');yy+=19;
+      r.f.forEach((c,i)=>{const s=CAP.fld===i,hh=19;if(s){g.strokeStyle=C.hot;g.lineWidth=1.2;g.strokeRect(x+12,yy,w-12,hh);}
+        u.T(c.nome,x+20,yy+hh/2,12,s?C.hot:C.ink,'left',C.mono,w-34);hit('b:fd-'+i,x+12,yy,w-12,hh);yy+=hh;});yy+=6;}});
+  return yy;}
+// bytes em hexadecimal, 16 por linha: a camada aberta em tinta, o campo escolhido em destaque
+function hexa(g,u,x,y,p){const B=p.bytes,r=linhaSel(p),c=campoSel(p),dentro=i=>!r||!r.cam?true:r.cam.some(l=>i>=l.a&&i<l.b),noC=i=>c&&i>=c.abs&&i<c.abs+c.n,fz=C.f?.74:1;
+  u.T(`bytes do quadro (${B.length}), em hexadecimal`,x,y,12,C.mute,'left',C.mono,360);const y0=y+20;
+  for(let i=0;i<B.length;i++){const row=i>>4,col=i&15,yy=y0+row*19+8,xb=x+36+col*20+(col>7?6:0);
+    if(col===0)u.T(hx(i,4),x,yy,10.5,C.mute,'left');
+    const on=noC(i);if(on){g.fillStyle=C.band;g.fillRect(xb-2,yy-8,19,17);}
+    u.T(hx(B[i]).toUpperCase(),xb+7.5,yy,12*fz,on?C.hot:dentro(i)?C.ink:C.dim);}
+  return y0+Math.ceil(B.length/16)*19;}
+function campoBox(g,u,x,y,w,p,c){const b=p.bytes.slice(c.abs,c.abs+c.n),txt=b.every(v=>v>=32&&v<127||v===13||v===10)&&c.n>2;
+  u.T(c.nome,x,y,13,C.hot,'left',C.mono,w);u.T(`bytes ${c.abs} a ${c.abs+c.n-1} · ${c.n} ${c.n===1?'byte':'bytes'}`,x,y+19,11.5,C.mute,'left');
+  u.T(c.n<=8?b.map(v=>hx(v).toUpperCase()).join(' '):b.slice(0,8).map(v=>hx(v).toUpperCase()).join(' ')+' …',x,y+40,13,C.ink,'left',C.mono,w);
+  u.T(txt?'“'+String.fromCharCode(...b).replace(/\r\n/g,'').slice(0,60)+'”':q(c.v),x,y+60,12.5,C.ink,'left',C.mono,w);return y+76;}
+function cenaC(){const p=pkC(),s=SIT[CAP.sit],L=CAPS[CAP.sit],R=linhas(p),rs=linhaSel(p),y0=128;
+  const yFl=y0+32+L.length*RH+4,hT=R.length*24+(rs?rs.f.length*19+25:0)+20,hH=Math.ceil((p.bytes||[]).length/16)*19+110;
+  // altura fixa de 560 (sem zoom ao trocar de pacote); só cresce quando o pacote não cabe (DHCP, TLS, SIP)
+  const g=prepCena($('#cir'),VL,Math.max(560,yFl+50,y0+hT,y0+hH)+10),u=mk(g);HIT=[];
+  pills(g,u,'sit',20,40,1200,SITK.slice(0,5).map(k=>[k,SIT[k].nome,CAP.sit===k]),'situação');pills(g,u,'sit',20,76,1200,SITK.slice(5).map(k=>[k,SIT[k].nome,CAP.sit===k]));
+  escada(g,u,{x0:20,x1:470,c0:s.hosts.length>2?95:110,c1:s.hosts.length>2?400:420,y0,lista:L,hs:s.hosts,sel:CAP.sel,prog:CAP.play?CAP.tp/1.4:null});
+  btn(g,u,'ant',20,yFl+12,140,30,'◀ anterior',false,CAP.sel===0);btn(g,u,'prox',170,yFl+12,140,30,'próximo ▶',false,CAP.sel>=L.length-1);btn(g,u,'play',320,yFl+12,150,30,CAP.play?'parar':'reproduzir',CAP.play);
+  if(p.perdido){u.T('Este pacote se perdeu no caminho:',500,y0+20,14,C.hot,'left');u.T('não chegou ao destino e não foi capturado.',500,y0+42,14,C.hot,'left');desenhaSel(g);return;}
+  arvore(g,u,500,y0,340,p);
+  const yh=hexa(g,u,862,y0,p),c=campoSel(p);
+  if(c)campoBox(g,u,862,yh+22,358,p,c);else u.T(rs&&rs.cam?'Escolha um campo para ver os bytes dele.':rs?'Esta camada não acrescenta bytes.':'Abra uma camada à esquerda.',862,yh+22,12,C.mute,'left',C.mono,358);
+  desenhaSel(g);}
+function txC(){const p=pkC(),r=linhaSel(p),c=campoSel(p);let h=`pacote ${p.n} · ${p.proto} · ${p.info}`,pp=p.ex;
+  if(p.perdido)return [h,p.ex];
+  if(c)pp+=` ${c.nome}: ${c.v}.`+(c.ex?' '+c.ex:'');else if(r&&r.info)pp+=' '+r.info;
+  return [h,pp];}
+function tabC(){const p=pkC();if(p.perdido)return null;const app=p.L.filter(l=>APP.includes(l.k)).reduce((s,l)=>s+l.b-l.a,0),n=p.bytes.length;
+  return {t:'Tamanhos do pacote',L:[['quadro, do MAC de destino ao FCS',n+' bytes'],['dados do aplicativo',app+' bytes'],['cabeçalhos, enchimento e FCS',(n-app)+' bytes',1],['bits do quadro',milhar(n*8)]]};}
+
+/* ---------- aba encapsulamento ---------- */
+const E={k:0,play:false,tp:0};
+const pkE=()=>{const L=CAPS[CAP.sit];pkC();let i=CAP.sel;while(i>0&&L[i].perdido)i--;return L[i].perdido?L[i+1]:L[i];};
+const temCam=(p,n)=>n===1||p.L.some(l=>l.k!=='pad'&&l.k!=='fcs'&&Math.min(...l.osi)===n);
+// etapas que existem neste pacote: desce pelas camadas com cabeçalho, passa pelo meio (0), sobe de novo
+function etapas(p){const d=[7,6,5,4,3,2,1].filter(n=>temCam(p,n));return d.map(n=>({n,tx:true})).concat([{n:0}],d.slice().reverse().map(n=>({n,tx:false})));}
+const estE=()=>{const L=etapas(pkE());E.k=Math.max(0,Math.min(L.length-1,E.k));return L[E.k];};
+function blocos(p,n){const B=[];p.L.forEach(l=>{const o=l.k==='pad'||l.k==='fcs'?2:Math.min(...l.osi);if(o>=n||n<=1)B.push({k:l.k,nome:l.k==='fcs'?'FCS':l.k==='pad'?'enchimento':l.nome,n:l.b-l.a,osi:o,l});});
+  if(n===1&&p.meio==='eth')B.unshift({k:'pre',nome:'preâmbulo',n:8,osi:1});return B;}
+const OSI_PROTO=(p,n)=>{const l=p.L.find(l=>l.k!=='pad'&&l.k!=='fcs'&&Math.min(...l.osi)===n);return n===1?(p.meio==='eth'?'cabo':'rádio'):l?l.nome:'';};
+// o que cada bloco mostra na terceira linha
+function resumo(p,b){const l=b.l;if(!l)return '7 × 0x55 + 0xD5';const v=i=>l.campos[i]?l.campos[i].v.split(' (')[0]:'',vn=i=>{const t=l.campos[i]?l.campos[i].v:'',m=t.match(/\(([^)]*)\)/);return m?m[1]:t;};
+  switch(b.k){case 'eth':return `${vn(1)} → ${vn(0)}`;case 'wifi':return /ToDS/.test(l.campos[0].v)?`${vn(3)} → ${vn(4)}`:`${vn(4)} → ${vn(2)}`;case 'ip':return `${v(8)} → ${v(9)}`;case 'tcp':return `porta ${v(0)} → ${v(1)} · ${l.campos[4].v.split('· ')[1]}`;
+    case 'udp':return `porta ${v(0)} → ${v(1)}`;case 'fcs':return 'confere erros';case 'pad':return 'zeros';case 'http':return String.fromCharCode(...p.bytes.slice(l.a,l.a+28)).split('\r')[0];
+    case 'dns':return l.campos[5].v;case 'tls':return l.campos[0].v.split(' (')[0].replace(/^\d+ = /,'');case 'rtp':return 'seq '+v(2);case 'arp':return l.campos[3].v.split(' (')[0].replace(/^\d = /,'');
+    case 'dhcp':return l.campos[10].v.split(':')[0];case 'icmp':case 'igmp':return l.campos[0].v.replace(/^[\dx]+ = /,'');case 'ts':return 'vídeo do canal';default:return '';}}
+function pilha(g,u,x,tit,p,ativa,lado){u.T(tit,x+100,158,12,C.mute,'center',C.mono,200);for(let n=7;n>=1;n--){const y=172+(7-n)*46,on=ativa===n,tem=temCam(p,n);caixa_(g,u,x,y,200,40,on,!tem);
+  u.T(`${n} ${OSI[n]}`,x+12,y+13,13,on?C.hot:tem?C.ink:C.dim,'left',C.mono,180);u.T(tem?OSI_PROTO(p,n):'sem cabeçalho',x+12,y+29,11,on?C.hot:tem?C.mute:C.dim,'left',C.mono,180);}
+  [[1,2],[3],[4],[5,6,7]].forEach((os,i)=>{const yt=172+(7-Math.max(...os))*46,yb=172+(7-Math.min(...os))*46+40,xx=lado==='e'?x-8:x+208;u.L([[xx,yt+2],[xx,yb-2]],C.dim,2);
+    u.T(TCPN[i+1],xx+(lado==='e'?-5:5),(yt+yb)/2,10,C.mute,lado==='e'?'right':'left',C.mono,lado==='e'?x-16:VL-xx-8);});}
+const W_FIO=580;
+function cenaE(){const p=pkE(),L=etapas(p),st=estE(),n=st.n,g=prepCena($('#cir'),VL,560),u=mk(g),X0=340,X1=900;HIT=[];
+  pills(g,u,'sit',20,40,1200,SITK.slice(0,5).map(k=>[k,SIT[k].nome,CAP.sit===k]),'situação');pills(g,u,'sit',20,76,1200,SITK.slice(5).map(k=>[k,SIT[k].nome,CAP.sit===k]));
+  btn(g,u,'pa',20,116,130,28,'◀ pacote',false,CAP.sel===0);u.T(`pacote ${p.n}: ${p.proto} · ${p.info}`,620,130,14,C.ink,'center',C.mono,900);btn(g,u,'pp',1090,116,130,28,'pacote ▶',false,CAP.sel>=CAPS[CAP.sit].length-1);
+  pilha(g,u,110,`transmite: ${HO[p.de].nome}`,p,st.tx?n:null,'e');pilha(g,u,930,`recebe: ${HO[p.para].nome}`,p,n&&!st.tx?n:null,'d');
+  if(n>0){const y=172+(7-n)*46-12,B=blocos(p,n),tot=B.reduce((s,b)=>s+b.n,0),W=X1-X0,mins=B.map(b=>Math.max(112,b.n/tot*W)),k_=W/mins.reduce((s,v)=>s+v,0);let x=X0;
+    B.forEach((b,i)=>{const w=mins[i]*k_,novo=n===1?b.k==='pre':b.osi===n,dados=APP.includes(b.k);u.B(x,y,w,64);if(dados){g.fillStyle=C.band;g.fillRect(x,y,w,64);}
+      g.strokeStyle=novo?C.hot:C.ink;g.lineWidth=novo?2.2:1;g.strokeRect(x,y,w,64);
+      u.T(b.nome,x+w/2,y+13,12.5,novo?C.hot:C.ink,'center',C.mono,w-8);u.T(`${b.n} B · ${milhar(b.n*8)} bits`,x+w/2,y+31,11.5,novo?C.hot:C.mute,'center',C.mono,w-8);u.T(resumo(p,b),x+w/2,y+49,11,novo?C.hot:C.mute,'center',C.mono,w-8);x+=w;});
+    u.T(`${st.tx?(n===1?'vira bits':'acrescenta o cabeçalho'):(n===1?'recebe os bits':'lê e tira o cabeçalho')} · total ${tot} B = ${milhar(tot*8)} bits`,620,y-14,12,C.hot,'center',C.mono,700);}
+  else{const tot=blocos(p,1).reduce((s,b)=>s+b.n,0);u.T(`no meio: ${milhar(tot*8)} bits, um depois do outro`,620,250,14,C.hot);if(p.meio==='eth')fioBits(g,u,X0-10,300,W_FIO,p);else u.T('pelo ar, em ondas de rádio de 2,4 GHz',620,300,13,C.mute);}
+  btn(g,u,'ev',270,512,150,32,'◀ voltar',false,E.k===0);btn(g,u,'ea',430,512,150,32,'avançar ▶',false,E.k>=L.length-1);btn(g,u,'ep',590,512,170,32,E.play?'parar':'reproduzir',E.play);btn(g,u,'er',770,512,150,32,'recomeçar',false,E.k===0);
+  desenhaSel(g);}
+// bits no cabo: o fim do preâmbulo, o início do quadro e o primeiro byte, do bit menos significativo para o mais
+function fioBits(g,u,x,y,w,p){const B=[0x55,0xd5,p.bytes[0]],bits=B.flatMap(v=>[0,1,2,3,4,5,6,7].map(k=>(v>>k)&1)),bw=w/bits.length,yH=y+10,yL=y+40;
+  const pts=[];bits.forEach((v,i)=>{const yy=v?yH:yL;pts.push([x+i*bw,yy],[x+(i+1)*bw,yy]);});u.L(pts,C.hot,2);
+  bits.forEach((v,i)=>u.T(String(v),x+i*bw+bw/2,y-4,12,C.ink));
+  [['fim do preâmbulo (0x55)',0],['0xD5: começa o quadro',1],[`0x${hx(B[2]).toUpperCase()}: 1º byte do MAC`,2]].forEach(([t,j])=>{u.L([[x+j*8*bw,y-12],[x+j*8*bw,yL+8]],C.dim,1,[2,3]);u.T(t,x+j*8*bw+4*bw,yL+22,11.5,C.mute,'center',C.mono,8*bw-6);});
+  u.T('nível alto = 1, nível baixo = 0; cada byte sai do bit menos significativo para o mais significativo',x+w/2,yL+46,11.5,C.mute,'center',C.mono,w);return yL+60;}
+function txE(){const p=pkE(),st=estE(),n=st.n;let h,pp;
+  if(!n){h='no meio · bits';pp=p.meio==='eth'?'O quadro inteiro sai no cabo como uma sequência de bits. Antes dele, o preâmbulo (10101010… e 0xD5) acerta o relógio do receptor. Cada byte vai do bit menos significativo para o mais significativo.':'O quadro inteiro sai como ondas de rádio. O receptor sincroniza pelo preâmbulo de rádio e devolve os bits à placa de rede.';}
+  else{const l=p.L.find(l=>l.k!=='pad'&&l.k!=='fcs'&&Math.min(...l.osi)===n),lk=l&&(l.k==='eth'||l.k==='wifi');h=`camada ${n}, ${OSI[n]} · ${st.tx?'encapsulamento':'decapsulamento'}`;
+    pp=st.tx?(n===1?'A placa de rede transforma o quadro em bits.':`A camada ${OSI[n]} põe o cabeçalho ${l.nome} na frente do que recebeu de cima${lk?' e o FCS no fim':''}. Para ela, tudo o que veio de cima é só “dados”, que ela não lê.`)
+      :(n===1?'A placa de rede do destino recebe os bits e remonta o quadro.':`A camada ${OSI[n]} lê o cabeçalho ${l.nome}, confere${lk?' o FCS e o MAC de destino':l.k==='ip'?' o checksum e o IP de destino':l.k==='tcp'||l.k==='udp'?' a porta, para saber a qual programa entregar':' o conteúdo'} e entrega o resto à camada de cima.`);
+    if([5,6,7].some(m=>!temCam(p,m)))av(0,'As camadas sem cabeçalho neste pacote ficam tracejadas e são puladas.');}
+  return [h,pp];}
+function tabE(){const p=pkE();return {t:'Tamanho em cada camada',L:[7,6,5,4,3,2,1].filter(n=>temCam(p,n)).map(n=>{const t=blocos(p,n).reduce((s,b)=>s+b.n,0);return [`${n} ${OSI[n]} (${OSI_PROTO(p,n)})`,`${t} B = ${milhar(t*8)} bits`,estE().n===n];})};}
+
+/* ---------- aba TCP: uma conexão de cada vez, com o que o usuário vê ---------- */
+const TCS={
+  chat:{nome:'chat (TCP)',c:'cel',s:'msg',sp:50555,dp:5222,tx:'O celular manda uma mensagem num aplicativo de conversa e recebe a resposta. Cada mensagem é um segmento TCP; o servidor confirma cada uma. Aqui, sem criptografia, para enxergar o texto (os aplicativos reais usam TLS).',
+    acoes:[['msg','enviar “Oi! Tudo bem?”'],['rsp','receber resposta']]},
+  ts:{nome:'ESP32 → ThingSpeak (TCP)',c:'esp',s:'ts',sp:57001,dp:80,tx:'O ESP32 envia leituras ao ThingSpeak pela mesma conexão TCP. O canal gratuito aceita uma gravação a cada 15 s: um envio antes disso chega (200), mas a resposta é 0.',
+    acoes:[['env','enviar leitura (20 s depois)'],['env2','enviar de novo (5 s depois)']]},
+  foto:{nome:'foto (TCP)',c:'cel',s:'web',sp:50600,dp:80,tx:'O celular baixa uma foto de 5000 bytes. Ela não cabe num segmento só (máximo de 1460 bytes de dados num quadro Ethernet de 1514): vai em 4 segmentos, numerados pelo número de sequência, e o celular confirma de dois em dois.',
+    acoes:[['foto','pedir a foto']]},
+  vid:{nome:'vídeo ao vivo (UDP)',udp:true,c:'cel',s:'vid',sp:50000,dp:5004,tx:'O servidor transmite vídeo ao vivo para o celular por UDP com RTP: sem abrir conexão, sem confirmação e sem reenvio. Se um pacote se perde, a imagem falha um instante e segue adiante.',
+    acoes:[['quadro','enviar 1 quadro de vídeo'],['rajada','enviar 3 quadros']]}};
+const TCK=Object.keys(TCS);
+const TC={sit:'chat',perde:false,sel:0,nl:0};
+function zeraTC(){const s=TCS[TC.sit];Object.assign(TC,{ev:[],cs:s.udp?'SEM CONEXÃO':'CLOSED',ss:s.udp?'SEM CONEXÃO':'LISTEN',t:0,sel:0,cv:conversa(s.c,s.s,s.sp,s.dp,1000000,5000000),n:0,retx:0,ent:56,last:-99,nl:0,usq:4001,lost:0});IPID=0x7000;}
+zeraTC();
+// um segmento: gera os bytes, guarda o estado dos dois lados e o efeito no aplicativo
+function ev(de,fl,dados,info,estC,estS,ex,efeito,perdido){const cv=TC.cv,cli=de===cv.c,salva=JSON.stringify([cv.sq,cv.ak]);
+  const q=montaTCP(cv,de,fl,dados,cli?64:52);if(perdido){const s=JSON.parse(salva);cv.sq=s[0];cv.ak=s[1];}
+  TC.cs=estC;TC.ss=estS;TC.ev.push(Object.assign(q,{n:++TC.n,t:TC.t,de,para:cli?cv.s:cv.c,proto:'TCP',info,estC,estS,ex,ef:perdido?null:efeito,perdido}));TC.sel=TC.ev.length-1;}
+const txt_=s=>dadosApp('dados',utf8(s),s);
+// envia dados de um lado; se “perder o próximo” estiver ligado, o primeiro envio se perde e o reenvio sai 1 s depois
+function envia(de,dados,rot,ex,efeito){const S_=TC.cs;
+  if(TC.perde){ev(de,FL.P|FL.A,dados,rot+' (perdido)',S_,TC.ss,'Este segmento se perdeu no caminho. Quem enviou guarda uma cópia e liga um temporizador.',null,true);TC.t+=1;TC.retx++;TC.perde=false;
+    ev(de,FL.P|FL.A,dados,rot+' (reenvio)',S_,TC.ss,'Passou 1 s sem confirmação: o mesmo segmento é reenviado, com o mesmo número de sequência.',efeito);}
+  else ev(de,FL.P|FL.A,dados,rot,S_,TC.ss,ex,efeito);
+  const e=TC.ev[TC.ev.length-1];TC.t+=.03;return e;}
+function ack(de,ex,efeito){const cv=TC.cv;ev(de,FL.A,null,'ACK',TC.cs,TC.ss,ex||`Confirmação: ack = ${milhar(cv.ak[de])}, o próximo byte esperado.`,efeito);TC.t+=.001;}
+function enviaUDP(){const cv=TC.cv,sq=TC.usq++,ts=180000+(sq-4001)*3000,perdeu=TC.perde;TC.perde=false;
+  const q=montaUDP(cv.s,cv.c,cv.dp,cv.sp,rtp(sq,ts,true,90+sq),55,40+sq);if(perdeu)TC.lost++;
+  TC.ev.push(Object.assign(q,{n:++TC.n,t:TC.t,de:cv.s,para:cv.c,proto:'UDP',udp:true,info:`RTP seq ${sq}${perdeu?' (perdido)':''}`,estC:'—',estS:'—',
+    ex:perdeu?'Este pacote UDP se perdeu no caminho. Não existe ACK nem temporizador: ninguém reenvia, e o vídeo segue no próximo quadro.':'Datagrama UDP com 96 bytes de vídeo (RTP). Sai direto, sem abrir conexão e sem esperar confirmação.',
+    ef:{vid:[sq,!perdeu]},perdido:perdeu}));TC.sel=TC.ev.length-1;TC.t+=.033;}
+function tcpAcao(a){const s=TC.cs,cv=TC.cv,C_=cv.c,S_=cv.s;
+  if(TCS[TC.sit].udp){if(a==='quadro')enviaUDP();else if(a==='rajada'){for(let i=0;i<3;i++)enviaUDP();}return;}
+  if(a==='con'&&s==='CLOSED'&&TC.ss==='LISTEN'){TC.t=0;ev(C_,FL.S,null,'SYN','SYN_SENT','LISTEN','O cliente manda SYN com o seu número inicial e passa para SYN_SENT.');TC.t+=.028;
+    ev(S_,FL.S|FL.A,null,'SYN, ACK','SYN_SENT','SYN_RECEIVED','O servidor responde SYN + ACK: confirma o SYN (ack = seq + 1) e manda o número inicial dele.');TC.t+=.0002;
+    ev(C_,FL.A,null,'ACK','ESTABLISHED','ESTABLISHED','O cliente confirma. Os dois lados estão em ESTABLISHED: a conexão está aberta.',{con:1});return;}
+  if(s!=='ESTABLISHED')return;
+  if(a==='msg'){const m='Oi! Tudo bem?',id=TC.n;envia(C_,txt_(m),`“${m}” · ${utf8(m).length} B`,'A mensagem vai como dados do TCP. O número de sequência é a posição do primeiro byte dela.',{bal:['eu',m,id]});TC.t+=.028;ack(S_,null,{ok:id});}
+  else if(a==='rsp'){const m='Tudo ótimo! E você?',id=TC.n;envia(S_,txt_(m),`“${m}” · ${utf8(m).length} B`,'A resposta vem do servidor, no outro sentido: cada lado tem a sua própria numeração.',{bal:['ele',m,id]});TC.t+=.001;ack(C_,'O celular confirma a mensagem recebida.');}
+  else if(a==='env'||a==='env2'){TC.t+=a==='env'?20:5;const v=(23.5+.1*TC.nl++).toFixed(1),ok=TC.t-TC.last>=15;if(ok){TC.ent++;TC.last=TC.t;}
+    envia(C_,http(`GET /update?api_key=K7Q2M9X4T1B8R6W3&field1=${v} HTTP/1.1\r\nHost: api.thingspeak.com\r\n\r\n`),`GET /update field1=${v}`,'http.GET() manda o pedido com a chave e o valor na URL, na mesma conexão já aberta.',{pedido:1});TC.t+=.09;
+    const r=ok?String(TC.ent):'0';envia(S_,http(`HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ${r.length}\r\n\r\n${r}`),`200 OK · ${r}`,ok?`Gravou: 200 e o número da entrada, ${r}. O mesmo segmento confirma o pedido (ACK).`:'Chegou, mas cedo demais: passaram menos de 15 s desde a última gravação. A resposta é 0, e nada foi gravado.',{ser:[`200 ${r}`],ent:ok?[r,v]:null});ack(C_,'O ESP32 confirma a resposta.');}
+  else if(a==='foto'){const perdeu=TC.perde;TC.perde=false;envia(C_,http('GET /foto.jpg HTTP/1.1\r\nHost: www.exemplo.com\r\n\r\n'),'GET /foto.jpg','O pedido da foto.',{pedido:1});TC.t+=.028;
+    const tam=[1460,1460,1460,620];const hd=utf8('HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: 4900\r\n\r\n');
+    const pedaco=i=>dadosApp('dados',i===0?[...hd,0xff,0xd8,0xff,0xe0,...pseudo(1460-hd.length-4,40)]:pseudo(tam[i],40+i),i===0?'cabeçalho HTTP e começo da foto':`pedaço ${i+1} da foto`);
+    const seqs=[];
+    for(let i=0;i<4;i++){seqs.push(cv.sq[S_]);if(perdeu&&i===2){ev(S_,FL.A,pedaco(i),`foto ${i+1}/4 · ${tam[i]} B (perdido)`,TC.cs,TC.ss,'Este segmento se perdeu no caminho.',null,true);cv.sq[S_]+=tam[i];TC.t+=.001;continue;}
+      ev(S_,FL.A|(i===3?FL.P:0),pedaco(i),`foto ${i+1}/4 · ${tam[i]} B`,TC.cs,TC.ss,i===0?'A resposta começa com o cabeçalho HTTP, e logo depois a foto: FF D8 é o começo de todo arquivo JPEG.':`Mais ${tam[i]} bytes. O número de sequência subiu ${tam[i-1]} em relação ao segmento anterior.`,{tira:i});TC.t+=.001;
+      if(i===1){cv.ak[C_]=seqs[1]+tam[1];ack(C_,'O celular confirma de dois em dois segmentos: ack = tudo o que chegou até aqui.');}
+      if(i===3&&perdeu){cv.ak[C_]=seqs[2];ack(C_,`Chegou o pedaço 4, mas falta o 3: o celular repete o ack ${milhar(seqs[2])} (“ainda espero este byte”). É um ACK duplicado.`);}}
+    if(perdeu){TC.t+=1;TC.retx++;const sv=cv.sq[S_];cv.sq[S_]=seqs[2];ev(S_,FL.A,pedaco(2),'foto 3/4 · 1460 B (reenvio)',TC.cs,TC.ss,'Sem confirmação do pedaço 3, o servidor o reenvia, com o mesmo número de sequência de antes.',{tira:2});cv.sq[S_]=sv;}
+    cv.ak[C_]=cv.sq[S_];TC.t+=.001;ack(C_,'Agora a foto está completa: o ack cobre os 4 pedaços de uma vez.');}
+  else if(a==='fec'){TC.t+=.05;ev(C_,FL.F|FL.A,null,'FIN, ACK','FIN_WAIT_1','ESTABLISHED','O cliente pede para fechar: FIN. Ele não manda mais dados, mas ainda recebe.');TC.t+=.028;
+    ev(S_,FL.A,null,'ACK','FIN_WAIT_2','CLOSE_WAIT','O servidor confirma o FIN e avisa o programa dele, que ainda pode terminar o que estava mandando.');TC.t+=.01;
+    ev(S_,FL.F|FL.A,null,'FIN, ACK','FIN_WAIT_2','LAST_ACK','O servidor também fecha o seu lado: FIN.');TC.t+=.028;
+    ev(C_,FL.A,null,'ACK','TIME_WAIT','CLOSED','O cliente confirma o último FIN e espera um tempo (TIME_WAIT) antes de liberar a porta, caso algum segmento atrasado ainda chegue.',{fim:1});}}
+const EST_TX={CLOSED:'fechado',LISTEN:'esperando conexões',SYN_SENT:'SYN enviado',SYN_RECEIVED:'SYN recebido',ESTABLISHED:'conexão aberta',FIN_WAIT_1:'FIN enviado',FIN_WAIT_2:'esperando o FIN do outro',CLOSE_WAIT:'o outro lado fechou',LAST_ACK:'esperando o último ACK',TIME_WAIT:'espera final'};
+// o que aparece na tela do usuário até o segmento escolhido
+function telaApp(g,u,x,y,w,h){const E_=TC.ev.slice(0,TC.sel+1),ef=E_.map(e=>e.ef).filter(Boolean),sit=TC.sit;caixa_(g,u,x,y,w,h,false);
+  u.T('o que o usuário vê',x+14,y-12,12,C.mute,'left');
+  if(sit==='chat'){u.T('chat',x+w/2,y+18,13,C.mute);let yy=y+44;const ok=new Set(ef.filter(e=>e.ok!=null).map(e=>e.ok));
+    ef.filter(e=>e.bal).slice(-5).forEach(e=>{const [lado,m,id]=e.bal,eu=lado==='eu';g.font=`${13*C.fs}px ${C.mono}`;const tw=Math.min(w-80,g.measureText(m).width+40),bx=eu?x+w-14-tw:x+14;
+      caixa_(g,u,bx,yy,tw,32,eu);u.T(m,bx+12,yy+16,13,C.ink,'left',C.mono,tw-36);if(eu)u.T(ok.has(id)?'✓':'⏱',bx+tw-14,yy+16,13,ok.has(id)?C.hot:C.mute);yy+=42;});
+    if(!ef.some(e=>e.bal))u.T(ef.some(e=>e.con)?'conectado: escreva uma mensagem':'sem conexão',x+w/2,y+h/2,12,C.mute);
+    u.T('⏱ enviando · ✓ o servidor confirmou',x+w/2,y+h-14,10.5,C.mute);}
+  else if(sit==='ts'){const L=ef.filter(e=>e.ser).map(e=>e.ser[0]).slice(-7);codBox(g,u,x+14,y+30,w-28,'monitor serial do ESP32',L.length?L:['—']);
+    const en=ef.filter(e=>e.ent).map(e=>e.ent).slice(-3);u.T('canal: '+(en.length?en.map(([n,v])=>`#${n} = ${vir(v)} °C`).join(' · '):'nenhuma gravação'),x+w/2,y+h-18,11.5,en.length?C.hot:C.mute,'center',C.mono,w-20);}
+  else if(sit==='vid'){const vs=E_.map(e=>e.ef&&e.ef.vid).filter(Boolean),ult=vs[vs.length-1],fx=x+24,fy=y+30,fw=w-48,fh=h-84;
+    u.T('vídeo ao vivo (30 quadros/s)',x+w/2,y+16,12.5,C.mute);
+    if(!ult){g.strokeStyle=C.dim;g.lineWidth=1.2;g.strokeRect(fx,fy,fw,fh);u.T('aperte “enviar 1 quadro” para transmitir',x+w/2,fy+fh/2,12,C.mute);}
+    else{const [sq,ok]=ult;if(ok){const gr=g.createLinearGradient(fx,fy,fx+fw,fy+fh);gr.addColorStop(0,C.f?'#0f5a28':'#9ec5e8');gr.addColorStop(1,C.f?'#2fdc62':'#f2c17a');g.fillStyle=gr;g.fillRect(fx,fy,fw,fh);
+        u.T(`quadro #${sq}`,x+w/2,fy+fh/2,16,C.bg);}
+      else{g.fillStyle=C.band;g.fillRect(fx,fy,fw,fh);u.T(`quadro #${sq} perdido`,x+w/2,fy+fh/2-10,14,C.hot);u.T('falha rápida · sem reenvio',x+w/2,fy+fh/2+12,11.5,C.mute);}
+      g.strokeStyle=ok?C.ink:C.hot;g.lineWidth=1.4;g.strokeRect(fx,fy,fw,fh);}
+    const bx=fx,by=y+h-38,bw=fw/Math.max(1,Math.min(8,vs.length));vs.slice(-8).forEach(([sq,ok],i)=>{g.fillStyle=ok?C.ink:C.hot;g.fillRect(bx+i*bw+2,by,bw-4,12);});
+    u.T(`recebidos: ${vs.filter(v=>v[1]).length} · perdidos: ${vs.filter(v=>!v[1]).length}`,x+w/2,y+h-13,11,vs.some(v=>!v[1])?C.hot:C.mute);}
+  else{const tiras=new Set(ef.filter(e=>e.tira!=null).map(e=>e.tira)),fx=x+40,fy=y+40,fw=w-80,fh=h-100;u.T('foto.jpg',x+w/2,y+20,13,C.mute);
+    for(let i=0;i<4;i++){const ty=fy+i*fh/4,th=fh/4;if(tiras.has(i)){const gr=g.createLinearGradient(fx,ty,fx+fw,ty);gr.addColorStop(0,C.f?'#0f5a28':'#9ec5e8');gr.addColorStop(1,C.f?'#2fdc62':'#f2c17a');g.fillStyle=gr;g.fillRect(fx,ty,fw,th);}
+      else{g.strokeStyle=C.dim;g.lineWidth=1;for(let k=-th;k<fw;k+=10){g.beginPath();g.moveTo(fx+Math.max(0,k),ty+(k<0?-k:0));g.lineTo(fx+Math.min(fw,k+th),ty+(k+th>fw?th-(k+th-fw):th));g.stroke();}}}
+    g.strokeStyle=C.ink;g.lineWidth=1.4;g.strokeRect(fx,fy,fw,fh);const n=[1460,1460,1460,620].reduce((s,v,i)=>s+(tiras.has(i)?v:0),0);
+    u.T(`${milhar(n)} de 5 000 bytes${tiras.size&&!tiras.has(2)&&tiras.has(3)?' · falta o pedaço 3':''}`,x+w/2,y+h-22,12,tiras.size===4?C.hot:C.mute);}}
+// cabeçalho TCP (5 linhas = 20 B) ou UDP (2 linhas = 8 B), em 32 bits por linha
+function cabTCP(g,u,x,y,w,p){const t=p.L.find(l=>l.k==='tcp'),b=p.bytes.slice(t.a,t.a+20),bw=w/32,V=(a,n)=>be(b,a,n),HX=(a,n)=>b.slice(a,a+n).map(v=>hx(v).toUpperCase()).join(' '),fl=b[13];
+  const F=[['porta de origem',0,0,16,milhar(V(0,2)),HX(0,2)],['porta de destino',0,16,16,milhar(V(2,2)),HX(2,2)],['número de sequência',1,0,32,milhar(V(4,4)),HX(4,4)],['número de confirmação',2,0,32,milhar(V(8,4)),HX(8,4)],
+    ['tamanho',3,0,4,'20 B','5'],['reservado',3,4,4,'',''],['flags',3,8,8,'',HX(13,1)],['janela',3,16,16,milhar(V(14,2))+' B',HX(14,2)],['checksum',4,0,16,'',HX(16,2)],['ponteiro de urgência',4,16,16,'0',HX(18,2)]];
+  u.T(`cabeçalho TCP do segmento ${p.n} (20 bytes, 32 bits por linha)`,x,y-10,11.5,C.mute,'left');
+  F.forEach(([nome,r,c,n,v,h])=>{const xx=x+c*bw,yy=y+r*34,ww=n*bw;g.strokeStyle=C.mute;g.lineWidth=1;g.strokeRect(xx,yy,ww,31);u.T(nome,xx+ww/2,yy+8,9.5,C.mute,'center',C.mono,ww-4);
+    if(nome==='flags'){['CWR','ECE','URG','ACK','PSH','RST','SYN','FIN'].forEach((f,i)=>{const on=(fl>>(7-i))&1;u.T(f,xx+(i+.5)*ww/8,yy+22,9.5,on?C.hot:C.dim,'center',C.mono,ww/8);});}
+    else u.T(v?`${v} · ${h}`:h,xx+ww/2,yy+22,11.5,C.ink,'center',C.mono,ww-6);});
+  return y+5*34;}
+function cabUDP(g,u,x,y,w,p){const t=p.L.find(l=>l.k==='udp'),b=p.bytes.slice(t.a,t.a+8),bw=w/32,V=(a,n)=>be(b,a,n),HX=(a,n)=>b.slice(a,a+n).map(v=>hx(v).toUpperCase()).join(' ');
+  const F=[['porta de origem',0,0,16,milhar(V(0,2)),HX(0,2)],['porta de destino',0,16,16,milhar(V(2,2)),HX(2,2)],['tamanho (cabeçalho + dados)',1,0,16,milhar(V(4,2))+' B',HX(4,2)],['checksum',1,16,16,'',HX(6,2)]];
+  u.T(`cabeçalho UDP do datagrama ${p.n} (8 bytes, 32 bits por linha — contra 20 bytes do TCP)`,x,y-10,11.5,C.mute,'left');
+  F.forEach(([nome,r,c,n,v,h])=>{const xx=x+c*bw,yy=y+r*42,ww=n*bw;g.strokeStyle=C.mute;g.lineWidth=1;g.strokeRect(xx,yy,ww,38);u.T(nome,xx+ww/2,yy+10,10.5,C.mute,'center',C.mono,ww-4);
+    u.T(v?`${v} · ${h}`:h,xx+ww/2,yy+26,12.5,C.ink,'center',C.mono,ww-6);});
+  u.T('sem número de sequência, sem ACK, sem flags e sem janela: o UDP só entrega às portas',x,y+98,12,C.mute,'left');
+  return y+104;}
+function cenaTC(){const g=prepCena($('#cir'),VL,560),u=mk(g),N=7,L=TC.ev.slice(-N),off=TC.ev.length-L.length,sit=TCS[TC.sit],isU=!!sit.udp;HIT=[];
+  pills(g,u,'tsit',20,30,1040,TCK.map(k=>[k,TCS[k].nome,TC.sit===k]),'situação');
+  if(!isU)[[sit.c,230,TC.cs],[sit.s,700,TC.ss]].forEach(([h,x,st])=>{u.T(st,x,74,13,st==='ESTABLISHED'?C.hot:C.ink,'center',C.mono,220);u.T(EST_TX[st],x,89,10.5,C.mute,'center',C.mono,220);});
+  else u.T('UDP não tem conexão nem estados: cada pacote sai sozinho, sem SYN, sem ACK e sem FIN',420,82,12,C.hot,'center',C.mono,780);
+  escada(g,u,{x0:20,x1:820,c0:230,c1:700,y0:108,lista:L.map((p,i)=>Object.assign(p,{n:off+i+1})),hs:[sit.c,sit.s],sel:TC.sel-off,rot:p=>isU?'':p.estC.toLowerCase().replace('_',' '),pref:'tk',
+    lab:p=>p.udp?`${p.info}  ·  ${p.bytes.length} B`:`${p.info}  ·  seq ${milhar(p.tcp.seq)}${p.tcp.fl&FL.A?' ack '+milhar(p.tcp.ack):''}`});
+  if(!isU)for(let i=0;i<L.length;i++){const y=108+32+i*RH+RH/2+4;u.T(L[i].estS.toLowerCase().replace('_',' '),712,y,10.5,i===TC.sel-off?C.hot:C.mute,'left',C.mono,104);}
+  if(!L.length)u.T(isU?'aperte “enviar 1 quadro de vídeo” para transmitir sem conectar':'aperte “conectar” para abrir uma conexão',465,210,13,C.mute);
+  const yb=108+32+N*RH+12,s=TC.cs,ab=isU||s==='ESTABLISHED';let x=20;
+  if(!isU){btn(g,u,'tcon',x,yb,116,28,'conectar',false,!(s==='CLOSED'&&TC.ss==='LISTEN'));x+=124;}
+  sit.acoes.forEach(([k,t])=>{const w=Math.max(150,t.length*7.8+28);btn(g,u,'ta-'+k,x,yb,w,28,t,false,!ab);x+=w+8;});
+  btn(g,u,'tper',x,yb,154,28,'perder o próximo',TC.perde,!ab);x+=162;
+  if(!isU)btn(g,u,'tfec',x,yb,96,28,'fechar',false,!ab);
+  btn(g,u,'tzer',1090,yb,130,28,'recomeçar',false);
+  telaApp(g,u,850,108,370,yb-118);
+  if(TC.ev.length){const p=TC.ev[TC.sel];if(p.udp)cabUDP(g,u,20,yb+52,1200,p);else cabTCP(g,u,20,yb+52,1200,p);}
+  desenhaSel(g);}
+function txTC(){const sit=TCS[TC.sit];if(!TC.ev.length)return [sit.nome,sit.tx+(sit.udp?' Aperte o botão para enviar: o UDP não abre conexão.':' Aperte “conectar”: o TCP abre a conexão em três vias (SYN, SYN + ACK, ACK) antes de qualquer dado.')];
+  const p=TC.ev[TC.sel];return [`${p.udp?'datagrama':'segmento'} ${p.n} · ${p.info}`,p.ex+(p.perdido&&!p.udp?' Do outro lado, nada chegou: não há ACK.':'')];}
+function tabTC(){const cv=TC.cv;if(TCS[TC.sit].udp)return {t:'Resumo UDP',L:[['cabeçalho UDP','8 bytes (TCP tem 20)'],['pacotes enviados',String(TC.ev.length)],['perdidos (sem reenvio)',String(TC.lost)],['conexão / ACK','não existem']]};
+  return {t:'Números da conexão',L:[['próximo seq do cliente',milhar(cv.sq[cv.c])],['próximo seq do servidor',milhar(cv.sq[cv.s])],['reenvios',String(TC.retx)],['tempo até o reenvio','1 s (valor inicial da norma)']]};}
+
+/* ---------- botões ---------- */
+function botao(k){const i=k.indexOf('-'),a=i<0?k:k.slice(0,i),v=i<0?'':k.slice(i+1);
+  if(a[0]==='o'&&a.length===2&&/\d/.test(a[1])||a[0]==='t'&&a.length===2&&/\d/.test(a[1]))M.sel=M.sel===a?null:a;
+  else if(a==='p')M.sel=M.sel===v?null:v;
+  else if(a==='sit'){CAP.sit=v;CAP.sel=0;CAP.fld=null;CAP.play=false;E.k=0;}
+  else if(a==='pk'){CAP.sel=+v;CAP.fld=null;CAP.play=false;}
+  else if(a==='ly'){CAP.lay=CAP.lay===v?null:v;CAP.fld=null;}
+  else if(a==='fd')CAP.fld=CAP.fld===+v?null:+v;
+  else if(a==='ant'||a==='pa'){const L=CAPS[CAP.sit];let i=CAP.sel;if(a==='pa'&&L[i].perdido)while(i>0&&L[i].perdido)i--;i=Math.max(0,i-1);if(a==='pa')while(i>0&&L[i].perdido)i--;CAP.sel=i;CAP.fld=null;E.k=0;}
+  else if(a==='prox'||a==='pp'){const L=CAPS[CAP.sit];let i=CAP.sel;i=Math.min(L.length-1,i+1);if(a==='pp')while(i<L.length-1&&L[i].perdido)i++;CAP.sel=i;CAP.fld=null;E.k=0;}
+  else if(a==='play'){CAP.play=!CAP.play;CAP.tp=0;if(CAP.play&&CAP.sel>=CAPS[CAP.sit].length-1)CAP.sel=0;}
+  else if(a==='ev')E.k=Math.max(0,E.k-1);else if(a==='ea')E.k=Math.min(etapas(pkE()).length-1,E.k+1);else if(a==='er'){E.k=0;E.play=false;}
+  else if(a==='ep'){E.play=!E.play;E.tp=0;if(E.play&&E.k>=etapas(pkE()).length-1)E.k=0;}
+  else if(a==='tsit'){TC.sit=v;TC.perde=false;zeraTC();}
+  else if(a==='tk')TC.sel=Math.min(TC.ev.length-1,TC.ev.length-Math.min(7,TC.ev.length)+(+v));
+  else if(a==='tcon')tcpAcao('con');else if(a==='ta')tcpAcao(v);else if(a==='tfec')tcpAcao('fec');else if(a==='tper')TC.perde=!TC.perde;else if(a==='tzer')zeraTC();}
+
+/* ===================== REGISTRO DAS CENAS ===================== */
+const anda=(o,dt,T_,f)=>{if(!o.play)return false;o.tp+=dt;if(o.tp>T_){o.tp=0;if(f())o.play=false;}return true;};
+const CENAS={
+  mod:{
+    desenha:cenaM,estatico:true,botao,
+    popHTML(){return '';},textos:txM,tabela:tabM,
+    ctx:['Por que dois modelos?','O OSI, de 7 camadas, é um modelo de referência: separa as funções para ensinar e comparar equipamentos e protocolos. O TCP/IP, de 4 camadas, é o que a internet usa de fato: junta as três camadas de cima do OSI na aplicação e as duas de baixo no acesso à rede. Por isso se diz “switch de camada 2” e “roteador de camada 3”, com a numeração do OSI.'],
+    dicas:()=>oc()?'':'<button data-a="lim">limpar a escolha</button>',
+    acao(){M.sel=null;},
+    calc(){return {t:'OSI × TCP/IP',L:[ln('aplicação (TCP/IP)','= 7 aplicação + 6 apresentação + 5 sessão'),ln('transporte','= 4 transporte'),ln('internet','= 3 rede'),ln('acesso à rede','= 2 enlace + 1 física'),'',ln('endereços','MAC no enlace (2), IP na rede (3), porta no transporte (4)'),ln('blocos','quadro (2), pacote (3), segmento (4), dados (5 a 7)')],
+      p:'De baixo para cima: física, enlace, rede, transporte, sessão, apresentação, aplicação. Cada equipamento trabalha até a camada que lê: o hub só repete bits, o switch lê o MAC, o roteador lê o IP.'};},
+    roteiro(){return {nome:'Os dois modelos',inicio:()=>{M.sel=null;},passos:[
+      {t:'HTTP',tx:'Escolha o HTTP na lista de protocolos.',ok:()=>M.sel==='HTTP',ex:'O HTTP fica na camada 7 do OSI e na aplicação do TCP/IP.'},
+      {t:'Camadas juntas',tx:'A camada de aplicação do TCP/IP junta quais camadas do OSI?',sel:['5, 6 e 7','6 e 7','só a 7'],ans:0,ex:'Aplicação, apresentação e sessão viram uma camada só.'},
+      {t:'Switch',tx:'Escolha o switch, entre os equipamentos.',ok:()=>M.sel==='SW',ex:'Acendem as camadas 1 e 2: o switch trabalha até o enlace.'},
+      {t:'Endereço do switch',tx:'Que endereço o switch lê para encaminhar um quadro?',sel:['MAC','IP','porta TCP'],ans:0,ex:'O endereço físico da placa de rede, da camada de enlace.'},
+      {t:'Roteador',tx:'Escolha o roteador.',ok:()=>M.sel==='ROT',ex:'Acendem as camadas 1 a 3: o roteador trabalha até a rede.'},
+      {t:'Endereço do roteador',tx:'Que endereço o roteador lê para escolher o caminho?',sel:['IP','MAC','porta TCP'],ans:0,ex:'O endereço lógico, da camada de rede.'},
+      {t:'Fibra',tx:'Escolha a fibra óptica, entre os meios físicos.',ok:()=>M.sel==='FIBRA',ex:'Só a camada 1: a fibra leva luz, sem saber o que os bits significam.'}]};}
+  },
+  cap:{
+    desenha:cenaC,estatico:true,botao,largo:true,
+    anima(dt){return anda(CAP,dt,1.4,()=>{if(CAP.sel<CAPS[CAP.sit].length-1){CAP.sel++;CAP.fld=null;return false;}return true;});},
+    popHTML(){return '';},textos:txC,tabela:tabC,
+    get ctx(){return ['Sobre esta situação',SIT[CAP.sit].tx];},
+    dicas:()=>oc()?'':'<button data-a="ant">pacote anterior</button><button data-a="prox">próximo pacote</button><button data-a="play">reproduzir</button>',
+    acao(a){botao(a);},
+    calc(){const p=pkC();if(p.perdido)return {t:'Pacote perdido',L:['Sem bytes: o pacote não chegou.'],p:''};const tam=k=>p.L.filter(l=>k.includes(l.k)).reduce((s,l)=>s+l.b-l.a,0),n=p.bytes.length;
+      return {t:`Pacote ${p.n}: tamanhos`,L:[ln('enlace (cabeçalho, enchimento e FCS)',tam(['eth','wifi','pad','fcs'])+' B'),ln('rede (IP, ICMP, IGMP ou ARP)',tam(['ip','icmp','igmp','arp'])+' B'),ln('transporte (TCP ou UDP)',tam(['tcp','udp'])+' B'),ln('aplicação e apresentação',tam(APP)+' B'),ln('quadro',H(n+' B')),ln('bits',`${n} × 8 = ${H(milhar(n*8))}`)],
+        p:'O quadro Ethernet tem no mínimo 64 bytes com o FCS: abaixo disso, entra enchimento de zeros. Cabeçalhos sem opções: IP e TCP com 20 bytes cada; UDP com 8.'};},
+    roteiro(){return {nome:'Abrir uma página, pacote por pacote',inicio:()=>{Object.assign(CAP,{sit:'web',sel:11,lay:null,fld:null,play:false});},passos:[
+      {t:'O primeiro pacote',tx:'Na situação “abrir uma página”, selecione o pacote 1.',ok:()=>CAP.sit==='web'&&CAP.sel===0,ex:'Uma consulta DNS.'},
+      {t:'Por que DNS',tx:'Por que o primeiro pacote é uma consulta DNS?',sel:['O navegador precisa do IP de www.exemplo.com antes de conectar','Para medir a velocidade da internet','Para pedir a página'],ans:0,ex:'Sem o IP, não há para onde mandar o pedido.'},
+      {t:'Transporte do DNS',tx:'Abra a camada 4 (transporte) do pacote 1.',ok:()=>CAP.sit==='web'&&CAP.sel===0&&CAP.lay==='tr',ex:'Os campos do UDP aparecem embaixo dela.'},
+      {t:'Protocolo do DNS',tx:'Que protocolo e que porta levam a consulta DNS?',sel:['UDP, porta de destino 53','TCP, porta de destino 80','IP, porta 53'],ans:0,ex:'Uma pergunta curta não precisa de conexão: UDP.'},
+      {t:'O SYN',tx:'Selecione o pacote 3, o SYN.',ok:()=>CAP.sit==='web'&&CAP.sel===2,ex:'O começo da conexão TCP.'},
+      {t:'Ack do SYN + ACK',tx:'O SYN do notebook tem seq = 1 000 000. Que número de confirmação o servidor manda de volta?',num:1000001,un:['nº'],ex:'1 000 000 + 1: o SYN ocupa um número de sequência.'},
+      {t:'A resposta',tx:'Selecione a resposta 200 OK (pacote 8) e abra a camada 3 (rede).',ok:()=>CAP.sit==='web'&&CAP.sel===7&&CAP.lay==='ip',ex:'Veja o TTL.'},
+      {t:'TTL 52',tx:'O servidor mandou com TTL 64, e chegou 52. O que isso mostra?',sel:['O pacote passou por 12 roteadores','Faltam 52 ms para a página','O servidor tem 52 conexões'],ans:0,ex:'Cada roteador diminui 1.'},
+      {t:'Porta em hexadecimal',tx:'No GET, a porta de destino aparece como 00 50 em hexadecimal. Que número é esse em decimal?',num:80,un:['nº'],ex:'0x0050 = 5 × 16 = 80, a porta do HTTP.'},
+      {t:'MAC de destino',tx:'No GET, o MAC de destino é o do servidor www.exemplo.com?',sel:['Não: é o do roteador, o próximo aparelho do caminho','Sim: o quadro vai direto ao servidor','Não: é o do switch'],ans:0,ex:'O quadro vai só até o roteador; quem atravessa a internet é o pacote IP.'}]};}
+  },
+  enc:{
+    desenha:cenaE,estatico:true,botao,largo:true,
+    anima(dt){return anda(E,dt,1.3,()=>{if(E.k<etapas(pkE()).length-1){E.k++;return false;}return true;});},
+    popHTML(){return '';},textos:txE,tabela:tabE,
+    ctx:['Por que tantos cabeçalhos?','Cada camada só conversa com a mesma camada do outro lado, pelo cabeçalho dela, e trata o resto como dados. Assim cada parte pode mudar sozinha: trocar o cabo pelo Wi-Fi muda só o enlace; o TCP e o HTTP nem percebem. O preço é o espaço: num pedido pequeno, os cabeçalhos pesam mais que os dados.'],
+    dicas:()=>oc()?'':'<button data-a="ev">voltar</button><button data-a="ea">avançar</button><button data-a="er">recomeçar</button>',
+    acao(a){botao(a);},
+    calc(){const p=pkE();return {t:'Encapsulamento do pacote '+p.n,L:[7,6,5,4,3,2,1].filter(n=>temCam(p,n)).map(n=>{const t=blocos(p,n).reduce((s,b)=>s+b.n,0);return ln(`${n} ${OSI[n]} (${OSI_PROTO(p,n)})`,`${t} B × 8 = ${milhar(t*8)} bits`);}),
+      p:'Descendo, cada camada soma o seu cabeçalho; subindo, cada uma tira o seu. Na camada física do cabo entram também os 8 bytes de preâmbulo.'};},
+    roteiro(){return {nome:'Encapsular o GET',inicio:()=>{Object.assign(CAP,{sit:'web',sel:5});Object.assign(E,{k:0,play:false});},passos:[
+      {t:'Até o transporte',tx:'Avance até a camada 4 do transmissor.',ok:()=>{const s=estE();return s.tx&&s.n===4;},ex:'As camadas 6 e 5 foram puladas: no HTTP, não têm cabeçalho.'},
+      {t:'O que o TCP põe',tx:'O que vai no cabeçalho TCP?',sel:['As portas, os números de sequência e as flags','Os endereços IP','Os endereços MAC'],ans:0,ex:'Os IPs vêm na camada 3; os MACs, na 2.'},
+      {t:'No meio',tx:'Avance até os bits no meio.',ok:()=>estE().n===0,ex:'O quadro virou bits.'},
+      {t:'Ordem dos bits',tx:'Na Ethernet, em que ordem saem os bits de cada byte?',sel:['Do menos significativo para o mais significativo','Do mais significativo para o menos','Os bytes saem de trás para frente'],ans:0,ex:'Por isso 0x55 sai como 1010 1010.'},
+      {t:'Subir até a rede',tx:'Avance até a camada 3 do receptor.',ok:()=>{const s=estE();return !s.tx&&s.n===3;},ex:'O enlace já tirou o cabeçalho Ethernet e o FCS.'},
+      {t:'Tamanho do quadro',tx:'Quantos bytes tem o quadro do GET, do MAC de destino ao FCS?',num:CAPS.web[5].bytes.length,un:['bytes'],ex:`14 + 20 + 20 + ${CAPS.web[5].bytes.length-58} + 4 = ${CAPS.web[5].bytes.length} bytes.`}]};}
+  },
+  tcp:{
+    desenha:cenaTC,estatico:true,botao,largo:true,
+    popHTML(){return '';},textos:txTC,tabela:tabTC,
+    get ctx(){return TC.sit==='ts'?['Por que a chave de escrita é secreta?','Quem tem a chave de escrita grava no canal: com ela, qualquer um poderia mandar dados falsos ou gastar o limite de envios. Ela fica só no programa do aparelho e, sem HTTPS, passa legível pela rede, como se vê na captura. Se vazar, gera-se outra na aba API Keys do canal.']
+      :['TCP ou UDP?','O TCP garante que tudo chega, na ordem, e reenvia o que se perde: serve para páginas, arquivos, e-mail e mensagens. O UDP só manda: serve para voz e vídeo ao vivo, em que um pedaço atrasado já não adianta, e para perguntas curtas como o DNS. Numa ligação, esperar um reenvio daria eco ou travamento.'];},
+    dicas:()=>oc()?'':TCS[TC.sit].udp?'<button data-a="ta-quadro">enviar 1 quadro</button><button data-a="tzer">recomeçar</button>':'<button data-a="tcon">conectar</button><button data-a="tfec">fechar</button><button data-a="tzer">recomeçar</button>',
+    acao(a){botao(a);},
+    calc(){if(!TC.ev.length)return {t:TCS[TC.sit].udp?'Datagrama UDP':'Números do TCP',L:[TCS[TC.sit].udp?'Envie um quadro para ver o tamanho.':'Conecte para ver as contas.'],p:''};const p=TC.ev[TC.sel];if(p.udp){const u=p.L.find(l=>l.k==='udp'),n=u.b-u.a,d=p.L.find(l=>l.k==='rtp');return {t:`Datagrama ${p.n} (UDP)`,L:[ln('cabeçalho UDP','8 B'),ln('dados (RTP + vídeo)',(d?d.b-d.a:0)+' B'),ln('tamanho UDP',H((n+(d?d.b-d.a:0))+' B'))],p:'Sem número de sequência nem ACK no transporte: se perder, não reenvia.'};}const t=p.tcp,c=(t.fl&(FL.S|FL.F))?1:0;
+      return {t:`Segmento ${p.n}`,L:[ln('seq',milhar(t.seq)),ln('dados',t.len+' B'+(c?' (+1 do '+(t.fl&FL.S?'SYN':'FIN')+')':'')),ln('o outro lado confirma com',`${milhar(t.seq)} + ${t.len+c} = ${H(milhar(t.seq+t.len+c))}`)],
+        p:'O ack é sempre o número do próximo byte esperado: seq + tamanho dos dados. SYN e FIN não têm dados, mas contam 1.'};},
+    roteiro(){return {nome:'Uma conversa no chat',inicio:()=>{TC.sit='chat';TC.perde=false;zeraTC();},passos:[
+      {t:'Conectar',tx:'Aperte “conectar”.',ok:()=>TC.cs==='ESTABLISHED',ex:'Três segmentos: SYN, SYN + ACK e ACK.'},
+      {t:'Três vias',tx:'Por que o ack do SYN + ACK é 1 000 001, e não 1 000 000?',sel:['O SYN ocupa um número de sequência','O servidor soma 1 por segurança','É o tamanho do cabeçalho'],ans:0,ex:'SYN e FIN contam como 1 byte.'},
+      {t:'Enviar',tx:'Envie a mensagem “Oi! Tudo bem?”.',ok:()=>TC.ev.some(e=>e.ef&&e.ef.bal&&e.ef.bal[0]==='eu'),ex:'O ✓ aparece quando chega a confirmação.'},
+      {t:'Ack da mensagem',tx:'A mensagem tem 13 bytes e saiu com seq 1 000 001. Que ack o servidor devolve?',num:1000014,un:['nº'],ex:'1 000 001 + 13 = 1 000 014.'},
+      {t:'Perder um segmento',tx:'Ligue “perder o próximo” e envie a mensagem de novo.',ok:()=>TC.retx>=1,ex:'O segmento se perdeu e foi reenviado 1 s depois; o ✓ demorou.'},
+      {t:'Como o cliente percebe',tx:'Como o celular sabe que precisa reenviar?',sel:['Não chegou a confirmação até o tempo limite','O servidor mandou um RST','O IP avisou'],ans:0,ex:'Sem ACK, o temporizador estoura.'},
+      {t:'Fechar',tx:'Aperte “fechar”.',ok:()=>TC.cs==='TIME_WAIT',ex:'Quatro segmentos: cada lado fecha o seu sentido com FIN e ACK.'}]};}
+  }
+};
+const CENA=()=>CENAS[S.cena];
+const cenaPP=()=>S.cena+(S.sub[S.cena]?'_'+S.sub[S.cena]:'');
+function cena(){CENA().desenha();}
+
+/* ---------- gráfico: abas e despacho ---------- */
+function grafico(){const c=CENA();$('.gbox').hidden=!c.grafs;if(!c.grafs)return;const L=c.grafs,cur=S.g[S.cena]||L[0][0],tk=cenaPP()+'|'+cur;
+  ['#gtabs','#ztabs'].forEach(id=>{const el=$(id);if(el.dataset.k!==tk){el.dataset.k=tk;el.innerHTML=L.map(([v,t])=>`<button data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('');}});
+  c.gdraw[cur]();
+  if(ZM.on)$('#zdica').textContent=c.estatico?'O gráfico muda com os valores do circuito.':'Passe o mouse sobre o gráfico para ler cada ponto, como com os cursores do osciloscópio.';}
+function entra(){fecha();ZM.on=true;ZM.mx=ZM.my=null;$('#zoom').hidden=false;grafico();$('#zx').focus();}
+function sai(){ZM.on=false;$('#zoom').hidden=true;grafico();}
+
+/* ---------- textos ---------- */
+const avisos=[];const av=(q,t)=>avisos.push([q?'q':'',t]);
+let ctxAberto=false,tabAberto=false;
+function textos(){avisos.length=0;let h,p;const c=CENA();
+  if(oc()){h='tarefa do desafio';p=S.congela?'O gráfico mostra o circuito com um valor escondido. Entre no gráfico e leia com o cursor o que a tarefa pede.':'Responda no painel do desafio. Os valores calculados ficam escondidos até você conferir; as medidas da cena e do gráfico continuam valendo.';}
+  else [h,p]=c.textos();
+  // tabela (opcional): c.tabela() devolve {t:título, L:[[rótulo, valor, destaque]]}; aparece fechada, como a pergunta de contexto
+  const tb=c.tabela?c.tabela():null,tt=tb?`<details data-k="tab"${tabAberto?' open':''}><summary>${tb.t}</summary>${tb.html!=null?tb.html:''}<table>${(tb.L||[]).filter(Boolean).map(r=>`<tr><td>${r[0]}</td><td${r[2]?' class="h"':''}>${r[1]}</td></tr>`).join('')}</table></details>`:'';
+  const ch=tt+`<details data-k="ctx"${ctxAberto?' open':''}><summary>${c.ctx[0]}</summary>${c.ctx[1]}</details>`;
+  if($('#cap-h').textContent!==h)$('#cap-h').textContent=h;if($('#cap-p').textContent!==p)$('#cap-p').textContent=p;
+  const ah=(oc()?[]:avisos).map(([q,t])=>`<li class="${q}">${t}</li>`).join('');if($('#av').innerHTML!==ah)$('#av').innerHTML=ah;
+  if($('#ctx').dataset.h!==ch){$('#ctx').innerHTML=ch;$('#ctx').dataset.h=ch;}}
+
+/* ---------- ajustes do componente ---------- */
+// valores ajustáveis: 'OBJ.campo': [objeto, campo, lista, formato]; depois de mudar, refaz(objeto) recomeça o trecho atual com os valores novos
+const PK={};
+function refaz(o){}
+function popHTML(k){return CENA().popHTML(k)||topo('','');}
+const travado=()=>!!(S.des&&!S.des.done&&!S.des.last&&!(S.des.items[S.des.k]||{}).livre);
+function abre(k){if(travado()){const sp=$('#hint span');if(sp)sp.textContent='durante a tarefa, responda no painel do desafio';return;}
+  if(k.startsWith('pk:')){const p=k.split(':'),[o,f,L]=PK[p[1]];o[f]=L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+p[2])))];refaz(o);fecha();atualiza();return;}
+  if(k.startsWith('b:')&&CENA().botao){fecha();CENA().botao(k.slice(2));atualiza();return;}
+  if((CENA().troca||[]).includes(k)){alterna(k);return;}
+  const pop=$('#pop');SEL={k};pop.innerHTML=popHTML(k);pop.hidden=false;posiciona();}
+function fecha(){$('#pop').hidden=true;SEL=null;}
+function posiciona(){const pop=$('#pop'),rs=HIT.filter(r=>casa(SEL,r));if(!rs.length){fecha();return;}const cv=$('#cir').getBoundingClientRect(),r=rs[0];
+  const rx=cv.left+TR.ox+r.x*TR.k,ry=cv.top+TR.oy+r.y*TR.k,rw=r.w*TR.k,rh=r.h*TR.k,pw=pop.offsetWidth,ph=pop.offsetHeight;
+  let left=rx+rw+14,top=ry+rh/2-ph/2;if(left+pw>innerWidth-8){left=rx-pw-14;if(left<8){left=rx+rw/2-pw/2;top=ry+rh+12;if(top+ph>innerHeight-8)top=ry-ph-12;}}
+  pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,left))+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,top))+'px';}
+function redesenhaPop(){if(SEL)$('#pop').innerHTML=popHTML(SEL.k);}
+// o range continua vivo durante o arrasto: troca só os outros blocos do popover
+function remendaPop(){const pop=$('#pop'),t=document.createElement('div');t.innerHTML=popHTML(SEL.k);const a=[...pop.children],b=[...t.children];if(a.length!==b.length){redesenhaPop();return;}
+  a.forEach((el,k)=>{if(!el.querySelector('input[type=range]'))el.replaceWith(b[k]);});}
+function alterna(k){if(travado())return;CENA().alterna(k);atualiza();redesenhaPop();}
+function age(a,v,d,k){
+  if(a==='fecha'){fecha();cena();return;}
+  if(a==='ld'||a==='lv'){const [o,f,L]=PK[k];o[f]=a==='lv'?L[+v]:L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+d)))];refaz(o);}
+  else if(a==='set'){const [o,f]=PK[k];o[f]=+v;refaz(o);}
+  else if(CENA().age)CENA().age(a,v,d,k);
+  atualiza();if(a==='lv'){remendaPop();return;}redesenhaPop();}
+
+/* ---------- as contas (botão τ) ---------- */
+const ln=(a,b)=>`${a}${b?`  <span class="c">${b}</span>`:''}`,H=t=>`<span class="h">${t}</span>`;
+function calcula(){if(oc()){$('#calc-h').textContent='Durante o desafio';$('#calc-c').innerHTML='<p>As contas ficam escondidas até você conferir a resposta da tarefa.</p>';return;}
+  const c=CENA().calc();$('#calc-h').textContent=c.t;$('#calc-c').innerHTML=`<div class="conta">${c.L.join('\n')}</div><p class="s">${c.p}</p>`;}
+
+/* ---------- passo a passo ---------- */
+// cada cena (e cada subaba) tem um roteiro; os números ficam congelados no início
+let PP=null;
+function roteiro(){return CENA().roteiro();}
+function passoInicia(){const R=roteiro();if(R.inicio)R.inicio();PP={cena:cenaPP(),nome:R.nome,passos:R.passos,i:0,errs:0,fb:null,done:false};fecha();atualiza();desenhaPasso();}
+const passoAtual=()=>PP&&!PP.done?PP.passos[PP.i]:null;
+function passoAvanca(ex){PP.fb={ok:true,t:ex||'Certo.'};PP.i++;if(PP.i>=PP.passos.length)PP.done=true;}
+function passoTick(){const p=passoAtual();if(!p||PP.cena!==cenaPP())return;if(p.ok&&p.ok()){passoAvanca(p.ex);if(!$('#passp').hidden)desenhaPasso();}}
+function passoConfere(){const p=passoAtual();if(!p)return;
+  if(p.num!==undefined){const v=parseNum($('#pp-v').value)*UM[$('#pp-u').value];if(isFinite(v)&&Math.abs(v-p.num)<=Math.abs(p.num)*.03)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Confira a conta, as unidades e os prefixos.'};}}
+  else if(p.sel){const v=$('#pp-s').value;if(v!==''&&+v===p.ans)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Não é essa. Releia o passo.'};}}
+  desenhaPasso();}
+function passoHTML(){if(!PP||PP.cena!==cenaPP())return `<p class="task">O passo a passo resolve o circuito que está aberto, uma conta de cada vez, e pede as manobras na cena. Ele começa com valores próprios. Para outro circuito, escolha-o na cena antes de começar.</p><button class="bt" data-a="ppNovo">começar com este circuito</button>`;
+  let h=`<p class="nota">${PP.nome} · erros: ${PP.errs}</p><ol class="passos">${PP.passos.map((p,i)=>`<li class="${PP.done||i<PP.i?'feito':i===PP.i?'agora':''}">${p.t}</li>`).join('')}</ol>`;
+  if(PP.fb)h+=`<p class="fb ${PP.fb.ok?'ok':'no'}">${PP.fb.t}</p>`;
+  if(PP.done)return h+`<p class="task">Roteiro concluído com ${PP.errs} erro${PP.errs===1?'':'s'}.</p><button class="bt" data-a="ppNovo">recomeçar</button>`;
+  const p=PP.passos[PP.i];h+=`<h3>${PP.i+1}. ${p.t}</h3><p class="task">${p.tx}</p>`;
+  if(p.num!==undefined)h+=`<div class="fld"><span>valor</span><span><input id="pp-v" inputmode="decimal" autocomplete="off"> <select id="pp-u">${p.un.map(u=>`<option>${u}</option>`).join('')}</select></span></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else if(p.sel)h+=`<div class="fld"><span>resposta</span><select id="pp-s"><option value="">escolha…</option>${p.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else h+='<p class="nota">Faça isso na cena; o passo avança sozinho.</p>';
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="ppNovo">recomeçar</button></p>';}
+function desenhaPasso(){const a=document.activeElement,keep=a&&a.id==='pp-v'?a.value:null;$('#pass-c').innerHTML=passoHTML();const i=$('#pp-v');if(i){if(keep!==null)i.value=keep;i.focus();}}
+
+
+/* ---------- desafio ---------- */
+// tarefa: {title, tab, setup(), text, fields:[{label,units}|{label,sel}], check(a)→[{name,ok,msg}], ans()}
+const dentro_=(a,b,tol)=>isFinite(a)&&Math.abs(a/b-1)<=tol;
+const OSEL=[1,2,3,4,5,6,7].map(n=>`${n} · ${OSI[n]}`),TSEL=[1,2,3,4].map(n=>TCPN[n]);
+const exato=(a,b)=>isFinite(a)&&Math.abs(a-b)<.01;
+const TAREFAS={
+  camada(){const k=pick(ITK.filter(k=>ITENS[k][2]==='p'&&ITENS[k][1].length===1)),p=ITENS[k],o=p[1][0],t=O2T(o);
+    return {title:'Em que camada?',tab:'mod',setup:()=>{M.sel=null;},
+      text:`${p[0]}: em que camada do OSI e em que camada do TCP/IP fica?`,
+      fields:[{label:'camada do OSI',sel:OSEL},{label:'camada do TCP/IP',sel:TSEL}],
+      check(a){return [{name:'OSI',ok:a[0]===o-1,msg:'De baixo para cima: física, enlace, rede, transporte, sessão, apresentação, aplicação.'},{name:'TCP/IP',ok:a[1]===t-1,msg:'Aplicação = OSI 5 a 7; transporte = 4; internet = 3; acesso à rede = 1 e 2.'}];},
+      sol:[o-1,t-1],ans:()=>`${p[0]}: OSI ${o} (${OSI[o]}); TCP/IP ${TCPN[t]}.`};},
+  campo(){const [nome,hx_,v]=pick([['a porta de destino de um pedido HTTP','00 50',80],['a porta de destino de um pedido HTTPS','01 BB',443],['a porta de destino de uma consulta DNS','00 35',53],['o TTL de um pacote','40',64],['o TTL de um pacote que chegou da internet','34',52],['o campo protocolo de um pacote IP','06',6],['o campo protocolo de um pacote IP','11',17],['o tamanho total de um pacote IP','00 83',131]]);
+    return {title:'Do hexadecimal ao número',tab:'mod',setup:()=>{M.sel=null;},
+      text:`Na captura, ${nome} aparece como ${hx_} em hexadecimal. Que número é esse em decimal?`,
+      fields:[{label:'valor',units:['nº']}],
+      check(a){return [{name:'valor',ok:exato(a[0],v),msg:'Cada dígito hexadecimal vale 4 bits: 0x0050 = 5 × 16 = 80.'}];},
+      sol:[v],ans:()=>`0x${hx_.replace(' ','')} = ${v}.`};},
+  seqack(){const syn=pick([true,false]),s=syn?pick([1000000,2500000,4000000]):1000001+100*Math.floor(rnd(0,50)),n=syn?0:pick([1,48,100,512,1460]),a=s+n+(syn?1:0);
+    return {title:'Número de confirmação',tab:'mod',setup:()=>{M.sel=null;},
+      text:syn?`Um cliente manda SYN com seq = ${milhar(s)}. Que número de confirmação (ack) o servidor manda no SYN + ACK?`:`Um segmento TCP sai com seq = ${milhar(s)} e ${n} bytes de dados. Que ack o outro lado devolve?`,
+      fields:[{label:'ack',units:['nº']}],
+      check(x){return [{name:'ack',ok:exato(x[0],a),msg:'ack = seq + bytes de dados; SYN e FIN contam 1.'}];},
+      sol:[a],ans:()=>`${milhar(s)} + ${syn?1:n} = ${milhar(a)}.`};},
+  enche(){const [o,n]=pick([['um ACK TCP sem dados (14 + 20 + 20 bytes)',54],['uma pergunta ARP (14 + 28 bytes)',42],['um ping com 32 bytes de dados (14 + 20 + 8 + 32 bytes)',74],['um pedido DNS curto (14 + 20 + 8 + 20 bytes)',62]]),pad=Math.max(0,60-n),tot=Math.max(60,n)+4;
+    return {title:'Quadro mínimo',tab:'mod',setup:()=>{M.sel=null;},
+      text:`Um quadro Ethernet leva ${o}. O mínimo é de 60 bytes sem o FCS. Quantos bytes de enchimento entram, e quantos bytes tem o quadro com o FCS de 4 bytes?`,
+      fields:[{label:'enchimento',units:['bytes']},{label:'quadro com FCS',units:['bytes']}],
+      check(a){return [{name:'enchimento',ok:exato(a[0],pad),msg:'Enchimento = 60 − tamanho, se faltar; senão, 0.'},{name:'quadro',ok:exato(a[1],tot),msg:'Some o FCS de 4 bytes.'}];},
+      sol:[pad,tot],ans:()=>`${pad} bytes de enchimento; ${tot} bytes com o FCS.`};},
+  rede(){if(Math.random()<.5){const OP=['198.51.100.200, o IP público da casa','192.168.0.15, o IP do notebook','192.168.0.1, o IP do roteador na rede de casa','203.0.113.10, o IP do servidor'];
+      return {title:'NAT',tab:'mod',setup:()=>{M.sel=null;},text:'O notebook (192.168.0.15) abre www.exemplo.com (203.0.113.10). A operadora deu à casa o IP público 198.51.100.200. Depois que o pacote passa pelo roteador, que IP de origem o servidor vê?',
+        fields:[{label:'IP de origem',sel:OP}],check(a){return [{name:'NAT',ok:a[0]===0,msg:'IPs 192.168.… são privados e não valem na internet: o roteador troca a origem pelo IP público.'}];},sol:[0],ans:()=>'198.51.100.200: o roteador troca o IP e a porta de origem (NAT).'};}
+    const x=1+Math.floor(rnd(0,9)),OP=[`01:00:5e:01:01:0${x}`,'ff:ff:ff:ff:ff:ff','o MAC do decodificador de TV','o MAC do roteador'];
+    return {title:'TV por IP',tab:'mod',setup:()=>{M.sel=null;},text:`O canal de TV é enviado para o grupo multicast 239.1.1.${x}. Qual é o MAC de destino dos quadros desse canal na rede de casa?`,
+      fields:[{label:'MAC de destino',sel:OP}],check(a){return [{name:'multicast',ok:a[0]===0,msg:'Um grupo multicast vira um MAC que começa com 01:00:5e, seguido dos últimos 23 bits do IP do grupo.'}];},sol:[0],ans:()=>`01:00:5e:01:01:0${x}: 01:00:5e + os últimos 23 bits de 239.1.1.${x}.`};},
+  thing(){const OP=['gravou no canal','chegou, mas cedo demais (menos de 15 s)','chave errada ou de leitura','não chegou ao servidor (sem rede)'],[m,a]=pick([[`200 ${57+Math.floor(rnd(0,300))}`,0],['200 0',1],['400',2],['−1',3]]);
+    return {title:'Leia a resposta',tab:'tcp',setup:()=>{TC.sit='ts';TC.perde=false;zeraTC();},
+      text:`O ESP32 imprime o código e a resposta de cada envio ao ThingSpeak. O monitor serial mostrou “${m}”. O que aconteceu?`,
+      fields:[{label:'o que aconteceu',sel:OP}],
+      check(x){return [{name:'leitura da resposta',ok:x[0]===a,msg:'200 com um número grava; 200 com 0 é cedo demais; 400 é a chave; um número negativo é erro antes de chegar ao servidor.'}];},
+      sol:[a],ans:()=>OP[a][0].toUpperCase()+OP[a].slice(1)+'.'};}};
+const ORDEM=['camada','campo','seqack','enche','rede','thing'];
+const DES_INTRO='Seis tarefas por rodada: a camada de um protocolo, um campo em hexadecimal, o número de confirmação do TCP, o tamanho mínimo de um quadro, o NAT ou a TV por IP e a resposta do ThingSpeak. Durante a tarefa, a cena fica travada, e as contas ficam escondidas.';
+function limpaDes(){S.congela=false;}
+function novaRodada(){S.des={items:ORDEM.map(k=>TAREFAS[k]()),k:0,res:[],last:null,done:false};carregaTarefa();}
+function carregaTarefa(){const t=S.des.items[S.des.k];fecha();limpaDes();t.setup();S.cena=t.tab;atualiza();}
+function desHTML(){const D=S.des;if(!D)return `<p class="task">${DES_INTRO}</p><button class="bt" data-a="desNovo">começar a rodada</button>`;
+  const N_=D.items.length,ok=D.res.filter(Boolean).length;let h=`<div class="placar"><span>tarefa ${Math.min(D.k+1,N_)} de ${N_}</span><span>acertos: ${ok}</span></div>`;
+  if(D.done)return h+`<p class="task">Rodada concluída: ${ok} de ${N_}.</p><button class="bt" data-a="desNovo">nova rodada</button><button class="bt" data-a="desSai">sair do desafio</button>`;
+  const t=D.items[D.k];h+=`<h3>${t.title}</h3><p class="task">${t.text}</p>`;
+  if(!D.last)h+=t.fields.map((f,i)=>`<div class="fld"><span>${f.label}</span>${f.sel?`<select id="df-${i}"><option value="">escolha…</option>${f.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select>`:`<span><input id="df-${i}" inputmode="decimal" autocomplete="off"> <select id="du-${i}">${f.units.map(u=>`<option>${u}</option>`).join('')}</select></span>`}</div>`).join('')+'<button class="bt" data-a="desConf">conferir</button>';
+  else h+=D.last.map(c=>`<div class="crit ${c.ok?'ok':'no'}"><span class="ic">${c.ok?'✓':'✗'}</span><span><b>${c.name}</b>${c.ok?'':' · '+c.msg}</span></div>`).join('')+`<p class="nota">${t.ans()}</p><button class="bt" data-a="desProx">${D.k<N_-1?'próxima tarefa':'ver o resultado'}</button>`;
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="desSai">sair do desafio</button></p>';}
+function desenhaDes(){$('#des-c').innerHTML=desHTML();}
+
+/* ---------- laço principal ---------- */
+// o gráfico é percorrido em cerca de 6 s, qualquer que seja a constante de tempo; "tempo real" só em janelas de 1 s ou mais
+function janela(){const c=CENA();return c.janela?c.janela():1;}
+function subtabs(){const el=$('#subtabs'),c=CENA(),t=travado();let h='';
+  if(!t&&c.sub)h=c.sub().map(x=>x==='|'?'<span class="sep"></span>':`<button data-s="${x[0]}" data-v="${x[1]}" aria-pressed="${!!x[3]}">${x[2]}</button>`).join('');
+  el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
+function dicas(){const c=CENA(),t=travado();let hb='';
+  if(!t&&c.dicas)hb=c.dicas();
+  if(!c.estatico&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':'atalhos:'}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+function atualiza(){C=cores();$('.workspace').classList.toggle('largo',!!CENA().largo);subtabs();cena();grafico();textos();dicas();
+  document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
+  passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}
+let tAnt=performance.now(),acT=0;
+// só redesenha quando o tempo corre; nas cenas estáticas, quem redesenha são os eventos (clique, ajuste, hover)
+function quadro(now){dtR=Math.min(.05,Math.max(0,(now-tAnt)/1000));tAnt=now;const c=CENA();
+  const roda=!S.pausa&&!S.congela&&!c.estatico&&!!c.avanca;
+  if(roda){const W=janela(),rate=S.real&&W>=1?1:W/6;c.avanca(rate*dtR);}
+  const extra=c.anima&&c.anima(dtR);
+  if(roda||extra){C=cores();cena();grafico();acT+=dtR;if(acT>.15){acT=0;textos();dicas();passoTick();}}
+  requestAnimationFrame(quadro);}
+const cv=$('#cir');
+const sob=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-TR.ox)/TR.k,y=(e.clientY-r.top-TR.oy)/TR.k;return HIT.find(h=>x>=h.x-4&&x<=h.x+h.w+4&&y>=h.y-4&&y<=h.y+h.h+4)||null;};
+cv.addEventListener('mousemove',e=>{const h0=sob(e),c_=CENA(),dr=!!(h0&&c_.arrasta&&c_.arrasta(h0.k,null)),h=dr?null:h0,mud=(h&&h.k)!==(HOV&&HOV.k);HOV=h;cv.style.cursor=travado()?'default':dr?'grab':h?'pointer':'default';if(mud)cena();});
+cv.addEventListener('mouseleave',()=>{if(HOV){HOV=null;cena();}});
+cv.addEventListener('click',e=>{const h=sob(e);if(!h){fecha();cena();return;}if(SEL&&casa(SEL,h)){fecha();cena();return;}if(CENA().arrasta&&CENA().arrasta(h.k,null)){cena();return;}abre(h.k);cena();});
+$('#ctx').addEventListener('toggle',e=>{if(e.target.dataset.k==='tab')tabAberto=e.target.open;else ctxAberto=e.target.open;},true);
+$('#subtabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b||travado())return;const c=CENA();if(c.subAge)c.subAge(b.dataset.s,b.dataset.v);
+  fecha();$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#hint').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='pausa')S.pausa=!S.pausa;else if(a==='real')S.real=!S.real;
+  else if(!travado()){const c=CENA();if(c.acao)c.acao(a,b);fecha();}
+  $('#hint').dataset.h='';atualiza();redesenhaPop();});
+const pop=$('#pop');
+pop.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)age(b.dataset.a,b.dataset.v,b.dataset.d,b.dataset.k);});
+pop.addEventListener('change',e=>{const t=e.target;if(t.matches('select[data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+pop.addEventListener('input',e=>{const t=e.target;if(t.matches('input[type=range][data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+document.addEventListener('pointerdown',e=>{if(pop.hidden)return;if(pop.contains(e.target)||e.target===cv)return;fecha();cena();});
+$('#cenas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.des&&!S.des.done)return;fecha();S.cena=b.dataset.v;$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#desp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const D=S.des;
+  if(b.dataset.a==='desNovo')novaRodada();
+  else if(b.dataset.a==='desSai'){S.des=null;limpaDes();fecha();}
+  else if(b.dataset.a==='desConf'){const t=D.items[D.k],a=t.fields.map((f,i)=>f.sel?($('#df-'+i).value===''?-1:+$('#df-'+i).value):parseNum($('#df-'+i).value)*UM[$('#du-'+i).value]);
+    const cr=t.check(a);D.res[D.k]=cr.every(c=>c.ok);D.last=cr;}
+  else if(b.dataset.a==='desProx'){if(D.k<D.items.length-1){D.k++;D.last=null;carregaTarefa();}else{D.done=true;limpaDes();}}
+  $('#hint').dataset.h='';atualiza();desenhaDes();});
+$('#passp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ppNovo')passoInicia();else if(b.dataset.a==='ppConf')passoConfere();});
+$('#passp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,select')){e.preventDefault();passoConfere();}});
+const GAV={help:['#helpb','#help-x'],calcp:['#calcb','#calc-x'],desp:['#desb','#des-x'],passp:['#passb','#pass-x']};
+function gaveta(id,abrir){Object.keys(GAV).forEach(x=>{const on=x===id&&abrir;$('#'+x).hidden=!on;$(GAV[x][0]).setAttribute('aria-expanded',String(on));});
+  if(abrir){fecha();if(id==='calcp')calcula();if(id==='desp')desenhaDes();if(id==='passp')desenhaPasso();$(GAV[id][1]).focus();}}
+Object.entries(GAV).forEach(([id,[b,x]])=>{$(b).addEventListener('click',()=>gaveta(id,$('#'+id).hidden));$(x).addEventListener('click',()=>gaveta(id,false));});
+['#gtabs','#ztabs'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;S.g[S.cena]=b.dataset.v;grafico();dicas();}));
+$('#entrar').addEventListener('click',entra);$('#gr').addEventListener('click',entra);$('#zx').addEventListener('click',sai);
+const zg=$('#zg'),zpos=e=>{const r=zg.getBoundingClientRect();ZM.mx=(e.clientX-r.left-ZT.ox)/ZT.k;ZM.my=(e.clientY-r.top-ZT.oy)/ZT.k;};
+zg.addEventListener('pointermove',e=>{zpos(e);grafico();});
+zg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){ZM.mx=ZM.my=null;grafico();}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden){fecha();cena();}else if(Object.keys(GAV).some(x=>!$('#'+x).hidden))gaveta('',false);else if(ZM.on)sai();});
+$('#fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});});
+document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'sair da tela cheia':'tela cheia';setTimeout(atualiza,50);});
+$('#tema').addEventListener('click',()=>{const f=!tema();document.documentElement.className=f?'fosforo':'papel';try{localStorage.setItem(CHAVE_TEMA,f?'fosforo':'papel');}catch(e){}atualiza();});
+addEventListener('resize',()=>{atualiza();if(SEL)posiciona();});
+/* ---------- arrastar (opcional): CENA().arrasta(k,p) devolve true se o hit k se arrasta; p = ponto na cena, ou null só para perguntar ---------- */
+let arr=null;
+function arrasta(e){const r=cv.getBoundingClientRect();CENA().arrasta(arr,{x:(e.clientX-r.left-TR.ox)/TR.k,y:(e.clientY-r.top-TR.oy)/TR.k});fecha();atualiza();}
+cv.addEventListener('pointerdown',e=>{const h=sob(e),c=CENA();if(!h||!c.arrasta||!c.arrasta(h.k,null)||travado())return;arr=h.k;try{cv.setPointerCapture(e.pointerId);}catch(_){}arrasta(e);e.preventDefault();});
+cv.addEventListener('pointermove',e=>{if(arr)arrasta(e);});
+['pointerup','pointercancel'].forEach(v=>cv.addEventListener(v,()=>{arr=null;}));
+atualiza();requestAnimationFrame(quadro);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(atualiza);
+</script>
+</body>
+</html>
