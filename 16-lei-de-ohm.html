@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lei de Ohm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Padrão dos simuladores: uma cena por circuito; cada componente abre os próprios ajustes ao ser clicado.
+   Temas papel e fósforo; coluna lateral com estado, avisos, contexto e gráfico; gavetas de ajuda, contas, passo a passo e desafio. */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#8c8c8c;--line:#e4e4e4;--hot:#ff3d00;
+  --ft:'Instrument Serif',Georgia,'Times New Roman',serif;--fm:'DM Mono',ui-monospace,Menlo,Consolas,monospace}
+html.fosforo{color-scheme:dark;--bg:#020a04;--ink:#2fdc62;--mute:#1c9447;--line:#0f5a28;--hot:#c9ffd8;--ft:VT323,ui-monospace,monospace;--fm:VT323,ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--fm);display:flex;flex-direction:column;overflow:hidden}
+html.fosforo body{text-shadow:0 0 7px rgba(60,255,120,.55)}
+button,input,select{font:inherit;color:inherit;background:none}
+select{background:var(--bg)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between;padding:14px 20px 6px}
+h1{font:400 1.75rem/1 var(--ft);margin:0;letter-spacing:-.01em}
+/* link de volta para a página inicial dos simuladores */
+.volta{display:block;font-size:.76rem;color:var(--mute);text-decoration:none;margin-bottom:5px}.volta:hover{color:var(--ink)}html.fosforo .volta{font-size:1.05rem}
+html.fosforo h1{font-size:2rem;letter-spacing:.04em}
+.ctl{display:flex;gap:10px;align-items:center}
+.rb{width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);cursor:pointer;font-size:1.05rem;line-height:1;padding:0}
+.rb:hover,.rb[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+html.fosforo .rb{border-radius:0;font-size:1.4rem}
+.lk{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.lk:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .ctl{font-size:1.3rem}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,440px);overflow:hidden;border-top:1px solid var(--line)}
+.stage{min-width:0;min-height:0;position:relative}
+#cir{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+html.fosforo .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+.hint{position:absolute;left:20px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:.82rem;color:var(--mute);z-index:2}
+.hint button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.hint button:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .hint{font-size:1.15rem}
+footer{display:flex;flex-direction:column;gap:14px;padding:12px 20px 18px;border-left:1px solid var(--line);overflow-y:auto;scrollbar-gutter:stable;min-height:0}
+.ctx{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:.84rem;line-height:1.42;color:var(--mute)}
+.ctx summary{cursor:pointer;color:var(--ink);font-weight:500;list-style:none}.ctx summary::-webkit-details-marker{display:none}.ctx summary::before{content:'+ ';color:var(--mute)}.ctx details[open] summary::before{content:'− '}.ctx details[open] summary{margin-bottom:4px}
+html.fosforo .ctx{font-size:1.18rem;line-height:1.1}
+.ctx details+details{margin-top:8px}.ctx table{width:100%;border-collapse:collapse;margin-top:4px}.ctx td{padding:3px 0;border-bottom:1px dotted var(--line);vertical-align:top}.ctx td+td{text-align:right;color:var(--ink);padding-left:10px;white-space:nowrap}.ctx td.h{color:var(--hot)}
+.cap{min-width:0;padding-top:6px}
+.cap h2{font:400 2.1rem/1.05 var(--ft);margin:0;letter-spacing:-.015em}
+.cap p{font:400 .9rem/1.5 var(--fm);margin:8px 0 0;max-width:56ch;text-wrap:pretty}
+html.fosforo .cap h2{font-size:2.4rem;letter-spacing:.03em}html.fosforo .cap p{font-style:normal;font-size:1.4rem;line-height:1.05}
+#av{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;max-width:52ch;font-size:.85rem;line-height:1.35}
+#av li{padding-left:14px;position:relative;color:var(--mute)}
+#av li::before{content:"";position:absolute;left:0;top:.5em;width:6px;height:6px;background:currentColor}
+#av li.q{color:var(--hot)}
+html.fosforo #av{font-size:1.2rem;line-height:1.05}
+.gbox[hidden]{display:none}
+.gbox{min-width:0;border-top:1px solid var(--line);padding-top:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;font-size:.92rem}
+.tabs button{border:0;border-bottom:1px solid transparent;padding:2px 0;cursor:pointer;color:var(--mute)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+html.fosforo .tabs{font-size:1.3rem}
+#gleg{font:400 .8rem/1.45 var(--fm);color:var(--mute);margin:6px 0 2px;min-height:2.5em}
+html.fosforo #gleg{font-style:normal;font-size:1.2rem;line-height:1.05}
+#gr{display:block;width:100%;cursor:zoom-in}
+.gtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+html.fosforo .gtop .lk{font-size:1.3rem}
+#zoom{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:16px 22px 14px}
+#zoom[hidden]{display:none}
+.zh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#zoom .tabs{font-size:1.05rem}html.fosforo #zoom .tabs{font-size:1.45rem}
+#zleg{font:400 .95rem/1.45 var(--fm);color:var(--mute);margin:8px 0 4px;max-width:80ch}
+html.fosforo #zleg{font-style:normal;font-size:1.45rem;line-height:1.05}
+.zc{flex:1;min-height:0;position:relative}
+#zg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+html.fosforo #zoom .zc::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}
+/* ajustes do componente */
+.pop{position:fixed;z-index:8;background:var(--bg);border:1px solid var(--ink);padding:12px 16px 14px;width:310px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+html.fosforo .pop{border-radius:0;box-shadow:0 0 0 1px var(--line),0 0 24px rgba(47,220,98,.15)}
+.pop[hidden]{display:none}
+.pop .ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.pop h3{font:400 1.55rem/1.05 var(--ft);margin:0}
+html.fosforo .pop h3{font-size:1.8rem}
+.pop small{display:block;color:var(--mute);font-size:.78rem;margin-bottom:4px}
+html.fosforo .pop small{font-size:1.1rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.row>span:first-child{color:var(--mute);white-space:nowrap}
+html.fosforo .row{font-size:1.25rem}
+.seg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:flex-end}
+.seg button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.seg button:hover{color:var(--ink);border-color:var(--ink)}
+.seg button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+.row select{border:0;border-bottom:1px solid var(--ink);padding:2px 0;text-align:right;border-radius:0;max-width:190px}
+.stp{display:flex;align-items:center;gap:8px}
+.stp button{border:1px solid var(--line);width:26px;height:24px;padding:0;cursor:pointer;line-height:1}
+.stp button:hover:not(:disabled){border-color:var(--ink)}
+.stp button:disabled{opacity:.3;cursor:default}
+.stp b{font-weight:400;min-width:4.6em;text-align:center}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--hot)}
+.row .val{min-width:4.6em;text-align:right;white-space:nowrap}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.pre button{border:1px solid var(--line);padding:3px 9px;border-radius:999px;cursor:pointer;font-size:.82rem;color:var(--mute)}
+.pre button:hover{border-color:var(--ink);color:var(--ink)}
+.pre button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+html.fosforo .pre button{border-radius:0;font-size:1.15rem}
+.nota{color:var(--mute);font-size:.8rem;line-height:1.35;margin:8px 0 0}
+html.fosforo .nota{font-size:1.15rem;line-height:1.05}
+/* painéis laterais: ajuda e cálculo */
+.dw{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);z-index:9;background:var(--bg);border-left:1px solid var(--ink);padding:20px 24px 40px;overflow:auto}
+.dw[hidden]{display:none}
+.dw .hh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.dw small{color:var(--mute);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.dw h2{font:400 2rem/1.05 var(--ft);margin:2px 0 0}
+.dw h3{font:500 1.25rem/1.2 var(--ft);margin:18px 0 6px}
+.dw p{font:400 1.1rem/1.45 var(--ft);margin:0 0 12px}
+.dw p.s{color:var(--mute);font-size:.95rem}
+html.fosforo .dw p{font-size:1.32rem;line-height:1.12}html.fosforo .dw h3{font-size:1.5rem}
+.conta{white-space:pre-wrap;font-size:.95rem;line-height:1.55;margin:10px 0 16px}
+.conta .c{color:var(--mute)}
+.conta .h{color:var(--hot)}
+html.fosforo .conta{font-size:1.3rem;line-height:1.15}
+#alvo{width:4em;border:0;border-bottom:1px solid var(--ink);text-align:center;border-radius:0;padding:2px 0}
+#usar{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%}
+#usar:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+#usar:disabled{opacity:.3;cursor:default}
+@media (max-width:1080px){
+  body{overflow:auto;height:auto;min-height:100%}
+  .workspace{display:block;overflow:visible}
+  .stage{height:64vh;min-height:360px}
+  footer{border-left:0;border-top:1px solid var(--line);overflow:visible;display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,520px);gap:14px 28px}
+  .gbox{border-top:0;padding-top:0}
+}
+@media (max-width:760px){
+  footer{grid-template-columns:1fr}
+  .hint{bottom:2px}
+}
+
+.cenas{position:absolute;left:20px;top:6px;z-index:2;font-size:.92rem}
+html.fosforo .cenas{font-size:1.3rem}
+.subtabs{position:absolute;left:20px;top:36px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.subtabs[hidden]{display:none}
+.subtabs button{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;color:var(--mute);cursor:pointer;background:var(--bg)}
+.subtabs button:hover{border-color:var(--ink);color:var(--ink)}
+.subtabs button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+.subtabs .sep{width:1px;height:14px;background:var(--line);margin:0 2px}
+html.fosforo .subtabs{top:42px}
+html.fosforo .subtabs button{border-radius:0;font-size:1.12rem}
+#desb[aria-expanded="true"]{color:var(--hot);border-color:var(--hot)}
+.task{font:400 1.1rem/1.45 var(--ft);margin:6px 0 10px}
+html.fosforo .task{font-size:1.32rem;line-height:1.12}
+.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.fld>span{color:var(--mute)}
+.fld select,.fld input{border:0;border-bottom:1px solid var(--ink);padding:2px 0;border-radius:0;max-width:230px;text-align:right}
+.fld input{width:6em}
+html.fosforo .fld{font-size:1.25rem}
+.crit{display:flex;gap:8px;margin:6px 0;font-size:.88rem;line-height:1.35}
+.crit b{font-weight:500}
+.crit .ic{width:1em;flex:none}
+.crit.ok .ic{color:var(--ink)}.crit.no .ic,.crit.no b{color:var(--hot)}
+html.fosforo .crit{font-size:1.2rem;line-height:1.05}
+.dw .bt{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%;margin-top:10px}
+.dw .bt:hover{background:var(--ink);color:var(--bg)}
+.placar{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem;margin:6px 0}
+html.fosforo .placar{font-size:1.2rem}
+#gt{font:600 .78rem/1 var(--fm);color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin:4px 0 0}
+html.fosforo #gt{font-size:1.1rem}
+
+.passos{margin:8px 0 12px;padding-left:1.4em;font-size:.84rem;color:var(--mute);line-height:1.5}
+.passos li.feito{color:var(--ink)}.passos li.feito::marker{content:'✓ '}
+.passos li.agora{color:var(--hot)}
+html.fosforo .passos{font-size:1.15rem;line-height:1.1}
+.fb{font-size:.9rem;margin:6px 0;padding-left:10px;border-left:2px solid var(--ink)}
+.fb.no{color:var(--hot);border-color:var(--hot)}
+html.fosforo .fb{font-size:1.25rem}
+@media (max-width:760px){.stage{overflow-x:auto;overflow-y:hidden}#cir{right:auto}.cenas{position:sticky;left:0;top:0;padding:6px 20px 0;width:max-content;max-width:100vw}}
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl"><a class="volta" href="index.html">← simuladores</a><h1>Lei de Ohm</h1></div>
+  <div class="ctl">
+    <button class="lk" id="passb" aria-expanded="false" aria-controls="passp">passo a passo</button>
+    <button class="lk" id="desb" aria-expanded="false" aria-controls="desp">desafio</button>
+    <button class="rb" id="calcb" aria-expanded="false" aria-controls="calcp" title="As contas">Ω</button>
+    <button class="rb" id="helpb" aria-expanded="false" aria-controls="help" title="Como funciona">?</button>
+    <button class="lk" id="fs">tela cheia</button>
+    <button class="lk" id="tema">fósforo</button>
+  </div>
+</header>
+<div class="workspace">
+<main class="stage" id="stage">
+  <nav class="tabs cenas" id="cenas" aria-label="circuito"><button data-v="l1">1ª lei</button><button data-v="pot">potência</button><button data-v="l2">2ª lei</button><button data-v="en">energia</button><button data-v="fon">fonte real</button><button data-v="form">formulário</button></nav>
+  <div class="subtabs" id="subtabs" hidden aria-label="modo do circuito"></div>
+  <canvas id="cir" role="img" aria-label="circuito"></canvas>
+  <div class="hint" id="hint"></div>
+</main>
+<footer>
+  <div class="cap"><h2 id="cap-h"></h2><p id="cap-p"></p><ul id="av"></ul><div class="ctx" id="ctx"></div></div>
+  <div class="gbox"><div class="gtop"><div class="tabs" id="gtabs"></div><button class="lk" id="entrar" title="Ver o gráfico em detalhe">entrar no gráfico ⤢</button></div><p id="gleg"></p><canvas id="gr" role="img" aria-label="gráfico"></canvas></div>
+</footer>
+</div>
+<section id="zoom" hidden aria-label="gráfico em detalhe">
+  <div class="zh"><div class="tabs" id="ztabs"></div><button class="rb" id="zx" title="Voltar ao circuito">−</button></div>
+  <p id="zleg"></p>
+  <div class="zc"><canvas id="zg" role="img" aria-label="gráfico em detalhe"></canvas></div>
+  <p class="nota" id="zdica"></p>
+</section>
+<div class="pop" id="pop" hidden role="dialog" aria-label="ajustes do componente"></div>
+<aside class="dw" id="calcp" hidden aria-label="As contas">
+  <div class="hh"><div><small>as contas</small><h2 id="calc-h">Carga</h2></div><button class="lk" id="calc-x">fechar</button></div>
+  <div id="calc-c"></div>
+</aside>
+<aside class="dw" id="passp" hidden aria-label="Passo a passo">
+  <div class="hh"><div><small>passo a passo</small><h2 id="pass-h">Uma conta de cada vez</h2></div><button class="lk" id="pass-x">fechar</button></div>
+  <div id="pass-c"></div>
+</aside>
+<aside class="dw" id="desp" hidden aria-label="Desafio">
+  <div class="hh"><div><small>desafio</small><h2>Sete tarefas</h2></div><button class="lk" id="des-x">fechar</button></div>
+  <div id="des-c"></div>
+</aside>
+<aside class="dw" id="help" hidden aria-label="Como funciona">
+  <div class="hh"><div><small>como funciona</small><h2>Lei de Ohm</h2></div><button class="lk" id="help-x">fechar</button></div>
+  <h3>Como usar</h3>
+  <p>As cinco primeiras abas são experimentos diretos de causa e efeito; a última (formulário) reúne a calculadora da roda de fórmulas, os prefixos do SI e as conversões de energia e potência. Arraste os controles ou use − e +; clique no resistor para trocar tecnologia (PTH ou SMD), série (E12 ou E24), valor e potência. Os campos com ✎ aceitam digitação com vírgula e prefixo (4,7k; 10m; 2200µ). O botão Ω mostra as contas; o passo a passo guia um exemplo por aba; o desafio traz sete tarefas.</p>
+  <h3>1ª lei de Ohm</h3>
+  <p>Num resistor, a corrente é proporcional à tensão: I = V ÷ R. Use os botões “dobrar V” e “dobrar R” para ver na hora o antes e o depois nas barras e no gráfico V × I. No resistor (ôhmico), o ponto anda sobre uma reta pela origem cuja inclinação é R. A escala do gráfico fica parada (ajuste-a abaixo da cena): trocar o resistor gira a reta. Na lâmpada, o filamento esquenta e a resistência sobe de cerca de 2,6 Ω (fria) para 28,8 Ω (acesa em 12 V): o gráfico vira uma curva.</p>
+  <h3>Potência e calor</h3>
+  <p>P = V · I = V² ÷ R = R · I². Dobrando a tensão, a corrente dobra e a potência quadruplica. Toda a potência vira calor no resistor: escolha uma potência nominal de pelo menos o dobro da dissipada; acima da nominal, o corpo superaquece e queima.</p>
+  <h3>2ª lei de Ohm (cabo da extensão)</h3>
+  <p>R = ρ · L ÷ A, com ρ em Ω·mm²/m, L em metros (ida e volta do cabo) e A em mm². Nos metais, a resistência sobe com a temperatura: R = R20 · (1 + α · (T − 20)). Numa tomada de 127 V, o cabo derruba ΔV = R · I e a carga recebe menos tensão: cabo fino ou longo demais faz a tensão cair e o fio aquecer.</p>
+  <h3>Energia e consumo</h3>
+  <p>Energia é potência vezes tempo: E = P · t (1 Wh = 3600 J; 1 kWh = 3,6 MJ; 1 cal = 4,186 J). Na chaleira, o calor aquece 1 L de água (Q = m · c · ΔT, c = 4186 J/(kg·°C)). No motor, 1 CV = 735,5 W e a potência elétrica é a mecânica dividida pelo rendimento. Na comparação LED × chuveiro, vê-se por que a conta cobra kWh (energia), e não W (potência). Em “aparelhos”, air fryer e geladeira ligam e desligam pelo termostato e consomem menos que potência × tempo; o carregador de notebook e o micro-ondas puxam mais da tomada do que entregam. A carga genérica aceita qualquer potência (W, kW, CV ou HP) e o tempo ligado por dia, e mostra a perda no cabo. No powerbank, a energia guardada é mAh × 3,7 V; com 85% de conversão para 5 V, a autonomia é t = E útil ÷ P das cargas (10 000 mAh com o celular de 10 W: 37 Wh × 0,85 ÷ 10 W ≈ 3 h 09 min).</p>
+  <h3>Fonte real</h3>
+  <p>Toda fonte tem uma resistência interna r. Sem carga, os terminais mostram E (tensão em aberto). Quando liga a carga, a corrente passa por dentro da fonte e cria uma queda r · I: a barra mostra quanto de E chega à carga (V = E − r · I) e quanto se perde lá dentro. Uma pilha fraca tem r alta: mede quase 1,5 V sem carga, mas a tensão despenca ao ligar o aparelho. A potência na carga é máxima quando RL = r. Na fonte de bancada, r = 0,05 Ω: a carga desce até 10 mΩ, mas uma fonte real limitaria a corrente antes disso.</p>
+  <h3>Formulário</h3>
+  <p>Reúne as ferramentas de consulta e cálculo: a roda de fórmulas (digite duas grandezas entre V, I, R e P para obter as outras duas), a tabela de múltiplos e submúltiplos (notação científica, de engenharia e algarismos significativos) e a calculadora de conversões de potência, tempo e energia. No modo livre da roda, clique numa fórmula e digite só as duas grandezas dela; a conta aparece com os valores (W, kW, CV, HP, BTU/h, J, Wh, kWh, kcal).</p>
+  <h3>Simplificações</h3>
+  <p class="s">Instrumentos ideais. Lâmpada com resistência que cresce com a potência. Resistor com Rth tal que na potência nominal o corpo chega a cerca de 150 °C e queima acima de 320 °C. Fontes com r fixa (CR2032 18 Ω, AA nova 0,15 Ω, AA fraca 2,5 Ω, bateria 9 V 1,7 Ω, bancada 0,05 Ω). Aparelhos com potência fixa em 127 V; powerbank a 3,7 V com 85% de conversão e descarga em potência constante. Chaleira com 90% de rendimento; tarifa de exemplo de R$ 0,80/kWh. No desafio, leituras com tolerância de 6% e contas com 2%.</p>
+</aside>
+<script>
+
+'use strict';
+/* ===== MODELO: troque o nome da chave do tema por simulador (ex.: 'tr-tema', 'ci-tema') ===== */
+// mesma chave da página inicial (index.html): o tema escolhido vale para todos os simuladores do site
+const CHAVE_TEMA='sim-tema';
+const $=s=>document.querySelector(s);
+const tema=()=>document.documentElement.classList.contains('fosforo');
+try{if(localStorage.getItem(CHAVE_TEMA)==='fosforo')document.documentElement.className='fosforo';}catch(e){}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const vir=s=>String(s).replace('.',',');
+const sig3=(x,n)=>vir(+x.toPrecision(n||3));
+function si(v,u,n){if(!isFinite(v))return '—';if(Math.abs(v)<1e-13)v=0;const a=Math.abs(v);const P=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+  let m=[1,''];if(a>0)m=P.find(p=>a>=p[0]*.99995)||P[P.length-1];return sig3(v/m[0],n||3)+' '+m[1]+u;}
+const fV=v=>!isFinite(v)?'—':Math.abs(v)<1e-4?'0,00 V':Math.abs(v)<.1?si(v,'V'):vir(Math.abs(v)<10?v.toFixed(2):Math.abs(v)<100?v.toFixed(1):v.toFixed(0))+' V';
+const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v,'H'),fQ=v=>si(v,'C'),fW=v=>si(v,'J'),fHz=v=>si(v,'Hz');
+const fR=r=>r===Infinity?'sem':si(r,'Ω');
+const fE=v=>vir(+v.toFixed(1))+' V';
+const pct=x=>vir(Math.round(x*100))+'%';
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'mΩ':1e-3,'MΩ':1e6,'kW':1e3,'CV':735.5,'HP':745.7,'kJ':1e3,'MJ':1e6,'Wh':3600,'kWh':3.6e6,'cal':4.186,'kcal':4186,'min':60,'h':3600,'(só o número)':1,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
+  'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3,'°C':1,'LSB':1,'dB':1,'código':1,'níveis':1,'%':.01};
+const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
+const nice=x=>{const e=10**Math.floor(Math.log10(x)),m=x/e;return (m<=1?1:m<=2?2:m<=5?5:10)*e;};
+
+/* ---------- listas de valores ---------- */
+const E12=[10,12,15,18,22,27,33,39,47,56,68,82];
+const RLIST=[10,100,1000,10000,100000].flatMap(d=>E12.map(m=>m*d)).filter(r=>r>=100).concat([1e6]);
+const CLIST=[1e-9,1e-8,1e-7,1e-6,1e-5,1e-4,1e-3].flatMap(d=>[1,2.2,4.7].map(m=>+(m*d).toPrecision(3)));
+const ELIST=[];for(let v=1;v<=30.001;v+=.5)ELIST.push(+v.toFixed(1));
+const FLIST=[.1,1,10,100,1000].flatMap(d=>[1,2,5].map(m=>+(m*d).toPrecision(3))).concat([10000]);
+const PWMF=[50,100,245,490,980,2000,5000,10000,20000,50000];
+const LLIST=[.01,.022,.047,.1,.22,.47,1];
+const RLR=[10,22,47,70,100,120,220,400,470,1000];
+const CPLIST=[1e-10,4.7e-10,1e-9,4.7e-9];
+const ACLIST=[1e-8,2.2e-8,4.7e-8,1e-7,2.2e-7,4.7e-7,1e-6,2e-6,2.2e-6,4.7e-6,1e-5,2.2e-5,4.7e-5,1e-4,2.2e-4,4.7e-4,1e-3];
+const ALLIST=[.001,.0022,.0047,.01,.015,.022,.047,.1,.22,.47];
+const VTLIST=[6.3,10,16,25,35,50,63,100];
+const ix=(L,v)=>{let b=0,bd=1e99;L.forEach((x,i)=>{const d=x>0&&v>0?Math.abs(Math.log(x/v)):Math.abs(x-v)*1e3;if(d<bd){bd=d;b=i;}});return b;};
+
+/* ---------- linha do tempo de um capacitor ---------- */
+// Cada manobra abre um trecho: vC tende a vf com constante tau a partir de v0. A corrente sai da fonte do trecho (vs) pelo R do trecho.
+const linha=()=>({t:0,segs:[],win:null,tEv:null});
+const vSeg=(s,t)=>s.tau===Infinity?s.v0:s.tau<=0?s.vf:s.vf+(s.v0-s.vf)*Math.exp(-(t-s.t0)/s.tau);
+const iSeg=(s,t)=>s.ifix!==undefined?s.ifix:s.R===Infinity?0:(s.vs-vSeg(s,t))/s.R;
+function segEm(o,t){const S_=o.segs;if(!S_.length)return null;let lo=0,hi=S_.length-1;if(t<S_[0].t0)return null;while(lo<hi){const m=(lo+hi+1)>>1;if(S_[m].t0<=t)lo=m;else hi=m-1;}return S_[lo];}
+const vEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?vSeg(s,Math.max(t,s.t0)):0;};
+const iEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?iSeg(s,Math.max(t,s.t0)):0;};
+function trecho(o,p,v0){const v=v0!==undefined?v0:vEm(o,o.t);const s=Object.assign({t0:o.t,v0:v},p);if(s.tau===Infinity)s.vf=v;
+  const L=o.segs;if(L.length&&L[L.length-1].t0>=o.t)L.pop();L.push(s);
+  if(L.length>6000){const lim=o.t-(o.win?o.win.W:0)*1.6;let n=0;while(n<L.length-2&&L[n+1].t0<lim)n++;if(n)L.splice(0,n);}}
+// manobra: nova janela se a anterior acabou ou se a escala mudou muito
+function manobra(o,W){if(!o.win||o.t>=o.win.t0+o.win.W)o.win={t0:o.t,W};o.tEv=o.t;}
+const desde=o=>o.tEv==null?0:o.t-o.tEv;
+
+/* ---------- desenho: base ---------- */
+function cores(){const f=tema();return {ink:f?'#2fdc62':'#111',mute:f?'#1c9447':'#8c8c8c',dim:f?'#0f5a28':'#d6d6d6',band:f?'#062312':'#f4f4f4',hot:f?'#c9ffd8':'#ff3d00',bg:f?'#020a04':'#fff',
+  carga:f?'rgba(201,255,216,':'rgba(255,61,0,',lamp:f?'#c9ffd8':'#ffc400',mono:f?'VT323,monospace':'"DM Mono",ui-monospace,monospace',text:f?'VT323,monospace':'"Instrument Serif",Georgia,serif',fs:f?1.28:1,f};}
+let C=cores();
+function mk(g){return {
+  T:(s,x,y,sz,col,al,f,maxw)=>{g.font=`${sz*C.fs}px ${f||C.mono}`;g.fillStyle=col||C.ink;g.textAlign=al||'center';g.textBaseline='middle';if(maxw){const w=g.measureText(s).width;if(w>maxw){g.save();g.translate(x,y);g.scale(maxw/w,1);g.fillText(s,0,0);g.restore();return;}}g.fillText(s,x,y);},
+  L:(p,col,lw,dash)=>{g.strokeStyle=col;g.lineWidth=lw||1.6;g.setLineDash(dash||[]);g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([]);},
+  P:(x,y,r,col)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=col;g.fill();},
+  B:(x,y,w,h)=>{g.fillStyle=C.bg;g.fillRect(x,y,w,h);}};}
+function prep(cv,vw,vh){const w=cv.getBoundingClientRect().width||600,k=Math.min(1.2,w/vw),h=Math.round(vh*k),d=Math.min(2,devicePixelRatio||1);cv.style.height=h+'px';
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  const g=cv.getContext('2d');g.setTransform(d*k,0,0,d*k,(w-vw*k)/2*d,0);g.fillStyle=C.bg;g.fillRect(-2000,-10,6000,4000);return g;}
+let HIT=[],TR={k:1,ox:0,oy:0},HOV=null,SEL=null;
+function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas').offsetHeight||24)+(sub&&!sub.hidden?(sub.offsetHeight||28)+16:10);
+  // no celular a cena fica larga e rola de lado, para o texto do esquema continuar legível
+  if(matchMedia('(max-width:760px)').matches){const w=Math.max(st.clientWidth,860),h=Math.round(tp+w/vw*vh+64);cv.style.width=w+'px';if(Math.abs(st.offsetHeight-h)>2)st.style.height=h+'px';}
+  else{if(st.style.height)st.style.height='';cv.style.width='';cv.style.height='';}
+  const r=cv.getBoundingClientRect(),W=r.width||800,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
+const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+const casa=(a,r)=>a&&a.k===r.k;
+function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
+  g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
+
+/* ---------- componentes ---------- */
+function resZ(g,x0,y0,x1,y1,col){const n=6,dx=(x1-x0)/n,dy=(y1-y0)/n,len=Math.hypot(x1-x0,y1-y0),nx=-(y1-y0)/len*7,ny=(x1-x0)/len*7;
+  g.strokeStyle=col||C.ink;g.lineWidth=1.6;g.beginPath();g.moveTo(x0,y0);for(let i=0;i<n;i++){g.lineTo(x0+dx*(i+.25)+nx,y0+dy*(i+.25)+ny);g.lineTo(x0+dx*(i+.75)-nx,y0+dy*(i+.75)-ny);}g.lineTo(x1,y1);g.stroke();}
+// calor no resistor: fundo laranja proporcional a P ÷ Pnominal
+function resH(g,u,x,y,calor){u.B(x-40,y-11,80,22);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-38,y-10,76,20);g.globalAlpha=1;}resZ(g,x-36,y,x+36,y);u.L([[x-40,y],[x-36,y]],C.ink);u.L([[x+36,y],[x+40,y]],C.ink);}
+function resV(g,u,x,y,calor){u.B(x-11,y-40,22,80);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-10,y-38,20,76);g.globalAlpha=1;}resZ(g,x,y-36,x,y+36);u.L([[x,y-40],[x,y-36]],C.ink);u.L([[x,y+36],[x,y+40]],C.ink);}
+// bateria vertical: placa longa (positivo) em cima
+function fonteV(g,u,x,y,txt,sub){u.B(x-24,y-18,48,36);u.L([[x-20,y-6],[x+20,y-6]],C.ink,2);u.L([[x-10,y+6],[x+10,y+6]],C.ink,5);u.T('+',x+26,y-14,13,C.mute);
+  u.T(txt,x-30,y-6,15,C.ink,'right');if(sub)u.T(sub,x-30,y+12,12,C.mute,'right');}
+function chaveH(g,u,x1,x2,y,fech,lab,sub){u.B(x1-3,y-30,x2-x1+6,36);u.P(x1,y,3.6,C.ink);u.P(x2,y,3.6,C.ink);
+  if(fech)u.L([[x1,y],[x2,y]],C.ink,2.6);else u.L([[x1,y],[x2-6,y-24]],C.ink,2.6);u.T(lab,(x1+x2)/2,y+18,14,C.ink);if(sub)u.T(sub,(x1+x2)/2,y+34,11.5,fech?C.hot:C.mute);}
+// capacitor com as placas horizontais, num fio vertical; frac é a carga relativa, para pintar entre as placas
+function capV(g,u,x,y,frac,pol){const w=44,gp=7;u.B(x-w/2-4,y-gp-4,w+8,2*gp+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-w/2+3,y-gp+2,w-6,2*gp-4);}
+  u.L([[x-w/2,y-gp],[x+w/2,y-gp]],C.ink,3);if(pol){g.beginPath();g.moveTo(x-w/2,y+gp+3);g.quadraticCurveTo(x,y+gp-5,x+w/2,y+gp+3);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-w/2-8,y-gp-6,13,C.ink);}
+  else u.L([[x-w/2,y+gp],[x+w/2,y+gp]],C.ink,3);
+  const n=Math.round(5*a);for(let k=0;k<n;k++){const xx=x-w/2+6+k*(w-12)/4;u.T(frac>0?'+':'−',xx,y-gp-8,10,C.hot);u.T(frac>0?'−':'+',xx,y+gp+9,10,C.hot);}}
+function capH(g,u,x,y,frac,pol){const h=44,gp=7;u.B(x-gp-4,y-h/2-4,2*gp+8,h+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-gp+2,y-h/2+3,2*gp-4,h-6);}
+  u.L([[x-gp,y-h/2],[x-gp,y+h/2]],C.ink,3);if(pol){g.beginPath();g.moveTo(x+gp+3,y-h/2);g.quadraticCurveTo(x+gp-5,y,x+gp+3,y+h/2);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-gp-8,y-h/2-6,13,C.ink);}
+  else u.L([[x+gp,y-h/2],[x+gp,y+h/2]],C.ink,3);}
+function bobV(g,u,x,y0,y1){u.B(x-12,y0,24,y1-y0);const n=4,h=(y1-y0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x,y0);for(let k=0;k<n;k++)g.arc(x,y0+h*k+h/2,h/2,-Math.PI/2,Math.PI/2,false);g.stroke();}
+function bobH(g,u,x0,x1,y){u.B(x0,y-14,x1-x0,16);const n=4,w=(x1-x0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x0,y);for(let k=0;k<n;k++)g.arc(x0+w*k+w/2,y,w/2,Math.PI,0,false);g.stroke();}
+// diodo vertical com o catodo para cima; zener com o catodo para baixo
+function diodoV(g,u,x,y){u.B(x-12,y-12,24,24);g.beginPath();g.moveTo(x-10,y+9);g.lineTo(x+10,y+9);g.lineTo(x,y-8);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-10,y-8],[x+10,y-8]],C.ink,1.8);}
+function zenerV(g,u,x,y){u.B(x-14,y-12,28,24);g.beginPath();g.moveTo(x-10,y-8);g.lineTo(x+10,y-8);g.lineTo(x,y+9);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-14,y+5],[x-10,y+9],[x+10,y+9],[x+14,y+13]],C.ink,1.8);}
+function tbj(g,u,x,y,morto){g.beginPath();g.arc(x,y,24,0,7);g.fillStyle=morto?C.band:C.bg;g.fill();g.strokeStyle=morto?C.hot:C.ink;g.lineWidth=1.6;g.stroke();
+  u.L([[x-8,y-13],[x-8,y+13]],C.ink,3);u.L([[x-30,y],[x-8,y]],C.ink,1.6);u.L([[x-8,y-6],[x+10,y-20],[x+10,y-30]],C.ink,1.6);u.L([[x-8,y+6],[x+10,y+20],[x+10,y+30]],C.ink,1.6);
+  const a=Math.atan2(10,14),bx=x+8,by=y+18;g.beginPath();g.moveTo(bx,by);g.lineTo(bx-8*Math.cos(a-.45),by-8*Math.sin(a-.45));g.lineTo(bx-8*Math.cos(a+.45),by-8*Math.sin(a+.45));g.closePath();g.fillStyle=C.ink;g.fill();}
+function lampada(g,u,x,y,on){if(on){const gr=g.createRadialGradient(x,y,4,x,y,46);gr.addColorStop(0,C.lamp);gr.addColorStop(1,C.f?'rgba(201,255,216,0)':'rgba(255,196,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,46,0,7);g.fill();}
+  g.beginPath();g.arc(x,y,16,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-11,y-11],[x+11,y+11]],on?C.lamp:C.ink,1.6);u.L([[x-11,y+11],[x+11,y-11]],on?C.lamp:C.ink,1.6);}
+function vazio(g,u,x,y,w,h,t){g.setLineDash([4,4]);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();g.setLineDash([]);u.T(t,x+w/2,y+h/2,10.5,C.mute,'center',C.mono,w-6);}
+// caixa de um gerador: ícone da onda conforme o ciclo ativo
+function caixaG(g,u,x,y,w,h,tit,D,on,linhas){g.strokeStyle=C.ink;g.lineWidth=1.6;u.B(x,y,w,h);g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();u.T(tit,x+w/2,y+16,15,C.mute,'center',C.text);
+  const x0=x+14,x1=x+w-14,yb=y+50,yt=y+32,n=3,p=(x1-x0)/n,pts=[[x0,yb]];if(D>=1)pts.push([x0,yt],[x1,yt]);else if(D<=0)pts.push([x1,yb]);else for(let k=0;k<n;k++){const a=x0+k*p;pts.push([a,yb],[a,yt],[a+p*D,yt],[a+p*D,yb]);}pts.push([x1,yb]);
+  u.L(pts,on?C.hot:C.mute,1.8);(linhas||[]).forEach((l,i)=>u.T(l,x+w/2,y+70+i*17,i?12:14,i?C.mute:C.ink,'center',C.mono,w-8));}
+// rótulos: nome em cima, valores embaixo; corrente nos fios em laranja
+const F1=14,F2=12.5;
+function lab(u,x,y,linhas,al,mw){linhas.filter(Boolean).forEach((l,i)=>{const [t,k]=Array.isArray(l)?l:[l,i?'v':'n'];u.T(t,x,y+i*17,i===0?F1:F2,k==='h'?C.hot:k==='n'?C.ink:C.mute,al||'left',C.mono,mw||190);});}
+function cur(u,x,y,i,seta,al){if(!(Math.abs(i)>1e-9))return;u.T(`${seta} ${fI(Math.abs(i))}`,x,y,F2,C.hot,al||'left');}
+function leituras(u,x,y,w,linhas){linhas.filter(Boolean).forEach(([a,b,q],i)=>{const yy=y+i*21;u.T(a,x,yy,12.5,C.mute,'left',C.mono,w*.52);u.T(b,x+w,yy,13,q?C.hot:C.ink,'right',C.mono,w*.44);});}
+// pontos de corrente: andam pelo fio com velocidade proporcional à corrente relativa
+const FX={};let dtR=0;
+function fluxo(g,key,pts,rel){if(!isFinite(rel)||Math.abs(rel)<.004)return;const sp=24;FX[key]=((FX[key]||0)+Math.sign(rel)*Math.min(1,Math.sqrt(Math.abs(rel)))*80*dtR)%sp;
+  let L=0;const seg=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(l);L+=l;}
+  g.fillStyle=C.hot;g.globalAlpha=.85;for(let s=((FX[key]%sp)+sp)%sp;s<L;s+=sp){let r=s,i=0;while(i<seg.length-1&&r>seg[i]){r-=seg[i];i++;}const f=r/seg[i],a=pts[i],b=pts[i+1];g.beginPath();g.arc(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,2.4,0,7);g.fill();}g.globalAlpha=1;}
+
+/* ---------- gráficos ---------- */
+// GB é a área do gráfico. No rodapé ele é pequeno; em "entrar no gráfico" o mesmo gráfico abre grande, com grade e leitura sob o mouse.
+let GB={},ZM={on:false,mx:null,my:null},ZT={k:1,ox:0,oy:0};
+function prepZoom(cv){const r=cv.getBoundingClientRect(),W=r.width||900,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const vw=980,vh=Math.max(380,Math.min(640,vw*H/W)),k=Math.min(W/vw,H/vh),ox=(W-vw*k)/2,oy=(H-vh*k)/2;ZT={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return {g,vh};}
+function quadroG(){if(ZM.on){const {g,vh}=prepZoom($('#zg'));GB={x0:96,x1:950,yT:40,yB:vh-62,det:true,mx:ZM.mx,my:ZM.my};return g;}
+  GB={x0:62,x1:470,yT:24,yB:226,det:false,mx:null,my:null};return prep($('#gr'),480,262);}
+const leg=t=>{$(ZM.on?'#zleg':'#gleg').textContent=t;};
+const fs=()=>GB.det?12.5:10;
+const dentroX=()=>GB.det&&GB.mx!=null&&GB.mx>=GB.x0&&GB.mx<=GB.x1&&GB.my>=GB.yT-10&&GB.my<=GB.yB;
+function caixa(g,u,linhas,x,y){linhas=linhas.filter(Boolean);g.font=`${13*C.fs}px ${C.mono}`;const w=Math.max(...linhas.map(l=>g.measureText(l.t||l).width))+20,h=linhas.length*20+12;
+  let bx=x+18,by=y-h-12;if(bx+w>GB.x1)bx=x-18-w;if(by<GB.yT-6)by=y+14;if(by+h>GB.yB)by=GB.yB-h;
+  g.fillStyle=C.bg;g.fillRect(bx,by,w,h);g.strokeStyle=C.ink;g.lineWidth=1;g.strokeRect(bx,by,w,h);linhas.forEach((l,n)=>u.T(l.t||l,bx+10,by+16+n*20,13,l.c||C.ink,'left'));}
+function etiqueta(g,u,t,x,y,al,col){const z=GB.det?13:11;g.font=`${z*C.fs}px ${C.mono}`;const w=g.measureText(t).width,x0=al==='right'?x-w:al==='center'?x-w/2:x;g.fillStyle=C.bg;g.globalAlpha=.88;g.fillRect(x0-3,y-9,w+6,18);g.globalAlpha=1;u.T(t,x,y,z,col||C.hot,al||'left');}
+// interpolação numa série ordenada pelo tempo
+function valEm(pts,t){if(!pts.length)return NaN;let lo=0,hi=pts.length-1;if(t<pts[0][0]||t>pts[hi][0])return NaN;while(hi-lo>1){const m=(lo+hi)>>1;if(pts[m][0]<=t)lo=m;else hi=m;}const a=pts[lo],b=pts[hi];return b[0]===a[0]?b[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}
+// amostra uma função no tempo, com pontos extras nas manobras (para os degraus ficarem retos)
+function amostra(ta,tb,n,fn,quebras,ini){if(ini!==undefined)ta=Math.max(ta,ini);if(!(tb>ta))return [];const ts=[];for(let k=0;k<=n;k++)ts.push(ta+(tb-ta)*k/n);const e=(tb-ta)*1e-7;
+  (quebras||[]).forEach(t=>{if(t>ta&&t<tb){ts.push(t-e,t);}});ts.sort((a,b)=>a-b);return ts.map(t=>[t,fn(t)]);}
+const quebrasDe=(o,ta,tb)=>o.segs.filter(s=>s.t0>ta&&s.t0<tb).map(s=>s.t0);
+const ini=o=>o.segs.length?o.segs[0].t0:Infinity;
+/* gráfico no tempo, com um ou dois painéis empilhados que dividem o eixo do tempo
+   p: {lab,un,min,max,ser:[{n,c,d,pts}],refs:[{y,t}]} · o.mk: marcas de τ a partir de um instante */
+function plotT(o){const g=quadroG(),u=mk(g),np=o.panels.length,gap=GB.det?40:26,H=(GB.yB-GB.yT-gap*(np-1))/np,X=t=>GB.x0+(t-o.t0)/o.W*(GB.x1-GB.x0);
+  const dt=nice(o.W/(GB.det?10:5)),off=o.zero===undefined?o.t0:o.zero;
+  o.panels.forEach((p,k)=>{const yT=GB.yT+k*(H+gap),yB=yT+H,Y=v=>yB-(v-p.min)/(p.max-p.min)*H;p.Y=Y;p.yT=yT;p.yB=yB;
+    if(GB.det){g.strokeStyle=C.f?'#0a3a1a':'#ececec';g.lineWidth=1;g.beginPath();for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);g.moveTo(x,yT);g.lineTo(x,yB);}for(let q=1;q<4;q++){const y=yT+q*H/4;g.moveTo(GB.x0,y);g.lineTo(GB.x1,y);}g.stroke();}
+    u.L([[GB.x0,yT],[GB.x0,yB],[GB.x1,yB]],C.mute,1);if(p.min<0&&p.max>0)u.L([[GB.x0,Y(0)],[GB.x1,Y(0)]],C.dim,1);
+    const nt=GB.det||np===1?4:2;for(let q=0;q<=nt;q++){const v=p.min+q*(p.max-p.min)/nt;u.T(p.fy?p.fy(v):si(v,p.un,2),GB.x0-6,Y(v),fs(),C.mute,'right');}
+    u.T(p.lab,GB.x0+6,yT-(GB.det?14:9),GB.det?13:10.5,C.mute,'left',C.text);
+    g.save();g.beginPath();g.rect(GB.x0,yT-4,GB.x1-GB.x0,H+8);g.clip();
+    (p.refs||[]).forEach(r=>{const y=Y(r.y);u.L([[GB.x0,y],[GB.x1,y]],r.c||C.mute,1,[4,4]);if(r.t&&GB.det)etiqueta(g,u,r.t,GB.x1-4,y-9,'right',r.c||C.mute);});
+    p.ser.forEach(s=>{if(s.pts.length<2)return;u.L(s.pts.map(q=>[X(q[0]),Y(q[1])]),s.c,s.w||(GB.det?2:1.7),s.d);});
+    p.ser.forEach(s=>{const q=s.pts[s.pts.length-1];if(q&&o.ponto)u.P(X(q[0]),Y(q[1]),GB.det?4.5:3.4,s.c);});
+    g.restore();
+    let lx=GB.x1;[...p.ser].reverse().forEach(s=>{if(!s.n)return;g.font=`${(GB.det?13:10.5)*C.fs}px ${C.mono}`;const w=g.measureText(s.n).width;lx-=w+(GB.det?30:22);u.L([[lx,yT-(GB.det?14:9)],[lx+(GB.det?16:12),yT-(GB.det?14:9)]],s.c,2,s.d);u.T(s.n,lx+(GB.det?20:15),yT-(GB.det?14:9),GB.det?13:10.5,s.c,'left');});});
+  for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);if(x<GB.x0-1)continue;u.T((o.fx||fT)(Math.abs(t)<dt*1e-6?0:t),x,GB.yB+(GB.det?16:12),fs(),C.mute);}
+  u.T(o.xlab||'t',GB.x1,GB.yB+(GB.det?36:26),GB.det?13:10.5,C.mute,'right',C.text);
+  if(o.mk){const m=o.mk;for(let k=1;k<=5;k++){const x=X(m.t+k*m.tau);if(x>GB.x1)break;u.L([[x,GB.yT],[x,GB.yB]],C.dim,1,[3,4]);u.T(k+'τ',x+3,GB.yT+6,fs(),C.mute,'left');}
+    if(m.y!=null){const p=o.panels[0],y=p.Y(m.y);u.L([[X(m.t),y],[GB.x1,y]],C.dim,1,[6,4]);etiqueta(g,u,m.yt,GB.x1-4,y-9,'right',C.mute);}}
+  (o.notas||[]).forEach(nt=>{const p=o.panels[nt.p||0];etiqueta(g,u,nt.t,Math.min(GB.x1-4,Math.max(GB.x0+4,X(nt.x)+(nt.dx||0))),Math.max(p.yT+8,p.Y(nt.y)+(nt.dy||0)),nt.al||'left',nt.c||C.hot);});
+  if(o.vazio)u.T(o.vazio,(GB.x0+GB.x1)/2,o.panels[0].yT+(o.panels[0].yB-o.panels[0].yT)/2,GB.det?16:12,C.mute,'center',C.text);
+  if(dentroX()){const t=o.t0+(GB.mx-GB.x0)/(GB.x1-GB.x0)*o.W,x=GB.mx;u.L([[x,GB.yT],[x,GB.yB]],C.mute,1);
+    const lin=[{t:(o.xlab||'t')+' = '+(o.fx||fT)(t-off)}];o.panels.forEach(p=>p.ser.forEach(s=>{const v=valEm(s.pts,t);if(isFinite(v))lin.push({t:`${s.n||p.lab} = ${p.fy?p.fy(v):si(v,p.un,4)}`,c:s.c});}));if(lin.length>1)caixa(g,u,lin,x,GB.my);}
+  return g;}
+
+const serV=(n,c,pts,d)=>({n,c,pts,d});
+/* ---------- ajustes do componente ---------- */
+const bt=(a,v,t,on,extra)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}"${extra||''}>${t}</button>`;
+const seg=(a,ops,cur)=>`<div class="seg">${ops.map(([v,t])=>bt(a,v,t,String(v)===String(cur))).join('')}</div>`;
+const sel=(a,ops,cur,k)=>`<select data-a="${a}"${k!==undefined?` data-k="${k}"`:''}>${ops.map(([v,t])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`).join('')}</select>`;
+const row=(l,h)=>`<div class="row"><span>${l}</span>${h}</div>`;
+const topo=(sm,t)=>`<div class="ph"><div><small>${sm}</small><h3>${t}</h3></div><button class="lk" data-a="fecha">fechar</button></div>`;
+const nota=t=>`<p class="nota">${t}</p>`;
+function lst(k,l){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);return row(l,`<div class="stp"><button data-a="ld" data-k="${k}" data-d="-1" aria-label="menos"${i<=0?' disabled':''}>−</button><b>${fm(o[f])}</b><button data-a="ld" data-k="${k}" data-d="1" aria-label="mais"${i>=L.length-1?' disabled':''}>+</button></div>`)
+  +row('',`<input type="range" data-a="lv" data-k="${k}" min="0" max="${L.length-1}" value="${i}" aria-label="${l}">`);}
+const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v=>bt('set',v,fm(v),near(o[f],v),` data-k="${k}"`)).join('')}</div>`;};
+/* ---------- controles visíveis na cena (Paulo: tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
+   btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
+   btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
+function btn(g,u,k,x,y,w,h,txt,on,dis){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
+  u.T(txt,x+w/2,y+h/2,13,dis?C.dim:on?C.hot:C.ink,'center',C.mono,w-14);if(!dis)hit('b:'+k,x,y,w,h);}
+function pills(g,u,k,x,y,w,ops,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');const n=ops.length,bw=(w-(n-1)*6)/n;ops.forEach(([v,t,on,dis],i)=>btn(g,u,k+'-'+v,x+i*(bw+6),y,bw,28,t,on,dis));}
+function stpDes(g,u,x,y,w,lab,val,k1,k2,d1,d2){u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,30);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,30,15);g.stroke();
+  u.T('−',x+17,y+15,18,d1?C.dim:C.ink);u.T('+',x+w-17,y+15,18,d2?C.dim:C.ink);u.T(val,x+w/2,y+15,14,C.ink,'center',C.mono,w-76);if(!d1)hit(k1,x,y,34,30);if(!d2)hit(k2,x+w-34,y,34,30);}
+const stp=(g,u,k,x,y,w,lab,val)=>stpDes(g,u,x,y,w,lab,val,'b:'+k+'-','b:'+k+'+');
+function stpPK(g,u,k,x,y,w,lab){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);stpDes(g,u,x,y,w,lab,fm(o[f]),'pk:'+k+':-1','pk:'+k+':1',i<=0,i>=L.length-1);}
+function btnPop(g,u,k,x,y,w,txt,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,28);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,28,6);g.stroke();
+  u.T(txt,x+12,y+14,13,C.ink,'left',C.mono,w-36);u.T('▾',x+w-14,y+14,13,C.mute);hit(k,x,y,w,28);}
+
+/* ===================== LEI DE OHM (REDESENHADO) =====================
+   Cinco abas experimentais de causa e efeito (1ª lei, potência, 2ª lei no cabo, energia, fonte real)
+   e uma aba final de formulário (roda de fórmulas, prefixos e conversões). */
+
+const S={cena:'l1',sub:{en:'chal'},g:{},real:false,pausa:false,des:null,congela:false};
+const oc=()=>!!(S.des&&!S.des.done&&!S.des.last),q=s=>oc()?'?':s;
+const esc_=()=>oc()&&!!(S.des.items[S.des.k]||{}).esconde;
+const VW=900;
+const agora=()=>performance.now()/1000;
+const E12B=[10,12,15,18,22,27,33,39,47,56,68,82];
+const serie=(a,b)=>{const L=[];for(let d=a;d<b;d*=10)E12B.forEach(m=>L.push(Math.round(m*d/10*100)/100));L.push(b);return L;};
+const RL16=[.01,.1,1,10,100,1000].flatMap(d=>E12B.map(m=>+(m*d/10).toPrecision(2))).concat([10000]);
+const LLISTF=[2,5,10,20,40,60,100],ALISTF=[.5,.75,1,1.5,2.5,4,6,10],ILISTF=[0,2,5,10,15,20];
+
+/* ---------- peças de desenho comuns ---------- */
+const SL={};
+function slider(g,u,k,x,y,w,val,min,max,passo,col,lab,set){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');
+  btn(g,u,k+'-',x,y,30,28,'−',false,val<=min);btn(g,u,k+'+',x+w-30,y,30,28,'+',false,val>=max);
+  const a=x+46,b=x+w-46,xx=a+(b-a)*(val-min)/(max-min),yy=y+14;u.L([[a,yy],[b,yy]],C.dim,4);if(val>min)u.L([[a,yy],[xx,yy]],col,4);
+  g.beginPath();g.arc(xx,yy,9,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=col;g.lineWidth=2;g.stroke();hit('arr:'+k,a-10,y,b-a+20,28);SL['arr:'+k]={a,b,min,max,passo,set};}
+function arrastaSL(k,p){const s=SL[k];if(!s||!k.startsWith('arr:'))return false;if(p){const f=Math.max(0,Math.min(1,(p.x-s.a)/(s.b-s.a)));s.set(+(Math.round((s.min+f*(s.max-s.min))/s.passo)*s.passo).toFixed(3));}return true;}
+const passoSL=(v,d,min,max,passo)=>Math.max(min,Math.min(max,+(v+d*passo).toFixed(3)));
+function instr(g,u,x,y,letra,leit,lado){g.beginPath();g.arc(x,y,17,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.8;g.stroke();u.T(letra,x,y,16,C.ink);
+  const w=118,bx=lado==='l'?x-26-w:lado==='t'?x-w/2:x+26,by=lado==='t'?y-62:y-17;g.beginPath();g.roundRect(bx,by,w,34,6);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.2;g.stroke();
+  u.T(leit,bx+w-10,by+17,17,C.ink,'right',C.mono,w-14);u.T(letra==='V'?'voltímetro':letra==='A'?'amperímetro':'ohmímetro',bx+w/2,lado==='t'?by-9:by+46,10,C.mute);}
+function lampada2(g,u,x,y,br){g.beginPath();g.arc(x,y,24,0,7);if(br>.02){g.save();g.globalAlpha=Math.min(.85,.12+.75*br);g.fillStyle=C.lamp;g.fill();g.restore();}g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();
+  u.L([[x-16,y-16],[x+16,y+16]],C.ink,1.4);u.L([[x-16,y+16],[x+16,y-16]],C.ink,1.4);}
+function barra(g,u,x,y,w,h,frac,cor,lab,val){u.T(lab,x,y-10,11.5,C.mute,'left');u.T(val,x+w,y-10,13,cor===C.hot?C.hot:C.ink,'right');
+  g.fillStyle=C.band;g.fillRect(x,y,w,h);g.fillStyle=cor;g.fillRect(x,y,Math.max(0,Math.min(1,frac))*w,h);g.strokeStyle=C.line;g.lineWidth=1;g.strokeRect(x,y,w,h);}
+const fmtV=v=>vir(v.toFixed(v<10?2:1))+' V',fmtI=i=>Math.abs(i)<1?vir((i*1e3).toFixed(Math.abs(i)<.1?2:1))+' mA':vir(i.toFixed(Math.abs(i)<10?2:Math.abs(i)<100?1:0))+' A';
+
+/* ---------- campos editáveis ---------- */
+const CAMPO={};
+const PFX={p:1e-12,n:1e-9,u:1e-6,'µ':1e-6,m:1e-3,k:1e3,K:1e3,M:1e6,G:1e9,T:1e12};
+function parseSI(s,pref){s=String(s).trim().replace(/\s+/g,'').replace(/−/g,'-');if(pref!==false){const c=s.match(/^(\d+)([RrkKMm])(\d+)/);if(c){const mult={R:1,r:1,k:1e3,K:1e3,M:1e6,m:1e-3}[c[2]];return parseFloat(c[1]+'.'+c[3])*mult;}}
+  const m=s.match(/^([+-]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][+-]?\d+)?)(.*)$/);if(!m)return NaN;const v=parseFloat(m[1].replace(',','.'));const p=m[2].charAt(0);
+  if(pref!==false&&p&&PFX[p]!==undefined)return v*PFX[p];return v;}
+function campo(g,u,k,x,y,w,h,txt,ativo,set,pref){g.fillStyle=C.bg;g.beginPath();g.roundRect(x,y,w,h,7);g.fill();g.strokeStyle=ativo?C.hot:C.ink;g.lineWidth=ativo?2:1.2;g.stroke();
+  u.T(txt,x+w-10,y+h/2,Math.min(18,h*.5),ativo?C.hot:C.ink,'right',C.mono,w-34);u.T('✎',x+12,y+h/2,12,C.mute,'left');hit('b:ed-'+k,x,y,w,h);CAMPO[k]={x,y,w,h,set,pref};}
+function editar(k){const f=CAMPO[k];if(!f)return;document.querySelectorAll('input.campo-ed').forEach(e=>{e._fim=true;e.remove();});const cv=$('#cir').getBoundingClientRect(),inp=document.createElement('input');inp.className='campo-ed';inp.inputMode='decimal';inp.placeholder='digite e tecle Enter';
+  Object.assign(inp.style,{position:'fixed',left:(cv.left+TR.ox+f.x*TR.k)+'px',top:(cv.top+TR.oy+f.y*TR.k)+'px',width:(f.w*TR.k)+'px',height:(f.h*TR.k)+'px',font:`${Math.max(13,15*TR.k)}px 'DM Mono',monospace`,textAlign:'right',zIndex:60,border:'2px solid '+C.hot,background:C.bg,color:C.ink,borderRadius:'7px',padding:'0 10px',boxSizing:'border-box'});
+  document.body.appendChild(inp);inp.focus();
+  const fim=ok=>{if(inp._fim)return;inp._fim=true;const v=inp.value;if(inp.isConnected)inp.remove();if(ok&&v.trim()){const n=parseSI(v,f.pref);if(isFinite(n))f.set(n,v);}atualiza();};
+  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')fim(true);else if(e.key==='Escape')fim(false);});inp.addEventListener('blur',()=>fim(true));}
+
+/* ---------- resistor real (PTH com faixas / SMD com código) ---------- */
+const PTHP=[[.125,'1/8 W'],[.25,'1/4 W'],[.5,'1/2 W'],[1,'1 W'],[2,'2 W'],[3,'3 W'],[5,'5 W']];
+const SMDP=[['2512',1,'1 W'],['2010',.75,'3/4 W'],['1812',.5,'1/2 W'],['1210',.5,'1/2 W'],['1206',.25,'1/4 W'],['0805',.125,'1/8 W'],['0603',.1,'1/10 W'],['0402',.0625,'1/16 W'],['0201',.05,'1/20 W'],['01005',.03125,'1/32 W']];
+const SE12=[1,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2],SE24=[1,1.1,1.2,1.3,1.5,1.6,1.8,2,2.2,2.4,2.7,3,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1];
+const serieVals=s=>{const b=s==='E12'?SE12:SE24,o=[];for(let d=0;d<6;d++)b.forEach(x=>o.push(+(x*10**d).toPrecision(3)));o.push(1e6);return o;};
+const CBN=['preto','marrom','vermelho','laranja','amarelo','verde','azul','violeta','cinza','branco'],CBR=['#111','#7a4a1e','#d42020','#f07a10','#f2d200','#2a9a3a','#2a5ad8','#8a3ad0','#8a8a8a','#f6f6f6'];
+function digitos(r){let e=Math.floor(Math.log10(r))-1;let m=Math.round(r/10**e);if(m>=100){m/=10;e++;}return [Math.floor(m/10),m%10,e];}
+function codigoSMD(r){if(r<10)return vir(r.toFixed(1)).replace(',','R');const [a,b,e]=digitos(r);return `${a}${b}${e}`;}
+const potW=o=>o.tec==='pth'?o.potP:SMDP.find(p=>p[0]===o.potS)[1];
+const nomePot=o=>o.tec==='pth'?PTHP.find(p=>p[0]===o.potP)[1]:`${o.potS} · ${SMDP.find(p=>p[0]===o.potS)[2]}`;
+const nomeW=o=>o.tec==='pth'?PTHP.find(p=>p[0]===o.potP)[1]:SMDP.find(p=>p[0]===o.potS)[2];
+function faixas(o){const [a,b,e]=digitos(o.R),m=e>=0?CBN[e]:e===-1?'dourado':'prateado';return `${CBN[a]}, ${CBN[b]}, ${m}, ${o.serie==='E12'?'prata (10%)':'ouro (5%)'}`;}
+const novoRes=(R,p)=>({tec:'pth',serie:'E12',R,potP:p||.25,potS:'1206'});
+const R1=novoRes(220,.25),RP=novoRes(100,.25);
+const largura=o=>o.tec==='pth'?{.125:78,.25:92,.5:104,1:116,2:128,3:140,5:150}[o.potP]:{'2512':96,'2010':88,'1812':78,'1210':74,'1206':68,'0805':58,'0603':50,'0402':42,'0201':36,'01005':30}[o.potS];
+function resistorReal(g,u,x,y,o,est,calor){const w=largura(o),q_=est==='queimado';x-=w/2;
+  if(calor>0){g.save();g.globalAlpha=.2+.55*Math.min(1,calor);g.fillStyle=C.hot;g.beginPath();g.ellipse(x+w/2,y,w/2+8+16*calor,w*.2+8+14*calor,0,0,7);g.fill();g.restore();}
+  if(o.tec==='pth'&&o.potP>=3){const h=w*.3;g.fillStyle=q_?'#4a3a30':C.f?'#0b3a1d':'#ece6d4';g.fillRect(x,y-h/2,w,h);g.strokeStyle=q_||est==='quente'?C.hot:C.ink;g.lineWidth=1.2;g.strokeRect(x,y-h/2,w,h);if(!q_)u.T(`${fR(o.R)} ${nomeW(o)}`,x+w/2,y,11,C.f?C.ink:'#333','center',C.mono,w-8);}
+  else if(o.tec==='pth'){const h=w*.3;g.fillStyle=q_?'#4a3a30':C.f?'#0b3a1d':'#e8d4a8';g.beginPath();g.roundRect(x,y-h/2,w,h,h/2);g.fill();g.strokeStyle=q_||est==='quente'?C.hot:C.ink;g.lineWidth=1.2;g.stroke();
+    if(!q_){const [a,b,e]=digitos(o.R),mult=e>=0?CBR[e]:e===-1?'#c9a43a':'#b8b8b8',tol=o.serie==='E12'?'#b8b8b8':'#c9a43a';[[.22,CBR[a]],[.34,CBR[b]],[.46,mult],[.76,tol]].forEach(([f,col])=>{g.fillStyle=col;g.fillRect(x+w*f-w*.03,y-h/2+1,w*.06,h-2);});}}
+  else{const h=w*.42;g.fillStyle=q_?'#4a3a30':C.f?'#062312':'#1b1b1b';g.fillRect(x+w*.12,y-h/2,w*.76,h);g.fillStyle=C.f?'#1c9447':'#c8c8c8';g.fillRect(x,y-h/2,w*.12,h);g.fillRect(x+w*.88,y-h/2,w*.12,h);
+    const sem=['0402','0201','01005'].includes(o.potS);if(!q_)u.T(sem?'':codigoSMD(o.R),x+w/2,y+1,Math.min(13,w*.17),C.f?'#c9ffd8':'#f2f2f2','center',C.mono,w*.7);if(est==='quente'||q_){g.strokeStyle=C.hot;g.lineWidth=2;g.strokeRect(x-2,y-h/2-2,w+4,h+4);}}
+  if(q_){u.L([[x+w*.3,y-10],[x+w*.7,y+10]],C.hot,2.4);u.L([[x+w*.3,y+10],[x+w*.7,y-10]],C.hot,2.4);}}
+function caixaRes(g,u,cx,cy,o,k,sub,est,calor,esc){u.T(esc?'R = ?':fR(o.R),cx,cy-34,F1,est==='queimado'?C.hot:C.ink);resistorReal(g,u,cx,cy,o,est,calor||0);
+  (sub||[]).forEach((t,i)=>u.T(t[0],cx,cy+28+i*19,F2,t[1]?C.hot:C.mute,'center',C.mono,170));if(!esc)hit(k,cx-80,cy-52,160,58+19*(sub||[]).length+14);}
+function popRes(o,pk,nota_){return topo('resistor',fR(o.R))+row('tecnologia',seg('tec',[['pth','PTH'],['smd','SMD']],o.tec))+row('série',seg('serie',[['E12','E12'],['E24','E24']],o.serie))+lst(pk,'valor')
+  +(o.tec==='pth'?row('potência',sel('pot',PTHP.map(p=>[p[0],p[1]]),o.potP)):row('encapsulamento',sel('pot',SMDP.map(p=>[p[0],`${p[0]} · ${p[2]}`]),o.potS)))
+  +nota(`${o.tec==='pth'?`Faixas: ${faixas(o)}.`:['0402','0201','01005'].includes(o.potS)?'Pequeno demais para ter marcação.':`Código impresso: ${codigoSMD(o.R)}.`} ${nota_||''}`);}
+function ageRes(o,pk,a,v){if(a==='tec')o.tec=v;else if(a==='serie'){o.serie=v;const L=serieVals(v);PK[pk][2]=L;o.R=L.reduce((b,x)=>Math.abs(Math.log(x/o.R))<Math.abs(Math.log(b/o.R))?x:b);}
+  else if(a==='pot'){if(o.tec==='pth')o.potP=+v;else o.potS=v;}else return false;return true;}
+
+/* ===================== ABA 1: 1ª LEI (CAUSA E EFEITO) ===================== */
+const L1={E:6,comp:'res',ref:null,esc:.1};
+const ESCI=[1e-3,2e-3,5e-3,.01,.02,.05,.1,.2,.5,1,2,5,10],escFit=R=>ESCI.find(x=>x>=12/R*1.02)||10;   // ref: {V, I, R, comp} salvo ao clicar em "dobrar V" ou "dobrar R"
+const lampR=P=>2.6+26.2*Math.pow(Math.min(1.5,Math.max(0,P)/5),.42);
+function opL1(E,comp,R){if(comp==='res')return {V:E,I:E/R,R};let r=28.8;for(let k=0;k<40;k++){const i=E/r;r=.5*r+.5*lampR(E*i);}return {V:E,I:E/r,R:r};}
+const ehRes=()=>L1.comp==='res';
+function cenaL1(){const VH=530,g=prepCena($('#cir'),VW,VH),u=mk(g),o=opL1(L1.E,L1.comp,R1.R),esc=esc_(),P=o.V*o.I,Pn=potW(R1);HIT=[];
+  const top=124,bot=330,xr=390;
+  u.L([[110,214],[110,top],[213,top]],C.ink);u.L([[247,top],[xr-80,top]],C.ink);u.L([[xr+80,top],[540,top],[540,bot],[110,bot],[110,250]],C.ink);
+  u.L([[290,top],[290,236],[373,236]],C.ink);u.L([[407,236],[490,236],[490,top]],C.ink);u.P(290,top,3,C.ink);u.P(490,top,3,C.ink);
+  if(ehRes())u.L([[xr-80,top],[xr+80,top]],C.ink);
+  fonteV(g,u,110,232,'','');lab(u,80,232,['fonte',[fmtV(L1.E),'v']],'right',90);
+  if(o.I>1e-6){fluxo(g,'a',[[110,214],[110,top],[540,top],[540,bot]],o.I/.03);fluxo(g,'b',[[540,bot],[110,bot],[110,250]],o.I/.03);}
+  if(ehRes())caixaRes(g,u,xr,top,R1,'r1',[[`${esc?'?':fP(P)} de ${nomeW(R1)}`,P>Pn/2]],P>Pn?'quente':'',0,esc);
+  else{u.L([[xr-80,top],[xr-24,top]],C.ink);u.L([[xr+24,top],[xr+80,top]],C.ink);lampada2(g,u,xr,top,Math.pow(Math.min(1,P/5),.6));u.T('lâmpada 12 V · 5 W',xr,top-40,F2,C.ink);}
+  instr(g,u,230,top,'A',fmtI(o.I),'t');instr(g,u,390,236,'V',fmtV(o.V),'r');
+  // painel visual de proporção: V, R e I lado a lado
+  const px=580,pw=290;
+  u.T('relação direta: I = V ÷ R',px,54,13,C.ink,'left',C.text);
+  barra(g,u,px,88,pw,16,L1.E/12,C.ink,'tensão V (empurra)',fmtV(o.V));
+  barra(g,u,px,142,pw,16,ehRes()?Math.min(1,Math.log10(Math.max(10,R1.R)/10)/3):Math.min(1,o.R/35),C.mute,'resistência R (freia)',esc?'?':fR(o.R));
+  const imax=ehRes()?12/Math.min(R1.R,100):.5;
+  barra(g,u,px,196,pw,18,Math.min(1,o.I/Math.max(imax,o.I,.01)),C.hot,'corrente I (resultado)',fmtI(o.I));
+  if(L1.ref&&!esc){const r_=L1.ref;
+    g.strokeStyle=C.line;g.strokeRect(px,236,pw,86);
+    u.T('comparação com o passo anterior',px+10,252,11,C.mute,'left');
+    u.T(`antes: ${fmtV(r_.V)} · ${fR(r_.R)} → ${fmtI(r_.I)}`,px+10,274,12,C.mute,'left',C.mono,pw-20);
+    u.T(`agora: ${fmtV(o.V)} · ${fR(o.R)} → ${fmtI(o.I)}`,px+10,296,12,C.hot,'left',C.mono,pw-20);
+    if(r_.I>0){const raz=o.I/r_.I;u.T(`corrente × ${vir(raz.toFixed(2))}`,px+10,312,11,C.ink,'left');}}
+  else if(!esc){u.T('use “dobrar V” ou “dobrar R” abaixo',px,260,11.5,C.mute,'left');u.T('para comparar o antes e o depois',px,278,11.5,C.mute,'left');}
+  slider(g,u,'e',20,400,420,L1.E,0,12,.5,C.hot,`tensão da fonte · ${fmtV(L1.E)} · arraste`,v=>{L1.E=v;});
+  if(!esc)pills(g,u,'c',460,400,420,[['res','resistor (ôhmico)',ehRes()],['lamp','lâmpada (não ôhmica)',!ehRes()]],'componente');
+  if(ehRes()&&!esc)btnPop(g,u,'r1',20,462,250,`${fR(R1.R)} · ${R1.tec.toUpperCase()} · ${nomeW(R1)}`,'resistor (ou clique nele)');
+  if(!esc){const bx=ehRes()?290:20;
+    btn(g,u,'dobV',bx,462,140,30,'dobrar V',false,L1.E<=0||L1.E>6);
+    if(ehRes())btn(g,u,'dobR',bx+152,462,140,30,'dobrar R',false,R1.R>=5e5);
+    if(L1.ref)btn(g,u,'limpa',bx+(ehRes()?304:152),462,120,30,'limpar ref.',false);
+    if(ehRes())stp(g,u,'gesc',730,462,150,'escala do gráfico',si(L1.esc,'A'));}
+  desenhaSel(g);}
+function botaoL1(k){const o=opL1(L1.E,L1.comp,R1.R);
+  if(k==='e-')L1.E=passoSL(L1.E,-1,0,12,.5);else if(k==='e+')L1.E=passoSL(L1.E,1,0,12,.5);
+  else if(k.startsWith('c-')){L1.comp=k.slice(2);L1.ref=null;}
+  else if(k==='dobV'&&L1.E>0&&L1.E<=6){L1.ref={V:o.V,I:o.I,R:o.R,c:L1.comp};L1.E=+(L1.E*2).toFixed(1);}
+  else if(k==='dobR'&&ehRes()){L1.ref={V:o.V,I:o.I,R:o.R,c:'res'};const L=serieVals(R1.serie);R1.R=L.reduce((b,x)=>Math.abs(Math.log(x/(R1.R*2)))<Math.abs(Math.log(b/(R1.R*2)))?x:b);}
+  else if(k==='limpa')L1.ref=null;
+  else if(k==='gesc-'||k==='gesc+')L1.esc=passoL(ESCI,L1.esc,k==='gesc+'?1:-1);}
+function gL1(){const esc=esc_(),o=opL1(L1.E,L1.comp,R1.R),curva=(c,R)=>{const L=[];for(let k=0;k<=60;k++){const p=opL1(12*k/60,c,R);L.push([p.I,p.V]);}return L;};
+  const Imax=ehRes()?L1.esc:.5,fora=o.I>Imax*1.0001;
+  const ser=[];
+  if(!esc&&L1.ref&&L1.ref.R!==o.R)ser.push(serV(`antes (${fR(L1.ref.R)})`,C.mute,curva(L1.ref.c,L1.ref.R),[5,4]));
+  if(!esc)ser.push(serV(ehRes()?fR(R1.R):'lâmpada',C.hot,curva(L1.comp,R1.R)));
+  const op={t0:0,W:Imax,zero:0,xlab:'I',fx:v=>si(v,'A',2),panels:[{lab:'tensão × corrente',un:'V',min:0,max:13,fy:v=>vir(v.toFixed(0))+' V',ser}]};
+  const gg=plotT(op),u=mk(gg),P=op.panels[0],X=x=>GB.x0+x/Imax*(GB.x1-GB.x0);
+  if(L1.ref&&!esc)u.P(X(L1.ref.I),P.Y(L1.ref.V),GB.det?5:3.8,C.mute);
+  if(!fora)u.P(X(o.I),P.Y(o.V),GB.det?5.5:4.2,C.hot);
+  leg(fora?'O ponto está fora da escala: aumente a escala do gráfico, abaixo da cena.':ehRes()?'No resistor, V × I é uma reta pela origem: a escala fica parada, e trocar o resistor gira a reta. Mais resistência, reta mais inclinada (menos corrente para a mesma tensão).':'Na lâmpada, o filamento esquenta e a resistência aumenta: a curva se inclina para cima e deixa de ser reta.');}
+function textoL1(){const o=opL1(L1.E,L1.comp,R1.R);if(L1.E<=0)return ['fonte em 0 V','Sem tensão, não há corrente. Arraste a tensão da fonte ou use os botões para ver a corrente responder.'];
+  if(ehRes()){const P=o.V*o.I,Pn=potW(R1);if(P>Pn)av(1,`O resistor dissipa ${fP(P)}, acima dos ${nomeW(R1)}: escolha um de potência maior.`);else if(P>Pn/2)av(1,`O resistor dissipa ${fP(P)}, mais da metade dos ${nomeW(R1)}: vai esquentar.`);
+    return [`I = V ÷ R = ${fmtI(o.I)}`,`Com ${fmtV(o.V)} sobre ${fR(R1.R)}, passam ${fmtI(o.I)}. Clique em “dobrar V” para ver a corrente dobrar, ou em “dobrar R” para vê-la cair à metade. Troque para a lâmpada para ver um componente não ôhmico.`];}
+  if(o.V>12)av(1,'Acima de 12 V, a lâmpada passa da tensão nominal.');
+  return [`lâmpada · V ÷ I = ${fR(o.R)}`,`Com ${fmtV(o.V)}, passam ${fmtI(o.I)} (V ÷ I = ${fR(o.R)}). Fria, a lâmpada tem cerca de 2,6 Ω; acesa em 12 V, 28,8 Ω. Como a resistência muda com a temperatura, o gráfico V × I é uma curva.`];}
+
+/* ===================== ABA 2: POTÊNCIA (CALOR NO RESISTOR) ===================== */
+const PT={E:5,T:25,q:false,Q:0,t:0,hist:[]};
+const rth=()=>125/potW(RP);
+const Pr=()=>PT.q?0:PT.E*PT.E/RP.R,Tss=()=>25+rth()*Pr(),tauT=()=>4+6*Math.min(2,potW(RP));
+function passoT(dt){if(dt<=0)return;PT.t+=dt;if(!PT.q){PT.Q+=Pr()*dt;PT.T+=(Tss()-PT.T)*(1-Math.exp(-dt/tauT()));if(PT.T>320)PT.q=true;}else PT.T+=(25-PT.T)*(1-Math.exp(-dt/tauT()));
+  const h=PT.hist;if(!h.length||PT.t-h[h.length-1][0]>.25)h.push([PT.t,PT.T]);while(h.length&&PT.t-h[0][0]>60)h.shift();}
+const zeraQ=()=>{PT.Q=0;};
+let TU=agora();
+function cenaPot(){const VH=530,g=prepCena($('#cir'),VW,VH),u=mk(g),t=agora(),dt=Math.min(.2,t-TU);TU=t;if(!S.congela)passoT(dt);const P=Pr(),I=PT.q?0:PT.E/RP.R,esc=esc_(),Pn=potW(RP);HIT=[];
+  const top=124,bot=330,xr=420;
+  u.L([[110,214],[110,top],[213,top]],C.ink);u.L([[247,top],[xr-80,top]],C.ink);u.L([[xr+80,top],[560,top],[560,bot],[110,bot],[110,250]],C.ink);u.L([[xr-80,top],[xr+80,top]],C.ink);
+  u.L([[320,top],[320,236],[403,236]],C.ink);u.L([[437,236],[520,236],[520,top]],C.ink);u.P(320,top,3,C.ink);u.P(520,top,3,C.ink);
+  fonteV(g,u,110,232,'','');lab(u,80,232,['fonte',[fmtV(PT.E),'v']],'right',90);
+  if(I>1e-6){fluxo(g,'p1',[[110,214],[110,top],[560,top],[560,bot]],I/.05);fluxo(g,'p2',[[560,bot],[110,bot],[110,250]],I/.05);}
+  caixaRes(g,u,xr,top,RP,'rp',[[PT.q?'queimado (aberto)':`${Math.round(PT.T)} °C`,PT.q||PT.T>155]],PT.q?'queimado':P>Pn?'quente':'',Math.max(0,(PT.T-60)/220),esc);
+  instr(g,u,230,top,'A',fmtI(I),'t');instr(g,u,420,236,'V',fmtV(PT.E),'r');
+  // termômetro e barra de potência
+  const px=600,pw=270;
+  u.T('efeito Joule: P = V² ÷ R',px,54,13,C.ink,'left',C.text);
+  barra(g,u,px,88,pw,18,Math.min(1,P/(Pn*1.5||.1)),P>Pn/2?C.hot:C.ink,`potência (nominal ${nomeW(RP)})`,esc?'?':fP(P));
+  // marca da metade da potência nominal (margem recomendada)
+  const xm=px+pw*(.5/1.5),xn=px+pw*(1/1.5);u.L([[xm,84],[xm,110]],C.mute,1.2,[3,2]);u.L([[xn,84],[xn,110]],C.hot,1.2,[3,2]);
+  u.T('½ Pn',xm,118,9.5,C.mute);u.T('Pn',xn,118,9.5,C.hot);
+  barra(g,u,px,156,pw,18,Math.min(1,(PT.T-25)/295),PT.T>155?C.hot:C.ink,'temperatura do corpo',PT.q?'queimou (>320 °C)':`${Math.round(PT.T)} °C`);
+  const xl=px+pw*(130/295);u.L([[xl,152],[xl,178]],C.hot,1.2,[3,2]);u.T('155 °C',xl,186,9.5,C.hot);
+  u.T(`regime: ${esc?'?':Math.round(Tss())+' °C'}`,px,218,12,Tss()>155?C.hot:C.mute,'left');
+  u.T(`calor acumulado: ${esc?'?':si(PT.Q,'J')}`,px,240,12,C.mute,'left');
+  slider(g,u,'e',20,400,400,PT.E,0,30,.5,C.hot,`tensão da fonte · ${fmtV(PT.E)} · arraste`,v=>{if(v!==PT.E){PT.E=v;zeraQ();}});
+  if(!esc)btn(g,u,'dobV',436,400,140,28,'dobrar V (4× P)',false,PT.E<=0||PT.E>15);
+  if(!esc)btnPop(g,u,'rp',592,400,288,`${fR(RP.R)} · ${RP.tec.toUpperCase()} · ${nomeW(RP)}`,'resistor (ou clique nele)');
+  if(PT.q)btn(g,u,'troca',20,462,180,30,'trocar o resistor',true);
+  desenhaSel(g);}
+function botaoPot(k){zeraQ();if(k==='e-')PT.E=passoSL(PT.E,-1,0,30,.5);else if(k==='e+')PT.E=passoSL(PT.E,1,0,30,.5);else if(k==='dobV'&&PT.E>0&&PT.E<=15)PT.E=+(PT.E*2).toFixed(1);else if(k==='troca'){PT.q=false;PT.T=25;}}
+function gPot(){const esc=esc_(),Vm=30,pts=[];for(let k=0;k<=120;k++){const v=Vm*k/120;pts.push([v,v*v/RP.R]);}const Pn=potW(RP),pm=Math.max(Pn*2.6,Math.min(Vm*Vm/RP.R,Pn*6));
+  const op={t0:0,W:Vm,zero:0,xlab:'V',fx:v=>vir(v.toFixed(0))+' V',panels:[{lab:'potência no resistor × tensão',un:'W',min:0,max:pm,fy:v=>si(v,'W',2),ser:[serV(esc?'':'P = V² ÷ R',C.hot,esc?[]:pts)],refs:[{y:Pn,t:'potência nominal'},{y:Pn/2,t:'metade: margem recomendada'}]}]};
+  const gg=plotT(op),u=mk(gg),P=op.panels[0];if(!esc)u.P(GB.x0+PT.E/Vm*(GB.x1-GB.x0),P.Y(Math.min(pm,PT.q?0:PT.E*PT.E/RP.R)),GB.det?5.5:4,C.hot);
+  leg('A potência cresce com o quadrado da tensão (P = V² ÷ R): dobrando V, a corrente dobra e a potência quadruplica.');}
+function gPotT(){const esc=esc_();if(esc){const g=quadroG(),u=mk(g);u.T('valores escondidos durante a tarefa',(GB.x0+GB.x1)/2,(GB.yT+GB.yB)/2,GB.det?16:12,C.mute,'center',C.text);leg('Responda pelas contas.');return;}
+  const t1=PT.t,t0=Math.max(0,t1-60),h=PT.hist.filter(p=>p[0]>=t0).map(p=>[p[0]-t0,p[1]]),ts=PT.q?25:Tss(),tm=Math.max(200,Math.min(400,Math.max(ts,PT.T)*1.15));
+  const op={t0:0,W:60,zero:0,xlab:'t',fx:v=>Math.round(v)+' s',panels:[{lab:'temperatura do corpo do resistor',un:'°C',min:0,max:tm,fy:v=>Math.round(v)+' °C',ser:[serV('últimos 60 s',C.hot,h)],refs:[{y:Math.min(ts,tm),t:`regime: ${Math.round(ts)} °C`},{y:155,t:'limite do corpo (155 °C)'},{y:Math.min(320,tm),t:'queima'}]}]};
+  const gg=plotT(op),u=mk(gg);if(h.length)u.P(GB.x0+h[h.length-1][0]/60*(GB.x1-GB.x0),op.panels[0].Y(Math.min(tm,PT.T)),GB.det?5.5:4,C.hot);
+  leg(`A temperatura sobe até o regime, ΔT = Rth · P. Com Rth = ${Math.round(rth())} °C/W, o resistor de ${nomeW(RP)} sobe ${Math.round(rth()*Pr())} °C acima do ambiente.`);}
+function textoPot(){const P=Pr(),I=PT.E/RP.R,nome=nomeW(RP),Pn=potW(RP);
+  if(PT.q)return ['resistor queimado',`O resistor de ${nome} passou muito da potência nominal, chegou a mais de 320 °C e abriu. Troque o resistor e escolha uma potência nominal de pelo menos o dobro da dissipada.`];
+  if(PT.E<=0)return ['fonte em 0 V','Arraste a tensão da fonte para o resistor dissipar potência.'];
+  const h=`P = ${fP(P)} · ${Math.round(PT.T)} °C`,p=`P = V · I = ${fmtV(PT.E)} × ${fmtI(I)} = ${fP(P)} (ou V² ÷ R). Clique em “dobrar V” para ver a potência multiplicar por 4. Com ${nome}, o corpo tende a ${Math.round(Tss())} °C${Tss()>320?', acima do limite: vai queimar':''}.`;
+  if(P>Pn)av(1,`Acima da potência nominal (${nome}): o resistor vai superaquecer e queimar.`);else if(P>Pn/2)av(1,`Acima da metade da potência nominal: use um de ${(PTHP.find(x=>x[0]>=2*P)||PTHP[6])[1]} ou mais.`);else if(P>.01)av(0,`Dentro da margem: menos da metade dos ${nome}.`);
+  return [h,p];}
+
+/* ===================== ABA 3: 2ª LEI NA PRÁTICA (CABO DA EXTENSÃO) ===================== */
+const MAT=[['cu','cobre',.0172,.0039],['al','alumínio',.0282,.004],['nicr','níquel-cromo',1.1,.0004],['w','tungstênio',.056,.0045]];
+const FI={m:'cu',L:20,A:1.5,T:20,I:10};
+const matDe=k=>MAT.find(m=>m[0]===k);
+const Rfio=(m,L,A,T)=>{const [, ,rho,al]=matDe(m);return rho*L/A*(1+al*(T-20));};
+function cenaL2(){const VH=530,g=prepCena($('#cir'),VW,VH),u=mk(g),m=matDe(FI.m),R=Rfio(FI.m,FI.L,FI.A,FI.T),dV=Math.min(127,R*FI.I),Vc=Math.max(0,127-dV),Pc=dV*FI.I,esc=esc_();HIT=[];
+  const cor={cu:'#c46a2b',al:'#9aa3ad',nicr:'#7d7368',w:'#5d6470'}[FI.m];
+  const th=Math.max(2,Math.min(16,3.2*Math.sqrt(FI.A))),x0=120,x1=560,y1=110,y2=210;
+  // tomada 127 V à esquerda
+  g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.roundRect(36,110,70,100,10);g.stroke();
+  u.T('tomada',71,146,11.5,C.mute);u.T('127 V',71,168,14,C.ink);
+  // cabo (ida e volta = comprimento total L)
+  const quente=Math.max(0,Math.min(1,(FI.T-40)/260 + Pc/150));
+  if(quente>.08){g.save();g.globalAlpha=.15+.45*quente;g.strokeStyle=C.hot;g.lineWidth=th+10;g.beginPath();g.moveTo(x0,y1);g.lineTo(x1,y1);g.moveTo(x0,y2);g.lineTo(x1,y2);g.stroke();g.restore();}
+  u.L([[106,136],[x0,y1],[x1,y1]],C.f?C.ink:cor,th);u.L([[106,184],[x0,y2],[x1,y2]],C.f?C.ink:cor,th);
+  if(FI.I>0){fluxo(g,'c1',[[x0,y1],[x1,y1]],FI.I/12);fluxo(g,'c2',[[x1,y2],[x0,y2]],FI.I/12);}
+  u.T(`cabo de ${m[1]} · L = ${vir(FI.L)} m · A = ${vir(FI.A)} mm² · ${FI.T} °C`,(x0+x1)/2,y1-28,12.5,C.ink);
+  u.T(`R do cabo = ${esc?'?':fR(R)}`,(x0+x1)/2,(y1+y2)/2,14,dV>5?C.hot:C.ink);
+  // carga à direita
+  g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.roundRect(x1+10,110,110,100,10);g.stroke();
+  u.T('carga',x1+65,138,12,C.mute);u.T(`${vir(FI.I)} A`,x1+65,160,15,C.ink);u.T(esc?'?':`chega ${fmtV(Vc)}`,x1+65,184,12.5,dV>5?C.hot:C.ink);
+  // barra de tensão: 127 V = carga + queda no cabo
+  const bx=120,bw=560,by=286,fC=Vc/127,fQ=dV/127;
+  u.T('onde vai a tensão da tomada (127 V):',bx,by-18,11.5,C.mute,'left');
+  g.fillStyle=C.band;g.fillRect(bx,by,bw*fC,24);g.fillStyle=C.hot;g.fillRect(bx+bw*fC,by,bw*fQ,24);g.strokeStyle=C.ink;g.lineWidth=1.2;g.strokeRect(bx,by,bw,24);
+  if(fC>.18)u.T(`na carga: ${esc?'?':fmtV(Vc)}`,bx+bw*fC/2,by+12,12,C.ink);
+  if(fQ>.12)u.T(`no cabo: ${esc?'?':fmtV(dV)}`,bx+bw*fC+bw*fQ/2,by+12,11.5,C.bg);
+  u.T(FI.I>0?`queda no cabo: ΔV = R · I = ${esc?'?':fV(dV)} (${esc?'?':pct(dV/127)}) · calor perdido no cabo: P = R · I² = ${esc?'?':fP(Pc)}`:'sem corrente: sem queda de tensão no cabo',bx,by+42,12.5,dV>5?C.hot:C.mute,'left',C.mono,740);
+  if(!esc)pills(g,u,'m',20,388,520,MAT.map(([k,t])=>[k,t,FI.m===k]),'material do fio');
+  stpPK(g,u,'FI.L',560,388,320,'comprimento total L');stpPK(g,u,'FI.A',20,450,260,'seção A');stpPK(g,u,'FI.I',300,450,240,'corrente da carga');
+  slider(g,u,'t',560,450,320,FI.T,-20,400,10,C.hot,`temperatura · ${FI.T} °C · arraste`,v=>{FI.T=v;});
+  desenhaSel(g);}
+function botaoL2(k){if(k.startsWith('m-'))FI.m=k.slice(2);else if(k==='t-')FI.T=passoSL(FI.T,-1,-20,400,10);else if(k==='t+')FI.T=passoSL(FI.T,1,-20,400,10);}
+const escGraf=()=>{const g=quadroG(),u=mk(g);u.T('valores escondidos durante a tarefa',(GB.x0+GB.x1)/2,(GB.yT+GB.yB)/2,GB.det?16:12,C.mute,'center',C.text);leg('Responda pelas contas.');};
+function gL2L(){if(esc_())return escGraf();const pts=[];for(let k=0;k<=100;k++)pts.push([k,Rfio(FI.m,k,FI.A,FI.T)]);const Rm=Rfio(FI.m,100,FI.A,FI.T)*1.1;
+  const op={t0:0,W:100,zero:0,xlab:'L',fx:v=>vir(v.toFixed(0))+' m',panels:[{lab:'resistência × comprimento',un:'Ω',min:0,max:Rm,fy:v=>si(v,'Ω',2),ser:[serV(`${matDe(FI.m)[1]}, ${vir(FI.A)} mm²`,C.hot,pts)]}]};
+  const gg=plotT(op),u=mk(gg);u.P(GB.x0+FI.L/100*(GB.x1-GB.x0),op.panels[0].Y(Rfio(FI.m,FI.L,FI.A,FI.T)),GB.det?5.5:4,C.hot);leg('A resistência é proporcional ao comprimento: dobrando o fio, a resistência dobra.');}
+function gL2A(){if(esc_())return escGraf();const pts=[];for(let k=0;k<=200;k++){const A=.5+9.5*k/200;pts.push([A,Rfio(FI.m,FI.L,A,FI.T)]);}const Rm=Rfio(FI.m,FI.L,.5,FI.T)*1.05;
+  const op={t0:0,W:10,zero:0,xlab:'A',fx:v=>vir(v.toFixed(1))+' mm²',panels:[{lab:'resistência × seção',un:'Ω',min:0,max:Rm,fy:v=>si(v,'Ω',2),ser:[serV(`${matDe(FI.m)[1]}, ${vir(FI.L)} m`,C.hot,pts)]}]};
+  const gg=plotT(op),u=mk(gg);u.P(GB.x0+FI.A/10*(GB.x1-GB.x0),op.panels[0].Y(Math.min(Rm,Rfio(FI.m,FI.L,FI.A,FI.T))),GB.det?5.5:4,C.hot);leg('A resistência é inversamente proporcional à seção: dobrando a área, a resistência cai à metade.');}
+function gL2T(){if(esc_())return escGraf();const R20=Rfio(FI.m,FI.L,FI.A,20),ser=MAT.map(m=>{const pts=[];for(let T=-20;T<=400;T+=10)pts.push([T+20,R20*(1+m[3]*(T-20))]);return serV(m[1],m[0]===FI.m?C.hot:C.mute,pts,m[0]===FI.m?null:[4,4]);});
+  const Rm=R20*(1+.0045*380)*1.05,op={t0:0,W:420,zero:0,xlab:'T',fx:v=>Math.round(v-20)+' °C',panels:[{lab:'resistência × temperatura',un:'Ω',min:0,max:Rm,fy:v=>si(v,'Ω',2),ser,refs:[{y:R20,t:'R20'}]}]};
+  const gg=plotT(op),u=mk(gg);u.P(GB.x0+(FI.T+20)/420*(GB.x1-GB.x0),op.panels[0].Y(Rfio(FI.m,FI.L,FI.A,FI.T)),GB.det?5.5:4,C.hot);
+  leg('Nos metais, a resistência sobe com a temperatura: R = R20 · (1 + α · (T − 20)).');}
+function textoL2(){const m=matDe(FI.m),R=Rfio(FI.m,FI.L,FI.A,FI.T),dV=R*FI.I;
+  const h=`R = ${fR(R)} · queda ${fV(dV)}`,p=`Um cabo de ${vir(FI.L)} m de ${m[1]} com ${vir(FI.A)} mm² a ${FI.T} °C tem ${fR(R)}.${FI.I>0?` Com ${vir(FI.I)} A, derruba ${fV(dV)} (${pct(dV/127)}) e desperdiça ${fP(R*FI.I*FI.I)} em calor no próprio fio.`:''}`;
+  if(FI.I>0&&dV>.04*127&&FI.m!=='nicr')av(1,'Queda acima de 4% de 127 V: o cabo está fino ou longo demais para essa corrente.');
+  return [h,p];}
+
+/* ===================== ABA 4: ENERGIA E CONSUMO =====================
+   Chaleira, motor, LED × chuveiro, outros aparelhos com relógio, carga genérica na tomada (com o cabo da 2ª lei) e powerbank. */
+const CVL=[[.25,'¼ CV',.6],[.5,'½ CV',.68],[1,'1 CV',.75],[2,'2 CV',.8],[3,'3 CV',.82]];
+const DEVS=[['fryer','air fryer'],['sec','secador'],['note','carregador 65 W'],['micro','micro-ondas'],['gela','geladeira']],SECN=[['frio',60],['morno',900],['quente',1900]];
+const GTL=[1,5,10,15,30,60,90,120,180,240,360,480,720,1440],GDL=[1,7,30,365],GLL=[5,10,20,40,60],PBL=[2600,5000,10000,20000,30000];
+const PBC=[['cel','celular carregando',10],['lant','lanterna LED',1],['vent','ventilador USB',2.5],['fone','fone bluetooth',.5],['rot','roteador Wi-Fi',6],['note','notebook (USB-C)',45]];
+const EN={ap:'chal',run:false,vel:60,t:0,E:0,T:25,fim:false,hist:[],cv:.5,hLed:10,mChuv:15,dev:'fryer',sec:'quente',gen:1000,genu:'W',gT:60,gD:30,gL:20,gA:1.5,pb:10000,pbl:{cel:true},pbE:0};
+const TARIFA=.8,CAGUA=4186,CV=735.5,HP=745.7,BTUH=.29307,VPB=3.7,ETAPB=.85;
+const UE={J:[1,'J'],kJ:[1e3,'kJ'],MJ:[1e6,'MJ'],Wh:[3600,'Wh'],kWh:[3.6e6,'kWh'],cal:[4.186,'cal'],kcal:[4186,'kcal']};
+const UP={W:[1,'W'],kW:[1e3,'kW'],CV:[CV,'CV'],HP:[HP,'HP'],'BTU/h':[BTUH,'BTU/h']};
+const UT={s:[1,'s'],min:[60,'min'],h:[3600,'h'],dia:[86400,'dias']};
+const num3=v=>{if(!isFinite(v))return '—';const a=Math.abs(v);if(a>=1e9||(a<1e-3&&a>0))return vir(v.toExponential(2)).replace('e','×10^');return a>=1000?Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' '):vir((+v.toPrecision(3)).toString());};
+const emE=(j,u)=>`${num3(j/UE[u][0])} ${UE[u][1]}`,emP=(w,u)=>`${num3(w/UP[u][0])} ${UP[u][1]}`;
+const hms=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return h?`${h} h ${String(m).padStart(2,'0')} min`:`${m} min ${String(s).padStart(2,'0')} s`;};
+const fMin=m=>m<60?`${m} min`:m%60?`${Math.floor(m/60)} h ${m%60} min`:`${m/60} h`,fDias=d=>d===1?'1 dia':d===365?'1 ano':`${d} dias`;
+// aparelhos: potência nominal, potência no instante t (termostato, compressor) e o que vai para o uso
+const fryOn=t=>t<180||((t-180)%36)<20,gelaOn=t=>(t%1800)<720;
+function devNom(k){return {fryer:1500,sec:SECN.find(x=>x[0]===EN.sec)[1],note:65/.88,micro:1400,gela:150}[k||EN.dev];}
+function devP(t){const k=EN.dev;if(k==='fryer')return fryOn(t)?1500:0;if(k==='gela')return gelaOn(t)?150:0;return devNom(k);}
+function potEN(t){if(EN.ap==='chal')return 1200;if(EN.ap==='motor'){const c=CVL.find(x=>x[0]===EN.cv);return EN.cv*CV/c[2];}if(EN.ap==='ap')return devP(t===undefined?EN.t:t);if(EN.ap==='pb')return pbP();return 0;}
+const pbP=()=>PBC.reduce((s,c)=>s+(EN.pbl[c[0]]?c[2]:0),0),pbWh=()=>EN.pb*VPB/1000,pbUtil=()=>pbWh()*ETAPB;
+const tFerver=()=>1*CAGUA*75/(.9*1200);
+function zeraEN(){Object.assign(EN,{run:false,t:0,E:0,T:25,fim:false,hist:[],pbE:0});}
+function setAp(k){EN.ap=k;S.sub.en=k;zeraEN();}
+let TE=agora();
+function passoEN(dt){if(!EN.run||dt<=0||['comp','gen'].includes(EN.ap))return;let n=Math.ceil(dt),h_=dt/n;
+  for(let i=0;i<n&&EN.run;i++){const P=potEN(EN.t);EN.t+=h_;EN.E+=P*h_;
+    if(EN.ap==='chal'){EN.T+=.9*1200*h_/(1*CAGUA);if(EN.T>=100){EN.T=100;EN.run=false;EN.fim=true;}}
+    if(EN.ap==='pb'){EN.pbE+=P*h_/3600;if(EN.pbE>=pbUtil()){EN.pbE=pbUtil();EN.run=false;EN.fim=true;}}}
+  const h=EN.hist;if(!h.length||EN.t-h[h.length-1][0]>Math.max(1,EN.vel*.2))h.push([EN.t,EN.E,EN.T,EN.pbE]);}
+function relogio(g,u,y,fimTxt){btn(g,u,'run',20,y,140,30,EN.run?'pausar':EN.fim?fimTxt:'ligar',EN.run,EN.fim);
+  pills(g,u,'vel',180,y,340,[[1,'× 1',EN.vel===1],[60,'× 60',EN.vel===60],[600,'× 600',EN.vel===600],[3600,'× 3600',EN.vel===3600]],'velocidade do relógio');
+  btn(g,u,'zera',540,y,130,30,'reiniciar',false);}
+const custo=E=>'R$ '+vir((E/3.6e6*TARIFA).toFixed(E/3.6e6*TARIFA<1?3:2));
+function tomada(g,u,x,y){g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.roundRect(x,y,70,100,10);g.stroke();u.T('tomada',x+35,y+36,11.5,C.mute);u.T('127 V',x+35,y+58,14,C.ink);}
+function caixa2(g,x,y,w,h,r){g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.roundRect(x,y,w,h,r||10);g.stroke();}
+function zig(u,x,y,n,q){const zz=[];for(let i=0;i<=n;i++)zz.push([x+i*14,y+(i%2?0:12)]);u.L(zz,q?C.hot:C.ink,q?2.6:1.6);}
+function desenhaDev(g,u){const k=EN.dev,on=EN.run&&devP(EN.t)>0,a=agora();tomada(g,u,20,160);u.L([[90,190],[130,190]],C.ink,2);u.L([[90,230],[130,230]],C.ink,2);
+  if(k==='fryer'){caixa2(g,130,100,180,230,18);caixa2(g,150,200,140,110,8);u.T('cesto',220,290,11,C.mute);zig(u,160,160,8,on);
+    if(on)for(let i=0;i<4;i++){const t=(a*1.5+i/4)%1;g.save();g.globalAlpha=.6*(1-t);g.strokeStyle=C.hot;g.lineWidth=1.6;g.beginPath();g.arc(220,240,20+t*40,Math.PI*1.1,Math.PI*1.9);g.stroke();g.restore();}
+    u.T(!EN.run?'desligada':EN.t<180?'pré-aquecendo':on?'termostato: resistência ligada':'termostato: resistência desligada',220,352,11.5,on?C.hot:C.mute,'center',C.mono,260);}
+  else if(k==='sec'){caixa2(g,130,140,180,80,40);caixa2(g,150,210,40,100,8);g.strokeRect(310,155,30,50);zig(u,190,170,6,on&&EN.sec!=='frio');
+    if(on)for(let i=0;i<5;i++){const t=(a*2+i/5)%1;u.L([[348+t*40,162+i*9],[362+t*40,162+i*9]],EN.sec==='frio'?C.mute:C.hot,1.6);}u.T(`nível ${EN.sec}`,220,340,12,on?C.hot:C.mute);}
+  else if(k==='note'){caixa2(g,130,180,110,70,8);u.T('fonte',185,206,12,C.ink);u.T('chaveada',185,226,11,C.mute);u.L([[240,215],[300,215],[300,160]],C.ink,2);
+    caixa2(g,230,80,150,80,6);u.L([[220,165],[390,165]],C.ink,3);u.T('notebook',305,120,12,C.ink);u.T('19,5 V · 3,33 A = 65 W',305,280,11.5,on?C.hot:C.mute);}
+  else if(k==='micro'){caixa2(g,130,120,220,160,10);g.strokeRect(146,136,140,128);u.L([[300,140],[300,260]],C.mute,1);
+    const an=on?a*2:0;g.beginPath();g.ellipse(216,240,50,10,0,0,7);g.stroke();u.L([[216+30*Math.cos(an),240+6*Math.sin(an)],[216-30*Math.cos(an),240-6*Math.sin(an)]],on?C.hot:C.mute,1.4);
+    if(on)for(let i=0;i<3;i++){const t=(a+i/3)%1;g.save();g.globalAlpha=.7*(1-t);g.strokeStyle=C.hot;g.lineWidth=1.4;g.beginPath();g.arc(216,200,10+t*40,Math.PI*1.15,Math.PI*1.85);g.stroke();g.restore();}
+    u.T('1400 W da tomada · 900 W no alimento',240,306,11.5,on?C.hot:C.mute,'center',C.mono,260);}
+  else{caixa2(g,150,70,150,270,8);u.L([[150,160],[300,160]],C.ink,1.6);u.L([[286,90],[286,140]],C.ink,2.4);u.L([[286,180],[286,240]],C.ink,2.4);
+    g.beginPath();g.arc(225,315,16,0,7);g.fillStyle=on?C.hot:C.bg;g.fill();g.stroke();u.T('compressor',225,352,11.5,on?C.hot:C.mute);u.T(on?'ligado':'desligado',320,315,11,on?C.hot:C.mute,'left');}}
+function cenaEn(){const VH=540,g=prepCena($('#cir'),VW,VH),u=mk(g),t=agora(),dt=Math.min(.25,t-TE);TE=t;if(!S.congela)passoEN(dt*EN.vel);const esc=esc_();HIT=[];
+  if(!esc)pills(g,u,'ap',20,14,860,[['chal','chaleira'],['motor','motor (CV)'],['comp','LED × chuveiro'],['ap','aparelhos'],['gen','carga genérica'],['pb','powerbank']].map(([k,t_])=>[k,t_,EN.ap===k]),'');
+  if(EN.ap==='chal'){
+    const f=Math.min(1,(EN.T-25)/75);g.save();g.globalAlpha=.15+.45*f;g.fillStyle=C.hot;g.fillRect(112,150,176,150);g.restore();
+    g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.roundRect(110,90,180,212,14);g.stroke();u.L([[112,150],[288,150]],C.mute,1.2,[5,4]);
+    g.beginPath();g.moveTo(290,130);g.quadraticCurveTo(336,130,336,190);g.quadraticCurveTo(336,250,290,250);g.stroke();
+    zig(u,130,280,10,EN.run);
+    u.T(`água: ${esc?'?':vir(EN.T.toFixed(1))+' °C'}`,200,120,15,EN.T>40?C.hot:C.mute);u.T('1 L · 1200 W · η = 90%',200,230,12,C.mute);
+    if(EN.fim)u.T('ferveu: o termostato desligou',200,330,12,C.hot);
+    const x=410;
+    barra(g,u,x,110,450,18,(EN.T-25)/75,C.hot,'aquecimento (25 °C → 100 °C)',esc?'?':`${vir(EN.T.toFixed(1))} °C`);
+    leituras(u,x,162,450,[['tempo ligado',hms(EN.t)],['energia elétrica (E = P · t)',esc?'?':emE(EN.E,'kJ')+' · '+emE(EN.E,'kWh'),1],['calor na água (Q = m · c · ΔT)',esc?'?':emE(1*CAGUA*(EN.T-25),'kJ')],['custo (R$ 0,80/kWh)',esc?'?':custo(EN.E)]]);
+    relogio(g,u,420,'ferveu');
+  }else if(EN.ap==='motor'){
+    const c=CVL.find(x=>x[0]===EN.cv),Pm=EN.cv*CV,Pe=Pm/c[2],Pper=Pe-Pm;
+    g.strokeStyle=C.ink;g.lineWidth=2;g.beginPath();g.roundRect(90,130,160,120,10);g.stroke();u.T('motor elétrico',170,154,12,C.mute);
+    const an=EN.run?agora()*12:0;g.beginPath();g.arc(170,202,30,0,7);g.stroke();for(let i=0;i<4;i++){const q_=an+i*Math.PI/2;u.L([[170,202],[170+26*Math.cos(q_),202+26*Math.sin(q_)]],EN.run?C.hot:C.ink,2);}
+    u.L([[250,198],[320,198]],C.ink,5);u.T(`${c[1]} no eixo`,170,272,13,C.ink);
+    const x=380,w=480;
+    barra(g,u,x,110,w,20,1,C.ink,'potência elétrica puxada da rede (P = Pm ÷ η)',esc?'?':fP(Pe));
+    g.fillStyle=C.hot;g.fillRect(x+w*c[2],110,w*(1-c[2]),20);
+    u.T(`eixo: ${esc?'?':fP(Pm)} (${pct(c[2])})`,x+8,144,11.5,C.ink,'left');u.T(`perdas (calor): ${esc?'?':fP(Pper)}`,x+w-8,144,11.5,C.hot,'right');
+    leituras(u,x,186,w,[['tempo ligado',hms(EN.t)],['energia consumida',esc?'?':emE(EN.E,'kWh')+' · '+emE(EN.E,'kJ'),1],['custo (R$ 0,80/kWh)',esc?'?':custo(EN.E)]]);
+    if(!esc)pills(g,u,'cv',20,370,460,CVL.map(x=>[x[0],x[1],EN.cv===x[0]]),'potência mecânica no eixo');
+    relogio(g,u,440,'—');
+  }else if(EN.ap==='comp'){
+    const eLed=9*EN.hLed*30/1000,eChuv=5500*(EN.mChuv/60)*30/1000,em=Math.max(eLed,eChuv,10);
+    u.T('por que a conta cobra energia (kWh) e não potência (W)?',40,78,14,C.ink,'left',C.text);
+    barra(g,u,40,124,820,26,eLed/em,C.ink,`lâmpada LED 9 W · ${EN.hLed} h/dia × 30 dias`,`${vir(eLed.toFixed(1))} kWh · R$ ${vir((eLed*TARIFA).toFixed(2))}`);
+    barra(g,u,40,194,820,26,eChuv/em,C.hot,`chuveiro 5500 W · ${EN.mChuv} min/dia × 30 dias`,`${vir(eChuv.toFixed(1))} kWh · R$ ${vir((eChuv*TARIFA).toFixed(2))}`);
+    u.T(`o chuveiro tem ${Math.round(5500/9)} vezes mais potência, mas fica ligado muito menos tempo`,40,256,12.5,C.mute,'left');
+    u.T(`diferença no mês: R$ ${vir((Math.abs(eChuv-eLed)*TARIFA).toFixed(2))} (tarifa de R$ ${vir(TARIFA.toFixed(2))}/kWh)`,40,280,13,C.ink,'left');
+    slider(g,u,'hled',20,380,410,EN.hLed,1,24,1,C.ink,`LED ligado · ${EN.hLed} h por dia`,v=>{EN.hLed=v;});
+    slider(g,u,'mchuv',460,380,420,EN.mChuv,5,60,5,C.hot,`chuveiro ligado · ${EN.mChuv} min por dia`,v=>{EN.mChuv=v;});
+  }else if(EN.ap==='ap'){
+    desenhaDev(g,u);const Pn=devNom(),x=420,w=440,k=EN.dev,med=EN.t>0?EN.E/EN.t:0;
+    const L=[['potência nominal',esc?'?':fP(Pn)],['corrente: I = P ÷ V',esc?'?':fmtI(Pn/127)],['tempo ligado',hms(EN.t)],['energia consumida (E = P · t)',esc?'?':emE(EN.E,'kJ')+' · '+emE(EN.E,'kWh'),1],['custo (R$ 0,80/kWh)',esc?'?':custo(EN.E)]];
+    if(k==='fryer'||k==='gela')L.push(['potência média: E ÷ t',EN.t>0&&!esc?fP(med):'—']);
+    if(k==='note')L.push(['saída 65 W · perda na fonte',esc?'?':fP(Pn-65)]);
+    if(k==='micro')L.push(['no alimento (η = 64%) · perda',esc?'?':`900 W · ${fP(500)}`]);
+    leituras(u,x,90,w,L);
+    if(!esc)pills(g,u,'dev',20,380,660,DEVS.map(([k_,t_])=>[k_,t_,EN.dev===k_]),'aparelho');
+    if(k==='sec'&&!esc)pills(g,u,'sec',700,380,180,SECN.map(([k_])=>[k_,k_,EN.sec===k_]),'nível');
+    relogio(g,u,444,'—');
+  }else if(EN.ap==='gen'){
+    const P=EN.gen,I=P/127,Rc=Rfio('cu',EN.gL,EN.gA,20),dV=Rc*I,Pc=Rc*I*I,tD=EN.gT*60,Ed=P*tD,Et=Ed*EN.gD,x0=120,x1=560,y1=110,y2=210,th=Math.max(2,Math.min(12,3.2*Math.sqrt(EN.gA)));
+    tomada(g,u,36,110);u.L([[106,136],[x0,y1],[x1,y1]],C.f?C.ink:'#c46a2b',th);u.L([[106,184],[x0,y2],[x1,y2]],C.f?C.ink:'#c46a2b',th);
+    fluxo(g,'g1',[[x0,y1],[x1,y1]],Math.min(1,I/12));fluxo(g,'g2',[[x1,y2],[x0,y2]],Math.min(1,I/12));
+    u.T(`cabo de cobre · L = ${EN.gL} m (ida e volta) · A = ${vir(EN.gA)} mm² · R = ${esc?'?':fR(Rc)}`,(x0+x1)/2,y1-26,12,C.ink,'center',C.mono,440);
+    u.T(`I = P ÷ V = ${esc?'?':fmtI(I)}`,(x0+x1)/2,(y1+y2)/2,14,I>10?C.hot:C.ink);
+    caixa2(g,x1+10,110,150,100,10);u.T('carga',x1+85,134,12,C.mute);u.T(emP(P,EN.genu),x1+85,160,16,C.hot,'center',C.mono,140);u.T(`${fMin(EN.gT)} por dia`,x1+85,186,11.5,C.mute,'center',C.mono,140);
+    leituras(u,120,262,560,[['energia por dia: E = P · t',esc?'?':emE(Ed,'kWh')+' · '+emE(Ed,'MJ')],[`energia em ${fDias(EN.gD)}`,esc?'?':emE(Et,'kWh'),1],[`custo em ${fDias(EN.gD)} (R$ 0,80/kWh)`,esc?'?':custo(Et)],['perdido no cabo no período (R · I² · t)',esc?'?':emE(Pc*tD*EN.gD,'kWh')+` · queda de ${fV(dV)}`]]);
+    if(!esc){u.T('potência da carga (clique e digite)',24,371,11.5,C.mute,'left');campo(g,u,'gen',20,380,200,40,emP(P,EN.genu),false,n=>{EN.gen=Math.max(.1,n*UP[EN.genu][0]);},false);
+      pills(g,u,'genu',232,386,248,['W','kW','CV','HP'].map(k=>[k,k,EN.genu===k]),'');}
+    stp(g,u,'gt',500,386,380,'tempo ligado por dia',fMin(EN.gT));
+    stp(g,u,'gd',20,454,220,'período',fDias(EN.gD));stp(g,u,'gl',260,454,250,'comprimento do cabo',`${EN.gL} m`);
+    pills(g,u,'ga',530,454,350,[1.5,2.5,4,6].map(a=>[a,`${vir(a)} mm²`,EN.gA===a]),'seção do cabo');
+  }else{
+    const P=pbP(),util=pbUtil(),rest=Math.max(0,1-EN.pbE/util),aut=P>0?util/P*3600:Infinity;
+    caixa2(g,60,100,170,220,16);const hb=188*rest;g.fillStyle=rest<.15?C.hot:C.f?'#0f5a28':'#cfe8d6';g.fillRect(76,116+188-hb,138,hb);g.strokeStyle=C.mute;g.lineWidth=1;g.strokeRect(76,116,138,188);
+    u.T(`${num3(EN.pb)} mAh`,145,92-12,13,C.ink);u.T(esc?'?':`${Math.round(rest*100)}%`,145,210,24,rest<.15?C.hot:C.ink);u.T(`${vir(VPB)} V · ${vir(pbWh().toFixed(1))} Wh`,145,340,11.5,C.mute);
+    u.L([[230,210],[300,210]],C.ink,2.4);u.T('USB 5 V',265,196,10.5,C.mute);
+    PBC.forEach(([k,t_,p],i)=>{const y=94+i*42,on=!!EN.pbl[k];u.L([[300,210],[300,y+14],[320,y+14]],on?C.hot:C.dim,on?1.8:1);if(on&&EN.run)fluxo(g,'pb'+k,[[230,210],[300,210],[300,y+14],[320,y+14]],.4);btn(g,u,'pl-'+k,320,y,230,28,`${t_} · ${vir(p)} W`,on);});
+    leituras(u,580,96,300,[['energia armazenada',`${vir(pbWh().toFixed(1))} Wh`],['útil (85% chega aos 5 V)',esc?'?':`${vir(util.toFixed(1))} Wh`],['potência das cargas',esc?'?':fP(P)],['corrente na bateria',esc?'?':fmtI(P/ETAPB/VPB)],['autonomia: E ÷ P',esc?'?':P>0?hms(aut):'—',1],['tempo ligado',hms(EN.t)],['energia entregue',emE(EN.pbE*3600,'Wh')]]);
+    stpPK(g,u,'EN.pb',580,264,300,'capacidade');
+    relogio(g,u,444,'descarregou');
+  }
+  desenhaSel(g);}
+const passoL=(L,v,d)=>L[Math.max(0,Math.min(L.length-1,L.indexOf(v)+d))];
+function botaoEn(k){if(k.startsWith('ed-')){editar(k.slice(3));return;}if(k==='run'){if(!EN.fim&&!(EN.ap==='pb'&&pbP()===0))EN.run=!EN.run;}else if(k==='zera')zeraEN();else if(k.startsWith('vel-'))EN.vel=+k.slice(4);
+  else if(k.startsWith('ap-'))setAp(k.slice(3));else if(k.startsWith('cv-')){EN.cv=+k.slice(3);zeraEN();}else if(k.startsWith('dev-')){EN.dev=k.slice(4);zeraEN();}else if(k.startsWith('sec-'))EN.sec=k.slice(4);
+  else if(k.startsWith('genu-'))EN.genu=k.slice(5);else if(k==='gt-'||k==='gt+')EN.gT=passoL(GTL,EN.gT,k==='gt+'?1:-1);else if(k==='gd-'||k==='gd+')EN.gD=passoL(GDL,EN.gD,k==='gd+'?1:-1);
+  else if(k==='gl-'||k==='gl+')EN.gL=passoL(GLL,EN.gL,k==='gl+'?1:-1);else if(k.startsWith('ga-'))EN.gA=+k.slice(3);
+  else if(k.startsWith('pl-')){const c=k.slice(3);EN.pbl[c]=!EN.pbl[c];if(pbP()===0)EN.run=false;}
+  else if(k==='hled-')EN.hLed=passoSL(EN.hLed,-1,1,24,1);else if(k==='hled+')EN.hLed=passoSL(EN.hLed,1,1,24,1);
+  else if(k==='mchuv-')EN.mChuv=passoSL(EN.mChuv,-1,5,60,5);else if(k==='mchuv+')EN.mChuv=passoSL(EN.mChuv,1,5,60,5);}
+function gEnE(){if(esc_())return escGraf();
+  if(EN.ap==='comp'){const sL=[],sC=[];for(let d=0;d<=30;d++){sL.push([d,9*EN.hLed*d/1000]);sC.push([d,5500*(EN.mChuv/60)*d/1000]);}
+    const em=Math.max(sL[30][1],sC[30][1],5)*1.1;
+    plotT({t0:0,W:30,zero:0,xlab:'dias',fx:v=>Math.round(v)+' d',panels:[{lab:'energia acumulada no mês',un:'kWh',min:0,max:em,fy:v=>vir(v.toFixed(1))+' kWh',ser:[serV('chuveiro',C.hot,sC),serV('LED',C.ink,sL)]}]});
+    leg('Energia acumulada ao longo de 30 dias: compare a inclinação das duas retas.');return;}
+  if(EN.ap==='gen'){const D=EN.gD,Ed=EN.gen*EN.gT*60/3.6e6,pts=[[0,0],[D,Ed*D]],Rc=Rfio('cu',EN.gL,EN.gA,20),I=EN.gen/127,pc=Rc*I*I*EN.gT*60/3.6e6;
+    plotT({t0:0,W:D,zero:0,xlab:'dias',fx:v=>vir(+v.toFixed(1))+' d',panels:[{lab:'energia acumulada',un:'kWh',min:0,max:Ed*D*1.1||1,fy:v=>si(v,'kWh',2),ser:[serV('carga',C.hot,pts),serV('perdida no cabo',C.mute,[[0,0],[D,pc*D]],[5,4])]}]});
+    leg(`Por dia, a carga consome ${num3(Ed)} kWh: a energia cresce em reta com os dias. Mais tempo ligado por dia, reta mais inclinada.`);return;}
+  if(EN.ap==='pb'){const util=pbUtil(),P=pbP(),aut=P>0?util/P*3600:3600,W=aut*1.1;
+    const op={t0:0,W,zero:0,xlab:'t',fx:v=>v>=3600?vir((v/3600).toFixed(1))+' h':Math.round(v/60)+' min',panels:[{lab:'carga restante',un:'%',min:0,max:110,fy:v=>Math.round(v)+'%',ser:[serV('previsto',C.mute,P>0?[[0,100],[aut,0]]:[[0,100],[W,100]],[5,4]),serV('medido',C.hot,EN.hist.map(p=>[p[0],100*(1-p[3]/util)]))]}]};
+    const gg=plotT(op),u=mk(gg);u.P(GB.x0+Math.min(W,EN.t)/W*(GB.x1-GB.x0),op.panels[0].Y(100*(1-EN.pbE/util)),GB.det?5.5:4,C.hot);
+    leg(P>0?`Com ${fP(P)} de carga, a bateria cai em reta e dura t = ${vir(util.toFixed(1))} Wh ÷ ${fP(P)} = ${hms(aut)}.`:'Ligue uma ou mais cargas para ver a bateria descarregar.');return;}
+  const P=EN.ap==='ap'?devNom():potEN(),W=Math.max(60,EN.ap==='chal'?tFerver()*1.15:EN.t*1.25),Em=P*W/3600;
+  const op={t0:0,W,zero:0,xlab:'t',fx:v=>v>=3600?vir((v/3600).toFixed(1))+' h':Math.round(v/60)+' min',panels:[{lab:'energia',un:'Wh',min:0,max:Em*1.05||1,fy:v=>si(v,'Wh',2),ser:[serV('E = P · t',C.mute,[[0,0],[W,Em]],[5,4]),serV('consumida',C.hot,EN.hist.map(p=>[p[0],p[1]/3600]))]}]};
+  const gg=plotT(op),u=mk(gg);u.P(GB.x0+Math.min(W,EN.t)/W*(GB.x1-GB.x0),op.panels[0].Y(EN.E/3600),GB.det?5.5:4,C.hot);
+  leg(EN.ap==='ap'&&(EN.dev==='fryer'||EN.dev==='gela')?'O termostato liga e desliga: a energia sobe em degraus e fica abaixo da reta da potência nominal.':`Com potência constante, a energia cresce em reta: ${fP(P)} = ${num3(P)} J/s = ${num3(P)} Wh por hora.`);}
+function gEnT(){if(esc_())return escGraf();
+  const tf=tFerver(),W=tf*1.15;
+  const op={t0:0,W,zero:0,xlab:'t',fx:v=>Math.round(v/60)+' min',panels:[{lab:'temperatura da água',un:'°C',min:0,max:110,fy:v=>Math.round(v)+' °C',ser:[serV('previsto',C.mute,[[0,25],[tf,100],[W,100]],[5,4]),serV('medido',C.hot,EN.hist.map(p=>[p[0],p[2]]))],refs:[{y:100,t:'fervura'}]}]};
+  const gg=plotT(op),u=mk(gg);u.P(GB.x0+Math.min(W,EN.t)/W*(GB.x1-GB.x0),op.panels[0].Y(EN.T),GB.det?5.5:4,C.hot);
+  leg(`De 25 °C a 100 °C, 1 L precisa de Q = 1 × 4186 × 75 = 314 kJ, e a chaleira de 1200 W (η = 90%) leva cerca de ${hms(tf)}.`);}
+function textoEn(){if(EN.ap==='chal')return [EN.fim?'água fervendo':EN.run?`aquecendo · ${vir(EN.T.toFixed(1))} °C`:'chaleira de 1200 W',`A água recebe Q = m · c · ΔT = 1 × 4186 × ${vir((EN.T-25).toFixed(1))} = ${emE(CAGUA*(EN.T-25),'kJ')}. Com rendimento de 90%, a chaleira puxou ${emE(EN.E,'kJ')} da tomada em ${hms(EN.t)}.`];
+  if(EN.ap==='motor'){const c=CVL.find(x=>x[0]===EN.cv),Pm=EN.cv*CV,Pe=Pm/c[2];return [`motor de ${c[1]}`,`O motor entrega ${c[1]} (${fP(Pm)}) no eixo. Com rendimento de ${pct(c[2])}, puxa P = ${fP(Pm)} ÷ ${vir(c[2])} = ${fP(Pe)} da rede elétrica — e é essa potência que entra na conta de luz.`];}
+  if(EN.ap==='ap'){const k=EN.dev,P=devNom();if(P/127>10)av(1,`Corrente de ${fmtI(P/127)}: acima de 10 A, pede tomada de 20 A.`);
+    const tx={fryer:`A air fryer tem 1500 W, mas o termostato liga e desliga a resistência depois do pré-aquecimento: consumiu ${emE(EN.E,'Wh')}, menos que potência × tempo (${emE(1500*EN.t,'Wh')}).`,
+      sec:`No frio, só o motor do ventilador funciona (60 W); no quente, a resistência leva o total a 1900 W, quase 15 A em 127 V. Em ${hms(EN.t)}, consumiu ${emE(EN.E,'Wh')}.`,
+      note:`A fonte entrega 19,5 V × 3,33 A = 65 W ao notebook. Com rendimento de 88%, puxa ${fP(P)} da tomada; a diferença vira calor na fonte. Em ${hms(EN.t)}, ${emE(EN.E,'Wh')}.`,
+      micro:`O micro-ondas puxa 1400 W da tomada, mas só cerca de 900 W viram calor no alimento (η ≈ 64%). Em ${hms(EN.t)}, consumiu ${emE(EN.E,'Wh')}.`,
+      gela:`O compressor de 150 W liga cerca de 40% do tempo (12 min a cada 30 min): a potência média é 60 W, cerca de 1,4 kWh por dia. Acelere o relógio para ver os ciclos.`}[k];
+    return [`${DEVS.find(d=>d[0]===k)[1]} · ${fP(P)}`,tx];}
+  if(EN.ap==='gen'){const P=EN.gen,I=P/127,Ed=P*EN.gT*60;if(I>10)av(1,`Corrente de ${fmtI(I)}: acima de 10 A, pede tomada de 20 A ou circuito próprio.`);
+    return [`E = ${emE(Ed*EN.gD,'kWh')} em ${fDias(EN.gD)}`,`Uma carga de ${emP(P,'W')} ligada ${fMin(EN.gT)} por dia consome E = P · t = ${emP(P,'W')} × ${vir(+(EN.gT/60).toFixed(3))} h = ${emE(Ed,'Wh')} por dia. Em ${fDias(EN.gD)}: ${emE(Ed*EN.gD,'kWh')}, ${custo(Ed*EN.gD)}. Digite outra potência ou mude o tempo ligado.`];}
+  if(EN.ap==='pb'){const P=pbP(),util=pbUtil();if(P===0)return ['nenhuma carga ligada','Escolha uma ou mais cargas para calcular a autonomia do powerbank.'];
+    const aut=util/P*3600;if(P>18)av(1,'Acima de 18 W, o powerbank precisa de saída USB-C com carga rápida (PD).');
+    return [`autonomia: ${hms(aut)}`,`${num3(EN.pb)} mAh × ${vir(VPB)} V = ${vir(pbWh().toFixed(1))} Wh guardados; com 85% de conversão para 5 V, sobram ${vir(util.toFixed(1))} Wh. Com ${fP(P)} de carga, t = E ÷ P = ${hms(aut)}. Dá para ${vir((util/17).toFixed(1))} cargas de um celular de 4 000 mAh (cerca de 17 Wh por carga).`];}
+  const eL=9*EN.hLed*30/1000,eC=5500*(EN.mChuv/60)*30/1000;
+  return [`LED ${vir(eL.toFixed(1))} kWh × chuveiro ${vir(eC.toFixed(1))} kWh`,`A conta de luz cobra energia (E = P · t), não potência. Ajuste as horas do LED e os minutos do chuveiro para comparar o consumo mensal.`];}
+function tabelaEn(){if(oc())return null;
+  if(EN.ap==='comp')return {t:'Resumo de energia',L:[['LED 9 W (mês)',`${vir((9*EN.hLed*30/1000).toFixed(1))} kWh`],['chuveiro 5500 W (mês)',`${vir((5500*(EN.mChuv/60)*30/1000).toFixed(1))} kWh`,1]]};
+  if(EN.ap==='gen'){const P=EN.gen,Ed=P*EN.gT*60;return {t:'Valores da carga',L:[['potência',`${emP(P,'W')} · ${emP(P,'kW')} · ${emP(P,'CV')} · ${emP(P,'HP')}`],['corrente',fmtI(P/127)],['energia por dia',`${emE(Ed,'Wh')} · ${emE(Ed,'kJ')}`],[`energia em ${fDias(EN.gD)}`,emE(Ed*EN.gD,'kWh'),1],['custo',custo(Ed*EN.gD)]]};}
+  if(EN.ap==='pb'){const P=pbP();return {t:'Valores do powerbank',L:[['capacidade',`${num3(EN.pb)} mAh · ${vir(pbWh().toFixed(1))} Wh`],['energia útil',`${vir(pbUtil().toFixed(1))} Wh`],['potência das cargas',fP(P)],['autonomia',P>0?hms(pbUtil()/P*3600):'—',1]]};}
+  const P=EN.ap==='ap'?devNom():potEN();return {t:'Resumo de energia',L:[['potência elétrica',`${emP(P,'W')} · ${emP(P,'kW')} · ${emP(P,'CV')}`],['energia consumida',`${emE(EN.E,'kJ')} · ${emE(EN.E,'kWh')}`,1],['custo',custo(EN.E)]]};}
+
+/* ===================== ABA 5: FONTE REAL (REPENSADA) ===================== */
+const FONTES=[['cr','CR2032 (3 V)',3,18],['aa','AA nova (1,5 V)',1.5,.15],['aaf','AA fraca (1,5 V)',1.45,2.5],['b9','9 V',9,1.7],['banc','bancada (12 V)',12,.05]];
+const FR={f:'aaf',RL:10,lig:true};
+const fonteDe=k=>FONTES.find(f=>f[0]===k);
+function opFR(fk,RL,lig){const [, ,E,r]=fonteDe(fk);const I=lig?E/(r+RL):0,V=E-r*I;return {E,r,I,V,P:V*I,Pr:r*I*I};}
+function cenaFon(){const VH=530,g=prepCena($('#cir'),VW,VH),u=mk(g),f=fonteDe(FR.f),o=opFR(FR.f,FR.RL,FR.lig),esc=esc_();HIT=[];
+  // fonte real à esquerda
+  g.save();g.setLineDash([6,5]);g.strokeStyle=C.mute;g.lineWidth=1.2;g.strokeRect(36,64,174,250);g.restore();u.T(esc?'fonte ?':f[1],123,50,12.5,C.ink,'center',C.mono,190);
+  u.L([[108,244],[108,290],[210,290]],C.ink);fonteV(g,u,108,226,'','');u.L([[108,208],[108,186]],C.ink);resV(g,u,108,146,0);u.L([[108,106],[108,86],[210,86]],C.ink);
+  lab(u,90,226,['E',esc?'?':fV(o.E)],'right',60);lab(u,90,146,['r',esc?'?':fR(o.r)],'right',60);
+  u.P(210,86,4,C.ink);u.P(210,290,4,C.ink);u.T('+',220,74,13,C.ink);u.T('−',220,304,13,C.ink);
+  u.L([[210,86],[323,86]],C.ink);u.L([[357,86],[520,86],[520,146]],C.ink);u.L([[520,226],[520,290],[210,290]],C.ink);
+  if(FR.lig)resV(g,u,520,186,0);else{u.L([[520,146],[520,162]],C.ink);u.L([[520,210],[520,226]],C.ink);u.P(520,162,3,C.ink);u.P(520,210,3,C.ink);u.T('aberta',534,186,11.5,C.mute,'left');}
+  if(FR.lig)lab(u,536,186,['carga RL',fR(FR.RL)],'left',96);
+  u.L([[250,86],[250,168]],C.ink);u.L([[250,204],[250,290]],C.ink);u.P(250,86,3,C.ink);u.P(250,290,3,C.ink);
+  instr(g,u,340,86,'A',fmtI(o.I),'t');instr(g,u,250,186,'V',fmtV(o.V),'r');
+  if(o.I>1e-7){fluxo(g,'f1',[[210,86],[520,86],[520,146]],o.I/(o.E/(o.r+10)));fluxo(g,'f2',[[520,226],[520,290],[210,290]],o.I/(o.E/(o.r+10)));}
+  // barra visual: quanto de E chega na carga vs quanto se perde em r
+  const px=620,pw=250,fV_=o.E?o.V/o.E:0,fQ_=1-fV_;
+  u.T('onde vai a tensão E da fonte:',px,70,12,C.ink,'left',C.text);
+  g.fillStyle=C.band;g.fillRect(px,88,pw*fV_,26);g.fillStyle=C.hot;g.fillRect(px+pw*fV_,88,pw*fQ_,26);g.strokeStyle=C.ink;g.lineWidth=1.2;g.strokeRect(px,88,pw,26);
+  if(fV_>.22)u.T(fmtV(o.V),px+pw*fV_/2,101,12,C.ink);
+  if(fQ_>.18)u.T(esc?'?':fmtV(o.r*o.I),px+pw*fV_+pw*fQ_/2,101,11.5,C.bg);
+  leituras(u,px,142,pw,[['E (sem carga)',esc?'?':fV(o.E)],['queda r · I (dentro)',esc?'?':fV(o.r*o.I),fQ_>.2],['V nos terminais',fmtV(o.V),1],['P na carga',esc?'?':fP(o.P)],['P perdida em r',esc?'?':fP(o.Pr)]]);
+  if(!esc)pills(g,u,'f',20,384,860,FONTES.map(([k,t])=>[k,t,FR.f===k]),'fonte (compare AA nova × AA fraca)');
+  stpPK(g,u,'FR.RL',20,448,230,'carga RL');
+  btn(g,u,'lig',268,448,180,30,FR.lig?'desligar carga (ver E)':'ligar carga',!FR.lig);
+  if(!esc)btn(g,u,'rlr',466,448,190,30,'RL = r (máxima P)',false);
+  desenhaSel(g);}
+function botaoFon(k){if(k.startsWith('f-'))FR.f=k.slice(2);else if(k==='lig')FR.lig=!FR.lig;else if(k==='rlr'){FR.RL=fonteDe(FR.f)[3];FR.lig=true;}}
+function gFon(){const esc=esc_();if(esc)return escGraf();const o=opFR(FR.f,FR.RL,FR.lig),Icc=o.E/o.r,pv=[],pp=[];for(let k=0;k<=120;k++){const i=Icc*k/120;pv.push([i,o.E-o.r*i]);pp.push([i,(o.E-o.r*i)*i]);}
+  const Pm=o.E*o.E/(4*o.r),op={t0:0,W:Icc,zero:0,xlab:'I',fx:v=>si(v,'A',2),panels:[{lab:'tensão nos terminais',un:'V',min:0,max:o.E*1.1,fy:v=>si(v,'V',2),ser:[serV('V = E − r · I',C.mute,pv)]},
+    {lab:'potência na carga',un:'W',min:0,max:Pm*1.15,fy:v=>si(v,'W',2),ser:[serV('P = V · I',C.hot,pp)],refs:[{y:Pm,t:`máxima (RL = r): ${fP(Pm)}`}]}]};
+  const gg=plotT(op),u=mk(gg),X=x=>GB.x0+x/Icc*(GB.x1-GB.x0);u.P(X(o.I),op.panels[0].Y(o.V),GB.det?5.5:4,C.hot);u.P(X(o.I),op.panels[1].Y(o.P),GB.det?5.5:4,C.hot);
+  leg(`A tensão cai em reta com a corrente (V = E − r · I). A potência na carga é máxima quando RL = r.`);}
+function textoFon(){const o=opFR(FR.f,FR.RL,FR.lig);if(!FR.lig)return ['sem carga · V = E',`Sem corrente, nada se perde em r: o voltímetro mostra E = ${fV(o.E)}. Por isso uma pilha fraca engana no multímetro sem carga.`];
+  const h=`V = E − r · I = ${fmtV(o.V)}`,p=`Dos ${fV(o.E)} internos, ${fV(o.r*o.I)} ficam presos dentro da fonte (r · I) e ${fmtV(o.V)} chegam à carga. Compare “AA nova” com “AA fraca”: em aberto quase não mudam, mas com carga a pilha fraca despenca.`;
+  if(o.I>3)av(1,`Corrente de ${fmtI(o.I)}: uma fonte de bancada real limitaria a corrente (proteção); a conta mostra o caso ideal.`);
+  if(FR.RL<=o.r*1.25&&FR.RL>=o.r*.8)av(0,'RL perto de r: máxima transferência de potência, com metade da potência perdida dentro da fonte.');
+  return [h,p];}
+
+/* ===================== ABA 6: FORMULÁRIO (RODA, PREFIXOS E CONVERSÕES) ===================== */
+const FM={modo:'calc',liv:{V:3.1,I:.01,R:310,P:.031},sub:'roda',val:{V:5,I:.01,R:500,P:.05},ord:['V','I'],sel:-1,pv:4700,ptxt:'4,7k',pu:'Ω',palvo:'k',cP:1500,cPu:'W',cT:3600,cTu:'h',ue:'kWh'};
+const SETOR=[['P','R · I²','IR'],['P','V · I','IV'],['P','V² ÷ R','RV'],['I','P ÷ V','PV'],['I','√(P ÷ R)','PR'],['I','V ÷ R','RV'],['R','V ÷ I','IV'],['R','V² ÷ P','PV'],['R','P ÷ I²','IP'],['V','√(P · R)','PR'],['V','P ÷ I','IP'],['V','R · I','IR']];
+const GR={V:['tensão','V',fV],I:['corrente','A',fI],R:['resistência','Ω',fR],P:['potência','W',fP]};
+function resolveFM(){const v=FM.val,k=[...FM.ord].sort().join(''),{V,I,R,P}=v;
+  if(k==='IV'){v.R=V/I;v.P=V*I;}else if(k==='RV'){v.I=V/R;v.P=V*V/R;}else if(k==='PV'){v.I=P/V;v.R=V*V/P;}else if(k==='IR'){v.V=R*I;v.P=R*I*I;}else if(k==='IP'){v.V=P/I;v.R=P/(I*I);}else if(k==='PR'){v.V=Math.sqrt(P*R);v.I=Math.sqrt(P/R);}}
+const usadosFM=()=>{const k=[...FM.ord].sort().join('');return SETOR.map((s,i)=>s[2]===k&&!FM.ord.includes(s[0])?i:-1).filter(i=>i>=0);};
+const FNS={IR:{P:(v)=>v.R*v.I*v.I,V:v=>v.R*v.I},IV:{P:v=>v.V*v.I,R:v=>v.V/v.I},RV:{P:v=>v.V*v.V/v.R,I:v=>v.V/v.R},PV:{I:v=>v.P/v.V,R:v=>v.V*v.V/v.P},PR:{I:v=>Math.sqrt(v.P/v.R),V:v=>Math.sqrt(v.P*v.R)},IP:{R:v=>v.P/(v.I*v.I),V:v=>v.P/v.I}};
+const contaLiv=i=>{const s=SETOR[i],v=FM.liv,r=FNS[s[2]][s[0]](v);let e=s[1];['V','I','R','P'].forEach(k=>{e=e.split(k).join('('+GR[k][2](v[k])+')');});return {r,txt:`${s[0]} = ${e.replace(/\((\S+ \S+)\)²/g,'($1)²').replace(/\(([^()]+)\)(?!²)/g,'$1')} = ${GR[s[0]][2](r)}`};};
+function poeFM(g_,n){FM.val[g_]=n;FM.ord=[FM.ord.filter(x=>x!==g_).pop()||'',g_].filter(Boolean);if(FM.ord.length<2)FM.ord=[g_==='V'?'I':'V',g_];resolveFM();}
+const PFXT=[['tera','T',12],['giga','G',9],['mega','M',6],['quilo','k',3],['—','',0],['mili','m',-3],['micro','µ',-6],['nano','n',-9],['pico','p',-12]];
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'},sup=n=>String(n).split('').map(c=>SUP[c]||c).join('');
+function sigFig(txt){let s=String(txt).trim().replace(/^[+−-]/,'');const m=s.match(/^(\d*[.,]?\d*)/);s=m?m[1]:'';if(!s)return null;const dec=/[.,]/.test(s),d=s.replace(/[.,]/g,'').replace(/^0+/,'');if(!d)return {n:1,txt:'1'};
+  if(dec)return {n:d.length,txt:String(d.length)};const n1=d.replace(/0+$/,'').length;return n1===d.length?{n:n1,txt:String(n1)}:{n:n1,txt:`${n1} ou ${d.length} (ambíguo)`};}
+const cient=(x,sf)=>{const e=Math.floor(Math.log10(Math.abs(x))+1e-12);return `${vir((+(x/10**e).toPrecision(Math.max(1,sf||3))).toString())} × 10${sup(e)}`;};
+function fmtPlano(x,sf){if(x===0)return '0';const a=Math.abs(x);if(a>=1e13||a<1e-6)return cient(x,sf);const s=(+x.toPrecision(Math.max(1,Math.min(12,sf||4)))).toString();
+  if(/e/.test(s))return cient(x,sf);const [i,f]=s.split('.');return i.replace(/\B(?=(\d{3})+(?!\d))/g,' ')+(f?','+f.replace(/(\d{3})(?=\d)/g,'$1 '):'');}
+function cenaForm(){const VH=550,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_();HIT=[];
+  pills(g,u,'sub',20,14,720,[['roda','roda de fórmulas',FM.sub==='roda'],['pfx','prefixos do SI',FM.sub==='pfx'],['conv','conversões de energia e potência',FM.sub==='conv']],'');
+  if(FM.sub==='roda'){const cx=240,cy=296,R=206,r=64,us=usadosFM();
+    const liv=FM.modo==='livre';SETOR.forEach((s,i)=>{const a0=(180+30*i)*Math.PI/180,a1=a0+Math.PI/6,am=(a0+a1)/2,hl=liv?FM.sel===i:us.includes(i),sl=FM.sel===i;
+      g.beginPath();g.moveTo(cx+r*Math.cos(a0),cy+r*Math.sin(a0));g.arc(cx,cy,R,a0,a1);g.arc(cx,cy,r,a1,a0,true);g.closePath();g.fillStyle=hl?(C.f?'#0f5a28':'#ffe1d6'):C.bg;g.fill();g.strokeStyle=sl?C.hot:C.ink;g.lineWidth=sl?2.6:1.2;g.stroke();
+      const lx=cx+136*Math.cos(am),ly=cy+136*Math.sin(am);u.T(s[1],lx,ly,s[1].length>7?13:16,hl||sl?C.hot:C.ink,'center',C.mono,94);hit('b:sec-'+i,lx-46,ly-20,92,40);});
+    [[0,'P','W'],[1,'I','A'],[2,'R','Ω'],[3,'V','V']].forEach(([j,t,un])=>{const a0=(180+90*j)*Math.PI/180;g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,r,a0,a0+Math.PI/2);g.closePath();const qs=liv?(FM.sel>=0&&SETOR[FM.sel][0]===t):FM.ord.includes(t);g.fillStyle=qs?(C.f?'#0f5a28':'#ffe1d6'):C.band;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();
+      const am=a0+Math.PI/4;u.T(t,cx+32*Math.cos(am),cy+32*Math.sin(am)-5,24,C.ink);u.T(un,cx+32*Math.cos(am),cy+32*Math.sin(am)+15,10,C.mute);});
+    const x=500;if(!esc)pills(g,u,'modo',x,60,380,[['calc','calculadora',!liv],['livre','modo livre',liv]],'');
+    if(!liv){u.T('digite duas grandezas: as outras duas saem das fórmulas destacadas',x,108,11.5,C.mute,'left',C.mono,380);
+      ['V','I','R','P'].forEach((k,i)=>{const y=124+i*62,d=FM.ord.includes(k);u.T(`${GR[k][0]} (${k})`,x,y+18,13,C.ink,'left');u.T(d?'dado':'calculado',x,y+36,10.5,d?C.hot:C.mute,'left');
+        if(esc&&!d)u.T('?',880,y+22,18,C.ink,'right');else campo(g,u,'f'+k,x+130,y,250,44,GR[k][2](FM.val[k]),d,n=>{if(n>0)poeFM(k,n);},true);});
+      if(!esc){u.T('exemplos',x,384,11.5,C.mute,'left');btn(g,u,'ex1',x,396,186,30,'LED: 3 V e 10 mA',false);btn(g,u,'ex2',x+194,396,186,30,'chuveiro: 220 V e 5500 W',false);btn(g,u,'ex3',x,436,186,30,'4,7 kΩ e 2 mA',false);btn(g,u,'ex4',x+194,436,186,30,'1/4 W em 1 kΩ',false);}}
+    else if(FM.sel<0){u.T('clique numa fórmula da roda',x,150,15,C.ink,'left',C.text);u.T('a calculadora pede só as grandezas dessa fórmula',x,176,11.5,C.mute,'left',C.mono,380);u.T('e mostra a conta com os valores',x,194,11.5,C.mute,'left',C.mono,380);}
+    else{const s=SETOR[FM.sel],c=contaLiv(FM.sel);u.T(`${s[0]} = ${s[1]}`,x,124,26,C.hot,'left',C.text,380);u.T(`calcular ${GR[s[0]][0]} a partir de ${s[2].split('').map(k=>GR[k][0]).join(' e ')}`,x,152,11.5,C.mute,'left',C.mono,380);
+      s[2].split('').forEach((k,i)=>{const y=176+i*62;u.T(`${GR[k][0]} (${k})`,x,y+22,13,C.ink,'left');campo(g,u,'l'+k,x+130,y,250,44,GR[k][2](FM.liv[k]),false,n=>{if(n>0){FM.liv[k]=n;FM.liv[s[0]]=contaLiv(FM.sel).r;}},true);});
+      u.T('resultado',x,316,11.5,C.mute,'left');u.T(c.txt,x,342,15,C.hot,'left',C.mono,380);u.T('clique noutra fórmula para trocar; os valores digitados ficam guardados',x,380,11,C.mute,'left',C.mono,380);}
+  }else if(FM.sub==='pfx'){const pv=FM.pv,un=FM.pu,x0=20,y0=70;[['prefixo',x0],['fator',x0+130],['seu valor',x0+400]].forEach(([t,x],i)=>u.T(t,x,y0,11.5,C.mute,i===2?'right':'left'));u.L([[x0,y0+10],[x0+400,y0+10]],C.dim,1);
+    PFXT.forEach((p,i)=>{const y=y0+30+i*30,at=FM.palvo===p[1]||(FM.palvo===''&&p[2]===0);if(at){g.fillStyle=C.f?'#0f5a28':'#ffe1d6';g.fillRect(x0-6,y-14,412,28);}
+      u.T(`${p[0]}${p[1]?` (${p[1]})`:''}`,x0,y,13,at?C.hot:C.ink,'left');u.T(`10${sup(p[2])}`,x0+130,y,13,C.ink,'left');u.T(`${esc?'?':fmtPlano(pv/10**p[2],6)} ${p[1]}${un}`,x0+400,y,13,at?C.hot:C.ink,'right',C.mono,240);hit('b:pa-'+(p[1]||'1'),x0-6,y-14,412,28);});
+    const x=470;u.T('valor (digite com ou sem prefixo: 4,7k · 0,33k · 1500µ)',x,72,11.5,C.mute,'left',C.mono,410);campo(g,u,'pv',x,84,260,46,`${FM.ptxt} ${un}`.replace(/\s+/,' '),false,(n,txt)=>{FM.pv=n;FM.ptxt=String(txt).trim().replace(/\s*[ΩVAWFHz]+$/,'');},true);
+    pills(g,u,'pu',x,142,410,['Ω','V','A','W','F','Hz'].map(k=>[k,k,FM.pu===k]),'');
+    const e=pv?Math.floor(Math.log10(Math.abs(pv))+1e-12):0,e3=3*Math.floor(e/3),sf=sigFig(FM.ptxt),n=Math.max(1,(sf&&sf.n)||3);
+    [['notação científica',`${fmtPlano(pv/10**e,n)} × 10${sup(e)} ${un}`],['notação de engenharia',`${fmtPlano(pv/10**e3,n)} × 10${sup(e3)} ${un}${(PFXT.find(p=>p[2]===e3)||[])[1]!==undefined?` = ${fmtPlano(pv/10**e3,n)} ${(PFXT.find(p=>p[2]===e3)||[])[1]}${un}`:''}`],['algarismos significativos',sf?sf.txt:'—']].forEach(([a,b],i)=>{u.T(a,x,212+i*52,11.5,C.mute,'left');u.T(esc?'?':b,x,232+i*52,16,C.ink,'left',C.mono,410);});
+    if(!esc){u.T('exemplos',x,384,11.5,C.mute,'left');EXPF.forEach(([t,un_],i)=>btn(g,u,'pe-'+i,x+(i%3)*138,396+Math.floor(i/3)*40,130,30,/[kmnµ]$/.test(t)?`${t.slice(0,-1)} ${t.slice(-1)}${un_}`:`${t} ${un_}`,false));}
+  }else{
+    const P=FM.cP,t=FM.cT,E=P*t;[[20,'potência'],[310,'tempo'],[600,'energia = P · t']].forEach(([x,t_])=>u.T(t_,x,70,13,C.ink,'left',C.text));
+    campo(g,u,'cp',20,84,270,44,`${num3(P/UP[FM.cPu][0])} ${FM.cPu}`,false,n=>{FM.cP=n*UP[FM.cPu][0];},false);pills(g,u,'cpu',20,140,270,Object.keys(UP).map(k=>[k,k,FM.cPu===k]),'');
+    Object.keys(UP).forEach((k,i)=>{u.T(k,30,204+i*28,13,C.mute,'left');u.T(num3(P/UP[k][0]),290,204+i*28,15,k===FM.cPu?C.hot:C.ink,'right');});
+    campo(g,u,'ct',310,84,270,44,`${num3(t/UT[FM.cTu][0])} ${UT[FM.cTu][1]}`,false,n=>{FM.cT=n*UT[FM.cTu][0];},false);pills(g,u,'ctu',310,140,270,Object.keys(UT).map(k=>[k,k,FM.cTu===k]),'');
+    Object.keys(UT).forEach((k,i)=>{u.T(UT[k][1],320,204+i*28,13,C.mute,'left');u.T(num3(t/UT[k][0]),580,204+i*28,15,k===FM.cTu?C.hot:C.ink,'right');});
+    campo(g,u,'ce',600,84,280,44,emE(E,FM.ue),false,n=>{FM.cT=Math.max(1e-9,n*UE[FM.ue][0]/P);},false);pills(g,u,'ue',600,140,280,['J','kJ','Wh','kWh','kcal'].map(k=>[k,k,FM.ue===k]),'');
+    Object.keys(UE).forEach((k,i)=>{u.T(k,610,204+i*28,13,C.mute,'left');u.T(num3(E/UE[k][0]),880,204+i*28,15,k===FM.ue?C.hot:C.ink,'right');});
+    u.T(`custo (R$ ${vir(TARIFA.toFixed(2))}/kWh): R$ ${vir((E/3.6e6*TARIFA).toFixed(2))}`,600,418,14,C.hot,'left',C.mono,280);
+    u.T('1 CV = 735,5 W · 1 HP = 745,7 W · 1 BTU/h = 0,293 W · 1 Wh = 3600 J · 1 kWh = 3,6 MJ · 1 cal = 4,186 J',20,468,11.5,C.mute,'left',C.mono,860);
+  }
+  desenhaSel(g);}
+const EXPF=[['0,33k','Ω'],['1,5m','A'],['47n','F'],['2200µ','F'],['0,0025','A'],['12,00','V']];
+function botaoForm(k){if(k.startsWith('ed-')){editar(k.slice(3));return;}if(k.startsWith('modo-')){FM.modo=k.slice(5);if(FM.modo==='livre'&&FM.sel>=0)FM.liv[SETOR[FM.sel][0]]=contaLiv(FM.sel).r;}else if(k.startsWith('sub-'))FM.sub=k.slice(4);else if(k.startsWith('sec-')){const i=+k.slice(4);FM.sel=FM.sel===i&&FM.modo!=='livre'?-1:i;if(FM.modo==='livre')FM.liv[SETOR[i][0]]=contaLiv(i).r;}
+  else if(k==='ex1'){FM.val={V:3,I:.01,R:0,P:0};FM.ord=['V','I'];resolveFM();}else if(k==='ex2'){FM.val={V:220,P:5500,I:0,R:0};FM.ord=['V','P'];resolveFM();}else if(k==='ex3'){FM.val={R:4700,I:.002,V:0,P:0};FM.ord=['R','I'];resolveFM();}else if(k==='ex4'){FM.val={P:.25,R:1000,V:0,I:0};FM.ord=['P','R'];resolveFM();}
+  else if(k.startsWith('pa-'))FM.palvo=k.slice(3)==='1'?'':k.slice(3);else if(k.startsWith('pu-'))FM.pu=k.slice(3);else if(k.startsWith('pe-')){const [t,un]=EXPF[+k.slice(3)];FM.ptxt=t;FM.pv=parseSI(t,true);FM.pu=un;}
+  else if(k.startsWith('cpu-'))FM.cPu=k.slice(4);else if(k.startsWith('ctu-'))FM.cTu=k.slice(4);else if(k.startsWith('ue-'))FM.ue=k.slice(3);}
+const EXPL=['P = R · I²: substitua V = R · I em P = V · I.','P = V · I: a definição de potência elétrica.','P = V² ÷ R: substitua I = V ÷ R em P = V · I.','I = P ÷ V: isole I em P = V · I.','I = √(P ÷ R): isole I em P = R · I².','I = V ÷ R: a lei de Ohm.','R = V ÷ I: a lei de Ohm.','R = V² ÷ P: isole R em P = V² ÷ R.','R = P ÷ I²: isole R em P = R · I².','V = √(P · R): isole V em P = V² ÷ R.','V = P ÷ I: isole V em P = V · I.','V = R · I: a lei de Ohm.'];
+function textoForm(){if(FM.sub==='pfx'){const sf=sigFig(FM.ptxt);return [`${FM.ptxt} ${FM.pu} = ${fmtPlano(FM.pv,6)} ${FM.pu}`,`Os prefixos andam de 1000 em 1000: para um prefixo maior, o número diminui; para um menor, aumenta. ${sf?`O valor digitado tem ${sf.txt} algarismos significativos.`:''}`];}
+  if(FM.sub==='conv'){const E=FM.cP*FM.cT;return [`E = P · t = ${emE(E,FM.ue)}`,`${emP(FM.cP,'W')} durante ${hms(FM.cT)} dão ${emE(E,'kWh')}. Clique em qualquer campo com ✎ para digitar outro valor.`];}
+  const v=FM.val,us=usadosFM().map(i=>`${SETOR[i][0]} = ${SETOR[i][1]}`);
+  if(FM.modo==='livre'){if(FM.sel<0)return ['modo livre','Clique em qualquer uma das doze fórmulas da roda. A calculadora pede só as duas grandezas daquela fórmula e mostra a conta com os seus valores.'];const s=SETOR[FM.sel];return [`${s[0]} = ${s[1]}`,`${EXPL[FM.sel]} As doze fórmulas da roda saem de duas: V = R · I e P = V · I.`];}
+  if(FM.sel>=0){const s=SETOR[FM.sel];return [`${s[0]} = ${s[1]}`,`${EXPL[FM.sel]} Com os valores da calculadora: ${s[0]} = ${GR[s[0]][2](v[s[0]])}.`];}
+  return [`${GR[FM.ord[0]][0]} e ${GR[FM.ord[1]][0]} dados`,`Com ${FM.ord.join(' e ')} conhecidos, as outras grandezas saem de ${us.join(' e ')}.`];}
+
+/* ===================== REGISTRO DAS CENAS ===================== */
+const CENAS={
+  l1:{desenha:cenaL1,estatico:true,anima:()=>true,grafs:[['v','tensão × corrente']],gdraw:{v:gL1},botao:botaoL1,arrasta:(k,p)=>arrastaSL(k,p),textos:textoL1,
+    popHTML(k){if(k!=='r1')return '';const o=opL1(L1.E,'res',R1.R);return popRes(R1,'R1.R',`Agora dissipa ${fP(o.V*o.I)} de ${nomeW(R1)}.`);},age(a,v){ageRes(R1,'R1.R',a,v);},
+    tabela(){if(oc())return null;const o=opL1(L1.E,L1.comp,R1.R);return {t:'Valores do circuito',L:[['tensão',fmtV(o.V)],['corrente',fmtI(o.I),1],['V ÷ I',fR(o.R)],['potência',fP(o.V*o.I)]]};},
+    ctx:['Onde se usa a lei de Ohm?','Em todo cálculo de circuito: o resistor de um LED, a corrente de base de um transistor, um divisor de tensão. Ela vale para resistores e fios (ôhmicos); diodos, LEDs e lâmpadas não seguem uma reta.'],
+    dicas:()=>'<button data-a="dobV">dobrar V</button><button data-a="dobR">dobrar R</button>',acao(a){botaoL1(a);},
+    calc(){const o=opL1(L1.E,L1.comp,R1.R);return {t:'1ª lei de Ohm',L:[ln('I = V ÷ R',`${fmtV(L1.E)} ÷ ${fR(o.R)} = ${H(fmtI(o.I))}`),ln('V = R · I',fmtV(o.V)),ln('R = V ÷ I',fR(o.R)),ln('P = V · I',fP(o.V*o.I))],p:'Prefixos coerentes: kΩ × mA dá V; V ÷ kΩ dá mA.'};},
+    roteiro(){return {nome:'Proporção direta e inversa',inicio:()=>{Object.assign(L1,{E:3,comp:'res',ref:null,esc:.1});Object.assign(R1,novoRes(220,.25));PK['R1.R'][2]=serieVals('E12');},passos:[
+      {t:'Corrente inicial',tx:'Com 3 V em 220 Ω, calcule a corrente: I = V ÷ R.',num:3/220,un:['mA','A'],ex:'3 ÷ 220 ≈ 13,6 mA.'},
+      {t:'Dobrar a tensão',tx:'Clique em “dobrar V” para levar a fonte a 6 V.',ok:()=>L1.E===6&&ehRes(),ex:'Dobrando V, a corrente dobra para 27,3 mA.'},
+      {t:'Dobrar a resistência',tx:'Clique em “dobrar R” para passar o resistor para 470 Ω.',ok:()=>R1.R===470&&ehRes(),ex:'Com o dobro de resistência, a corrente cai à metade.'},
+      {t:'Corrente com 470 Ω',tx:'Qual é a corrente com 6 V em 470 Ω?',num:6/470,un:['mA','A'],ex:'I = 6 ÷ 470 ≈ 12,8 mA.'},
+      {t:'Contraexemplo: lâmpada',tx:'Troque o componente para a lâmpada e observe a curva no gráfico.',ok:()=>!ehRes(),ex:'A resistência da lâmpada muda com a temperatura: não é ôhmica.'}]};}},
+  pot:{desenha:cenaPot,estatico:true,anima:()=>true,grafs:[['p','potência × tensão'],['t','temperatura × tempo']],gdraw:{p:gPot,t:gPotT},botao:botaoPot,arrasta:(k,p)=>arrastaSL(k,p),textos:textoPot,
+    popHTML(k){if(k!=='rp')return '';return popRes(RP,'RP.R',`Agora dissipa ${fP(Pr())} de ${nomeW(RP)}; corpo a ${Math.round(PT.T)} °C.`);},age(a,v){if(ageRes(RP,'RP.R',a,v))zeraQ();},
+    tabela(){if(oc())return null;const P=Pr();return {t:'Valores do resistor',L:[['tensão',fmtV(PT.E)],['corrente',fmtI(PT.q?0:PT.E/RP.R)],['potência dissipada',fP(P),1],['potência nominal',nomePot(RP)],['temperatura',PT.q?'queimado':`${Math.round(PT.T)} °C`]]};},
+    ctx:['Por que o dobro da potência?','O resistor dissipa a potência nominal perto do limite de temperatura. Com o dobro da potência calculada, trabalha frio, dura mais e não escurece a placa.'],
+    dicas:()=>(PT.q?'<button data-a="troca">trocar o resistor</button>':'')+'<button data-a="dobV">dobrar V</button>',acao(a){botaoPot(a);},
+    calc(){const I=PT.E/RP.R,P=PT.E*PT.E/RP.R;return {t:'Potência e calor',L:[ln('P = V · I',`${fmtV(PT.E)} × ${fmtI(I)} = ${H(fP(P))}`),ln('P = V² ÷ R = R · I²',fP(P)),ln('potência nominal mínima (2 × P)',fP(2*P)),ln('resistor PTH comercial',(PTHP.find(x=>x[0]>=2*P)||PTHP[6])[1])],p:'Dobrar a tensão quadruplica a potência.'};},
+    roteiro(){return {nome:'Escolher a potência de 100 Ω',inicio:()=>{Object.assign(PT,{E:5,T:25,q:false,Q:0});Object.assign(RP,novoRes(100,.25));PK['RP.R'][2]=serieVals('E12');},passos:[
+      {t:'Potência em 5 V',tx:'Com 5 V sobre 100 Ω, qual é a potência dissipada?',num:.25,un:['W','mW'],ex:'P = 5² ÷ 100 = 0,25 W.'},
+      {t:'Dobrar a tensão',tx:'Clique em “dobrar V” para levar a fonte a 10 V.',ok:()=>PT.E>=10,ex:'P = 10² ÷ 100 = 1 W: quatro vezes mais!'},
+      {t:'Potência em 10 V',tx:'Qual é a potência com 10 V?',num:1,un:['W','mW'],ex:'1 W. Com a regra do dobro, precisa de 2 W.'},
+      {t:'Resistor adequado',tx:'Clique no resistor e escolha 2 W ou mais.',ok:()=>potW(RP)>=2&&!PT.q,ex:'2 W: dissipando 1 W, trabalha na metade da nominal.'}]};}},
+  l2:{desenha:cenaL2,popHTML:()=>'',estatico:true,anima:()=>true,grafs:[['l','R × comprimento'],['a','R × seção'],['t','R × temperatura']],gdraw:{l:gL2L,a:gL2A,t:gL2T},botao:botaoL2,arrasta:(k,p)=>arrastaSL(k,p),textos:textoL2,
+    tabela(){if(oc())return null;return {t:'Resistividade e α a 20 °C',L:MAT.map(m=>[m[1],`ρ = ${vir(m[2])} Ω·mm²/m · α = ${vir(m[3])}/°C`,m[0]===FI.m])};},
+    ctx:['Onde se usa a 2ª lei?','No dimensionamento de cabos e extensões: numa extensão de 10 m, a corrente percorre 20 m (ida e volta). Fio fino ou longo demais derruba a tensão na carga e aquece.'],
+    dicas:()=>'<button data-a="ext">extensão: 20 m · 1,5 mm² · 10 A</button><button data-a="fino">fio fino: 40 m · 0,5 mm² · 10 A</button>',acao(a){if(a==='ext')Object.assign(FI,{m:'cu',L:20,A:1.5,I:10,T:20});else if(a==='fino')Object.assign(FI,{m:'cu',L:40,A:.5,I:10,T:20});},
+    calc(){const m=matDe(FI.m),R20=Rfio(FI.m,FI.L,FI.A,20),R=Rfio(FI.m,FI.L,FI.A,FI.T);return {t:'2ª lei de Ohm',L:[ln('R20 = ρ · L ÷ A',`${vir(m[2])} × ${vir(FI.L)} ÷ ${vir(FI.A)} = ${H(fR(R20))}`),ln('R = R20 · (1 + α · (T − 20))',H(fR(R))),'',ln('queda no cabo: ΔV = R · I',fV(R*FI.I)),ln('tensão na carga: 127 − ΔV',fV(Math.max(0,127-R*FI.I))),ln('calor no cabo: P = R · I²',fP(R*FI.I*FI.I))],p:'ρ em Ω·mm²/m, L em metros e A em mm² dão R em ohms.'};},
+    roteiro(){return {nome:'Queda de tensão numa extensão',inicio:()=>{Object.assign(FI,{m:'cu',L:10,A:1.5,T:20,I:10});},passos:[
+      {t:'Resistência de 10 m',tx:'Calcule a resistência de 10 m de cobre de 1,5 mm² a 20 °C.',num:.0172*10/1.5,un:['mΩ','Ω'],ex:'R = 0,0172 × 10 ÷ 1,5 = 115 mΩ.'},
+      {t:'Dobrar o comprimento',tx:'Passe o comprimento total para 20 m (ida e volta).',ok:()=>FI.L===20,ex:'A resistência dobra: 229 mΩ.'},
+      {t:'Queda de tensão',tx:'Com 10 A, qual é a queda de tensão no cabo?',num:.0172*20/1.5*10,un:['V','mV'],ex:'ΔV = 0,229 × 10 = 2,29 V.'},
+      {t:'Fio quente',tx:'Leve a temperatura a 80 °C. Qual é a nova resistência?',num:.0172*20/1.5*(1+.0039*60),un:['mΩ','Ω'],ex:'229 mΩ × 1,234 = 283 mΩ.'}]};}},
+  en:{desenha:cenaEn,popHTML:()=>'',estatico:true,anima:()=>true,get grafs(){const L=EN.ap==='chal'?[['e','energia × tempo'],['t','temperatura da água']]:[['e',{comp:'energia no mês',gen:'energia × dias',pb:'carga da bateria'}[EN.ap]||'energia × tempo']];if(S.g.en&&!L.some(x=>x[0]===S.g.en))delete S.g.en;return L;},gdraw:{e:gEnE,t:gEnT},botao:botaoEn,arrasta:(k,p)=>arrastaSL(k,p),textos:textoEn,
+    tabela:tabelaEn,
+    ctx:['Por que a conta de luz vem em kWh?','1 kWh é a energia de 1000 W durante 1 hora (3,6 milhões de joules). A distribuidora cobra energia (P · t), não potência: um aparelho fraco ligado o dia todo pode custar mais que um potente usado poucos minutos.'],
+    dicas:()=>'<button data-a="ferve">ferver 1 L de água</button><button data-a="pbcel">powerbank de 10 000 mAh no celular</button>',acao(a){if(a==='ferve'){setAp('chal');EN.vel=60;EN.run=true;}else if(a==='pbcel'){setAp('pb');EN.pb=10000;EN.pbl={cel:true};}},
+    calc(){return {t:'Energia e calor',L:[ln('E = P · t','1 Wh = 3600 J · 1 kWh = 3,6 MJ'),ln('Q = m · c · ΔT','c da água = 4186 J/(kg·°C)'),ln('t = Q ÷ (η · P)',`1 L (25→100 °C) em 1200 W (90%): ${hms(tFerver())}`),'',ln('1 CV = 735,5 W · 1 HP = 745,7 W','P elétrica = P mecânica ÷ rendimento')],p:'Para conversões completas, use a aba “formulário → conversões”.'};},
+    roteiro(){const Q=CAGUA*75,tf=tFerver();return {nome:'Ferver 1 L de água',inicio:()=>{setAp('chal');EN.vel=1;},passos:[
+      {t:'Calor necessário',tx:'Quanta energia 1 L de água precisa para ir de 25 °C a 100 °C? Q = m · c · ΔT.',num:Q,un:['kJ','J','kcal'],ex:'Q = 1 × 4186 × 75 = 314 kJ.'},
+      {t:'Tempo previsto',tx:'Com 1200 W e 90% de rendimento, em quanto tempo ferve? t = Q ÷ (η · P).',num:tf,un:['s','min'],ex:`t = 314 000 ÷ 1080 ≈ 291 s (${hms(tf)}).`},
+      {t:'Ligar e acelerar',tx:'Ligue a chaleira e acelere o relógio para × 60.',ok:()=>EN.ap==='chal'&&(EN.run||EN.fim)&&EN.vel>=60,ex:'A temperatura sobe em reta.'},
+      {t:'Fervura',tx:'Espere o termostato desligar.',ok:()=>EN.fim,ex:'Na fervura, o termostato desliga.'}]};}},
+  fon:{desenha:cenaFon,popHTML:()=>'',estatico:true,anima:()=>true,grafs:[['f','tensão e potência × corrente']],gdraw:{f:gFon},botao:botaoFon,textos:textoFon,
+    tabela(){if(oc())return null;const o=opFR(FR.f,FR.RL,FR.lig);return {t:'Valores da fonte real',L:[['E (em aberto)',fV(o.E)],['resistência interna r',fR(o.r)],['corrente',fmtI(o.I)],['tensão nos terminais',fmtV(o.V),1],['potência na carga',fP(o.P)],['potência perdida em r',fP(o.Pr)]]};},
+    ctx:['Por que a pilha fraca engana sem carga?','Sem carga, não há corrente e não há queda em r: o voltímetro mostra quase 1,5 V. Ao ligar o aparelho, a corrente passa pela resistência interna alta e a tensão nos terminais despenca.'],
+    dicas:()=>'<button data-a="aa">AA nova</button><button data-a="aaf">AA fraca</button>',acao(a){FR.f=a;FR.lig=true;},
+    calc(){const o=opFR(FR.f,FR.RL,FR.lig);return {t:'Fonte real',L:[ln('I = E ÷ (r + RL)',H(fmtI(o.I))),ln('V = E − r · I',fmtV(o.V)),ln('r = (E − V) ÷ I',fR(o.r)),ln('máxima potência: RL = r',`E² ÷ 4r = ${fP(o.E*o.E/4/o.r)}`)],p:'Na máxima transferência, metade da potência se perde dentro da fonte.'};},
+    roteiro(){return {nome:'Resistência interna da CR2032',inicio:()=>{Object.assign(FR,{f:'cr',RL:150,lig:false});},passos:[
+      {t:'Tensão em aberto',tx:'Com a carga desligada, qual é a tensão E da bateria?',num:3,un:['V','mV'],ex:'Sem corrente, V = E = 3 V.'},
+      {t:'Ligar a carga',tx:'Ligue a carga de 150 Ω.',ok:()=>FR.lig&&FR.RL===150,ex:'A corrente agora passa também por r.'},
+      {t:'Tensão com carga',tx:'Qual é a tensão nos terminais agora?',num:opFR('cr',150,true).V,un:['V','mV'],ex:`Caiu para ${fV(opFR('cr',150,true).V)}.`},
+      {t:'Resistência interna',tx:'Calcule r = (E − V) ÷ I.',num:18,un:['Ω'],ex:'r = 18 Ω.'},
+      {t:'Potência máxima',tx:'Clique em “RL = r (máxima P)”.',ok:()=>FR.lig&&Math.abs(FR.RL-18)<.1,ex:'Com RL = r, a potência na carga é máxima.'}]};}},
+  form:{desenha:cenaForm,popHTML:()=>'',estatico:true,botao:botaoForm,textos:textoForm,
+    tabela(){if(oc())return null;return FM.sub==='roda'?{t:'Valores da calculadora',L:['V','I','R','P'].map(k=>[GR[k][0],GR[k][2](FM.val[k]),FM.ord.includes(k)])}:FM.sub==='pfx'?{t:'Prefixos vizinhos',L:[['0,33 kΩ','330 Ω'],['1,5 mA','1 500 µA'],['47 nF','0,047 µF'],['2 200 µF','2,2 mF']]}:{t:'Conversões rápidas',L:[['1 CV','735,5 W'],['1 HP','745,7 W'],['1 Wh','3 600 J'],['1 kWh','3,6 MJ'],['1 kcal','4 186 J']]};},
+    ctx:['Por que só duas fórmulas bastam?','V = R · I e P = V · I ligam as quatro grandezas. Todas as doze fórmulas da roda saem substituindo uma na outra.'],
+    dicas:()=>'',acao(){},
+    calc(){const v=FM.val;return {t:'Formulário',L:[ln('V = R · I · I = V ÷ R · R = V ÷ I',''),ln('P = V · I = R · I² = V² ÷ R',''),'',ln('agora',`V = ${fV(v.V)} · I = ${fI(v.I)} · R = ${fR(v.R)} · P = ${fP(v.P)}`)],p:'Use prefixos coerentes: kΩ × mA dá V; V ÷ kΩ dá mA.'};},
+    roteiro(){return {nome:'Resistor de um LED pela roda',inicio:()=>{FM.sub='roda';FM.modo='calc';FM.sel=-1;FM.val={V:5,I:.01,R:500,P:.05};FM.ord=['V','I'];resolveFM();},passos:[
+      {t:'Tensão no resistor',tx:'Clique no campo da tensão e digite 3,1.',ok:()=>FM.sub==='roda'&&Math.abs(FM.val.V-3.1)<1e-6&&FM.ord.includes('V'),ex:'Tensão registrada.'},
+      {t:'Corrente',tx:'Digite 10m no campo da corrente.',ok:()=>Math.abs(FM.val.I-.01)<1e-9&&FM.ord.includes('I')&&FM.ord.includes('V'),ex:'A roda destaca R = V ÷ I e P = V · I.'},
+      {t:'Resistência',tx:'Qual resistência a calculadora mostra?',num:310,un:['Ω','kΩ'],ex:'310 Ω (comercial acima: 330 Ω).'},
+      {t:'Prefixos',tx:'Abra “prefixos do SI” e clique em 0,33 kΩ.',ok:()=>FM.sub==='pfx'&&Math.abs(FM.pv-330)<1e-6,ex:'0,33 kΩ = 330 Ω.'}]};}}
+};
+setInterval(()=>{const t=agora();if(S.cena!=='pot'){passoT(Math.min(.5,t-TU));TU=t;}if(S.cena!=='en'){passoEN(Math.min(.5,t-TE)*EN.vel);TE=t;}},300);
+const CENA=()=>CENAS[S.cena];
+const cenaPP=()=>S.cena+(S.sub[S.cena]?'_'+S.sub[S.cena]:'');
+function cena(){CENA().desenha();}
+
+/* ---------- gráfico: abas e despacho ---------- */
+function grafico(){const c=CENA();$('.gbox').hidden=!c.grafs;if(!c.grafs)return;const L=c.grafs,cur=S.g[S.cena]||L[0][0],tk=cenaPP()+'|'+cur;
+  ['#gtabs','#ztabs'].forEach(id=>{const el=$(id);if(el.dataset.k!==tk){el.dataset.k=tk;el.innerHTML=L.map(([v,t])=>`<button data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('');}});
+  c.gdraw[cur]();
+  if(ZM.on)$('#zdica').textContent='Passe o mouse sobre o gráfico para ler cada ponto, como com os cursores do osciloscópio.';}
+function entra(){fecha();ZM.on=true;ZM.mx=ZM.my=null;$('#zoom').hidden=false;grafico();$('#zx').focus();}
+function sai(){ZM.on=false;$('#zoom').hidden=true;grafico();}
+
+/* ---------- textos ---------- */
+const avisos=[];const av=(q,t)=>avisos.push([q?'q':'',t]);
+let ctxAberto=false,tabAberto=false;
+function textos(){avisos.length=0;let h,p;const c=CENA();
+  if(oc()){h='tarefa do desafio';p=S.congela?'O gráfico mostra o circuito com um valor escondido. Entre no gráfico e leia com o cursor o que a tarefa pede.':'Responda no painel do desafio. Os valores calculados ficam escondidos até você conferir; as medidas da cena e do gráfico continuam valendo.';}
+  else [h,p]=c.textos();
+  const tb=c.tabela?c.tabela():null,tt=tb?`<details data-k="tab"${tabAberto?' open':''}><summary>${tb.t}</summary><table>${tb.L.filter(Boolean).map(r=>`<tr><td>${r[0]}</td><td${r[2]?' class="h"':''}>${r[1]}</td></tr>`).join('')}</table></details>`:'';
+  const ch=tt+`<details data-k="ctx"${ctxAberto?' open':''}><summary>${c.ctx[0]}</summary>${c.ctx[1]}</details>`;
+  if($('#cap-h').textContent!==h)$('#cap-h').textContent=h;if($('#cap-p').textContent!==p)$('#cap-p').textContent=p;
+  const ah=(oc()?[]:avisos).map(([q,t])=>`<li class="${q}">${t}</li>`).join('');if($('#av').innerHTML!==ah)$('#av').innerHTML=ah;
+  if($('#ctx').dataset.h!==ch){$('#ctx').innerHTML=ch;$('#ctx').dataset.h=ch;}}
+
+/* ---------- ajustes do componente ---------- */
+const PK={'R1.R':[R1,'R',serieVals('E12'),fR],'RP.R':[RP,'R',serieVals('E12'),fR],'FR.RL':[FR,'RL',RL16,fR],'FI.L':[FI,'L',LLISTF,v=>vir(v)+' m'],'FI.A':[FI,'A',ALISTF,v=>vir(v)+' mm²'],'FI.I':[FI,'I',ILISTF,v=>vir(v)+' A'],'EN.pb':[EN,'pb',PBL,v=>num3(v)+' mAh']};
+function refaz(o){}
+function popHTML(k){return CENA().popHTML(k)||topo('','');}
+const travado=()=>!!(S.des&&!S.des.done&&!S.des.last&&!(S.des.items[S.des.k]||{}).livre);
+function abre(k){if(travado()){const sp=$('#hint span');if(sp)sp.textContent='durante a tarefa, responda no painel do desafio';return;}
+  if(k.startsWith('pk:')){const p=k.split(':'),[o,f,L]=PK[p[1]];o[f]=L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+p[2])))];refaz(o);fecha();atualiza();return;}
+  if(k.startsWith('b:')&&CENA().botao){fecha();CENA().botao(k.slice(2));atualiza();return;}
+  if((CENA().troca||[]).includes(k)){alterna(k);return;}
+  const pop=$('#pop');SEL={k};pop.innerHTML=popHTML(k);pop.hidden=false;posiciona();}
+function fecha(){$('#pop').hidden=true;SEL=null;}
+function posiciona(){const pop=$('#pop'),rs=HIT.filter(r=>casa(SEL,r));if(!rs.length){fecha();return;}const cv=$('#cir').getBoundingClientRect(),r=rs[0];
+  const rx=cv.left+TR.ox+r.x*TR.k,ry=cv.top+TR.oy+r.y*TR.k,rw=r.w*TR.k,rh=r.h*TR.k,pw=pop.offsetWidth,ph=pop.offsetHeight;
+  let left=rx+rw+14,top=ry+rh/2-ph/2;if(left+pw>innerWidth-8){left=rx-pw-14;if(left<8){left=rx+rw/2-pw/2;top=ry+rh+12;if(top+ph>innerHeight-8)top=ry-ph-12;}}
+  pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,left))+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,top))+'px';}
+function redesenhaPop(){if(SEL)$('#pop').innerHTML=popHTML(SEL.k);}
+function remendaPop(){const pop=$('#pop'),t=document.createElement('div');t.innerHTML=popHTML(SEL.k);const a=[...pop.children],b=[...t.children];if(a.length!==b.length){redesenhaPop();return;}
+  a.forEach((el,k)=>{if(!el.querySelector('input[type=range]'))el.replaceWith(b[k]);});}
+function alterna(k){if(travado())return;CENA().alterna(k);atualiza();redesenhaPop();}
+function age(a,v,d,k){
+  if(a==='fecha'){fecha();cena();return;}
+  if(a==='ld'||a==='lv'){const [o,f,L]=PK[k];o[f]=a==='lv'?L[+v]:L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+d)))];refaz(o);}
+  else if(a==='set'){const [o,f]=PK[k];o[f]=+v;refaz(o);}
+  else if(CENA().age)CENA().age(a,v,d,k);
+  atualiza();if(a==='lv'){remendaPop();return;}redesenhaPop();}
+
+/* ---------- as contas ---------- */
+const ln=(a,b)=>`${a}${b?`  <span class="c">${b}</span>`:''}`,H=t=>`<span class="h">${t}</span>`;
+function calcula(){if(oc()){$('#calc-h').textContent='Durante o desafio';$('#calc-c').innerHTML='<p>As contas ficam escondidas até você conferir a resposta da tarefa.</p>';return;}
+  const c=CENA().calc();$('#calc-h').textContent=c.t;$('#calc-c').innerHTML=`<div class="conta">${c.L.join('\n')}</div><p class="s">${c.p}</p>`;}
+
+/* ---------- passo a passo ---------- */
+let PP=null;
+function roteiro(){return CENA().roteiro();}
+function passoInicia(){const R=roteiro();if(R.inicio)R.inicio();PP={cena:cenaPP(),nome:R.nome,passos:R.passos,i:0,errs:0,fb:null,done:false};fecha();atualiza();desenhaPasso();}
+const passoAtual=()=>PP&&!PP.done?PP.passos[PP.i]:null;
+function passoAvanca(ex){PP.fb={ok:true,t:ex||'Certo.'};PP.i++;if(PP.i>=PP.passos.length)PP.done=true;}
+function passoTick(){const p=passoAtual();if(!p||PP.cena!==cenaPP())return;if(p.ok&&p.ok()){passoAvanca(p.ex);if(!$('#passp').hidden)desenhaPasso();}}
+function passoConfere(){const p=passoAtual();if(!p)return;
+  if(p.num!==undefined){const v=parseNum($('#pp-v').value)*UM[$('#pp-u').value];if(isFinite(v)&&Math.abs(v-p.num)<=Math.abs(p.num)*.03)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Confira a conta, as unidades e os prefixos.'};}}
+  else if(p.sel){const v=$('#pp-s').value;if(v!==''&&+v===p.ans)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Não é essa. Releia o passo.'};}}
+  desenhaPasso();}
+function passoHTML(){if(!PP||PP.cena!==cenaPP())return `<p class="task">O passo a passo resolve o circuito que está aberto, uma conta de cada vez, e pede as manobras na cena. Ele começa com valores próprios.</p><button class="bt" data-a="ppNovo">começar com este circuito</button>`;
+  let h=`<p class="nota">${PP.nome} · erros: ${PP.errs}</p><ol class="passos">${PP.passos.map((p,i)=>`<li class="${PP.done||i<PP.i?'feito':i===PP.i?'agora':''}">${p.t}</li>`).join('')}</ol>`;
+  if(PP.fb)h+=`<p class="fb ${PP.fb.ok?'ok':'no'}">${PP.fb.t}</p>`;
+  if(PP.done)return h+`<p class="task">Roteiro concluído com ${PP.errs} erro${PP.errs===1?'':'s'}.</p><button class="bt" data-a="ppNovo">recomeçar</button>`;
+  const p=PP.passos[PP.i];h+=`<h3>${PP.i+1}. ${p.t}</h3><p class="task">${p.tx}</p>`;
+  if(p.num!==undefined)h+=`<div class="fld"><span>valor</span><span><input id="pp-v" inputmode="decimal" autocomplete="off"> <select id="pp-u">${p.un.map(u=>`<option>${u}</option>`).join('')}</select></span></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else if(p.sel)h+=`<div class="fld"><span>resposta</span><select id="pp-s"><option value="">escolha…</option>${p.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else h+='<p class="nota">Faça isso na cena; o passo avança sozinho.</p>';
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="ppNovo">recomeçar</button></p>';}
+function desenhaPasso(){const a=document.activeElement,keep=a&&a.id==='pp-v'?a.value:null;$('#pass-c').innerHTML=passoHTML();const i=$('#pp-v');if(i){if(keep!==null)i.value=keep;i.focus();}}
+
+/* ---------- desafio ---------- */
+const dentro_=(a,b,tol)=>isFinite(a)&&Math.abs(a/b-1)<=tol;
+const TAREFAS={
+  rmed(){const R=pick([47,68,100,150,220,330,470,680,1000]);
+    return {title:'Resistor desconhecido',tab:'l1',livre:true,esconde:true,setup:()=>{Object.assign(L1,{E:0,comp:'res',ref:null,esc:escFit(R)});Object.assign(R1,novoRes(R,.25));PK['R1.R'][2]=serieVals('E12');},
+      text:'O valor do resistor está escondido. Varie a tensão da fonte, leia o voltímetro e o amperímetro e descubra a resistência.',
+      fields:[{label:'resistência',units:['Ω','kΩ']}],
+      check(a){return [{name:'resistência',ok:dentro_(a[0],R,.06),msg:'R = V ÷ I, com a leitura dos dois instrumentos no mesmo ponto.'}];},
+      sol:[R],ans:()=>`R = ${fR(R)}.`};},
+  pot(){const R=pick([47,100,150,220,330,470]),V=pick([5,6,9,12]),P=V*V/R,k=Math.max(0,PTHP.findIndex(x=>x[0]>=2*P));
+    return {title:'Potência do resistor',tab:'pot',esconde:true,setup:()=>{Object.assign(PT,{E:0,T:25,q:false,Q:0});Object.assign(RP,novoRes(R,.25));PK['RP.R'][2]=serieVals('E12');},
+      text:`Um resistor de ${fR(R)} vai ficar com ${fV(V)}. Qual potência ele dissipa e qual potência nominal escolher, com a margem do dobro?`,
+      fields:[{label:'potência',units:['W','mW']},{label:'resistor',sel:PTHP.map(p=>p[1])}],
+      check(a){return [{name:'potência',ok:dentro_(a[0],P,.02),msg:'P = V² ÷ R.'},{name:'resistor',ok:a[1]===k,msg:'O menor resistor comercial com pelo menos o dobro da potência dissipada.'}];},
+      sol:[P,k],ans:()=>`P = ${fV(V)}² ÷ ${fR(R)} = ${fP(P)}; com o dobro (${fP(2*P)}), o de ${PTHP[k][1]}.`};},
+  fio(){const m=pick(['cu','al']),L=pick([5,10,20,40]),A=pick([.5,1,1.5,2.5,4]),R=Rfio(m,L,A,20);
+    return {title:'Resistência de um fio',tab:'l2',esconde:true,setup:()=>{Object.assign(FI,{m,L,A,T:20,I:0});},
+      text:`Qual é a resistência de ${vir(L)} m de fio de ${matDe(m)[1]} de ${vir(A)} mm², a 20 °C? Use ρ = ${vir(matDe(m)[2])} Ω·mm²/m.`,
+      fields:[{label:'resistência',units:['mΩ','Ω']}],
+      check(a){return [{name:'resistência',ok:dentro_(a[0],R,.02),msg:'R = ρ · L ÷ A, com L em metros e A em mm².'}];},sol:[R],ans:()=>`R = ${vir(matDe(m)[2])} × ${vir(L)} ÷ ${vir(A)} = ${fR(R)}.`};},
+  bomba(){const cv=pick([.5,1,2,3]),eta=pick([.65,.7,.75,.8]),h=pick([1,2,3,4]),Pe=cv*CV/eta,E=Pe*h*3600*30;
+    return {title:'Motor em CV',tab:'en',esconde:true,setup:()=>{setAp('motor');EN.cv=cv;},
+      text:`Uma bomba d’água tem motor de ${vir(cv)} CV no eixo e rendimento de ${pct(eta)}. Ela funciona ${h} h por dia, durante 30 dias. Qual é a potência elétrica e quanta energia ela consome no mês? Use 1 CV = 735,5 W.`,
+      fields:[{label:'potência elétrica',units:['W','kW']},{label:'energia no mês',units:['kWh','Wh']}],
+      check(a){return [{name:'potência',ok:dentro_(a[0],Pe,.02),msg:'P elétrica = P mecânica ÷ rendimento, com a mecânica em watts (CV × 735,5).'},{name:'energia',ok:dentro_(a[1],E,.02),msg:'E = P · t, com t = horas por dia × 30; em kWh, divida os Wh por 1000.'}];},
+      sol:[Pe,E],ans:()=>`P = ${vir(cv)} × 735,5 ÷ ${vir(eta)} = ${fP(Pe)}; E = ${fP(Pe)} × ${h*30} h = ${num3(E/3.6e6)} kWh.`};},
+  agua(){const P=pick([600,1000,1200,2000]),L=pick([.5,1,1.5]),T0=pick([20,25]),Q=L*CAGUA*(100-T0),t=Q/(.9*P);
+    return {title:'Tempo para ferver',tab:'en',esconde:true,setup:()=>{setAp('chal');},
+      text:`Uma chaleira de ${P} W, com 90% de rendimento, vai aquecer ${vir(L)} L de água de ${T0} °C até 100 °C. Quanto calor a água recebe e quanto tempo leva? Use c = 4186 J/(kg·°C) e 1 L = 1 kg.`,
+      fields:[{label:'calor',units:['kJ','J','kcal']},{label:'tempo',units:['s','min']}],
+      check(a){return [{name:'calor',ok:dentro_(a[0],Q,.02),msg:'Q = m · c · ΔT.'},{name:'tempo',ok:dentro_(a[1],t,.02),msg:'t = Q ÷ (η · P): só 90% da potência chega à água.'}];},
+      sol:[Q,t],ans:()=>`Q = ${vir(L)} × 4186 × ${100-T0} = ${si(Q,'J')}; t = ${si(Q,'J')} ÷ (0,9 × ${P} W) = ${Math.round(t)} s (${hms(t)}).`};},
+  rint(){const f=pick(['cr','aaf','b9']),r=fonteDe(f)[3];
+    return {title:'Resistência interna',tab:'fon',livre:true,esconde:true,setup:()=>{Object.assign(FR,{f,RL:f==='cr'?150:f==='aaf'?10:22,lig:false});},
+      text:'A fonte da bancada está escondida. Meça a tensão em aberto e a tensão e a corrente com uma carga, e calcule a resistência interna.',
+      fields:[{label:'resistência interna',units:['Ω','mΩ']}],
+      check(a){return [{name:'r',ok:dentro_(a[0],r,.06),msg:'r = (E − V) ÷ I, com E medida com a carga desligada.'}];},sol:[r],ans:()=>`r = ${fR(r)}.`};},
+  pfx(){const L=[[.047e-6,'µF','nF','F'],[2200e-6,'µF','mF','F'],[1500e-6,'mA','µA','A'],[330,'Ω','kΩ','Ω'],[4.7e6,'MΩ','kΩ','Ω'],[2.4e9,'GHz','MHz','Hz']],[v,de,para,un]=pick(L),f={T:1e12,G:1e9,M:1e6,k:1e3,'':1,m:1e-3,'µ':1e-6,n:1e-9,p:1e-12},pd=para.slice(0,para.length-un.length),pde=de.slice(0,de.length-un.length),x=v/f[pd];
+    return {title:'Múltiplos e submúltiplos',tab:'form',esconde:true,setup:()=>{FM.sub='pfx';},
+      text:`Converta ${fmtPlano(v/f[pde],4)} ${de} para ${para}.`,
+      fields:[{label:`valor em ${para}`,units:['(só o número)']}],
+      check(a){return [{name:'valor',ok:dentro_(a[0],x,.02),msg:'Entre prefixos vizinhos, o fator é 1000: para um prefixo maior, o número diminui; para um menor, aumenta.'}];},
+      sol:[x],ans:()=>`${fmtPlano(v/f[pde],4)} ${de} = ${fmtPlano(x,4)} ${para}.`};}};
+const ORDEM=['rmed','pot','fio','bomba','agua','rint','pfx'];
+const DES_INTRO='Sete tarefas por rodada: descobrir um resistor pelas medições, calcular a potência e escolher o resistor comercial, calcular a resistência de um fio, a potência e a energia de um motor em CV, o calor e o tempo para ferver água, medir a resistência interna de uma fonte e uma conversão entre prefixos.';
+function limpaDes(){S.congela=false;}
+function novaRodada(){S.des={items:ORDEM.map(k=>TAREFAS[k]()),k:0,res:[],last:null,done:false};carregaTarefa();}
+function carregaTarefa(){const t=S.des.items[S.des.k];fecha();limpaDes();t.setup();S.cena=t.tab;atualiza();}
+function desHTML(){const D=S.des;if(!D)return `<p class="task">${DES_INTRO}</p><button class="bt" data-a="desNovo">começar a rodada</button>`;
+  const N_=D.items.length,ok=D.res.filter(Boolean).length;let h=`<div class="placar"><span>tarefa ${Math.min(D.k+1,N_)} de ${N_}</span><span>acertos: ${ok}</span></div>`;
+  if(D.done)return h+`<p class="task">Rodada concluída: ${ok} de ${N_}.</p><button class="bt" data-a="desNovo">nova rodada</button><button class="bt" data-a="desSai">sair do desafio</button>`;
+  const t=D.items[D.k];h+=`<h3>${t.title}</h3><p class="task">${t.text}</p>`;
+  if(!D.last)h+=t.fields.map((f,i)=>`<div class="fld"><span>${f.label}</span>${f.sel?`<select id="df-${i}"><option value="">escolha…</option>${f.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select>`:`<span><input id="df-${i}" inputmode="decimal" autocomplete="off"> <select id="du-${i}">${f.units.map(u=>`<option>${u}</option>`).join('')}</select></span>`}</div>`).join('')+'<button class="bt" data-a="desConf">conferir</button>';
+  else h+=D.last.map(c=>`<div class="crit ${c.ok?'ok':'no'}"><span class="ic">${c.ok?'✓':'✗'}</span><span><b>${c.name}</b>${c.ok?'':' · '+c.msg}</span></div>`).join('')+`<p class="nota">${t.ans()}</p><button class="bt" data-a="desProx">${D.k<N_-1?'próxima tarefa':'ver o resultado'}</button>`;
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="desSai">sair do desafio</button></p>';}
+function desenhaDes(){$('#des-c').innerHTML=desHTML();}
+
+/* ---------- laço principal ---------- */
+function janela(){const c=CENA();return c.janela?c.janela():1;}
+function subtabs(){const el=$('#subtabs'),c=CENA(),t=travado();let h='';
+  if(!t&&c.sub)h=c.sub().map(x=>x==='|'?'<span class="sep"></span>':`<button data-s="${x[0]}" data-v="${x[1]}" aria-pressed="${!!x[3]}">${x[2]}</button>`).join('');
+  el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
+function dicas(){const c=CENA(),t=travado();let hb='';
+  if(!t&&c.dicas)hb=c.dicas();
+  if(!c.estatico&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':'atalhos:'}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+function atualiza(){C=cores();subtabs();cena();grafico();textos();dicas();
+  document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
+  passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}
+let tAnt=performance.now(),acT=0;
+function quadro(now){dtR=Math.min(.05,Math.max(0,(now-tAnt)/1000));tAnt=now;const c=CENA();
+  const roda=!S.pausa&&!S.congela&&!c.estatico&&!!c.avanca;
+  if(roda){const W=janela(),rate=S.real&&W>=1?1:W/6;c.avanca(rate*dtR);}
+  const extra=c.anima&&c.anima(dtR);
+  if(roda||extra){C=cores();cena();grafico();acT+=dtR;if(acT>.15){acT=0;textos();dicas();passoTick();}}
+  requestAnimationFrame(quadro);}
+const cv=$('#cir');
+const sob=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-TR.ox)/TR.k,y=(e.clientY-r.top-TR.oy)/TR.k;return HIT.find(h=>x>=h.x-4&&x<=h.x+h.w+4&&y>=h.y-4&&y<=h.y+h.h+4)||null;};
+cv.addEventListener('mousemove',e=>{const h0=sob(e),c_=CENA(),dr=!!(h0&&c_.arrasta&&c_.arrasta(h0.k,null)),h=dr?null:h0,mud=(h&&h.k)!==(HOV&&HOV.k);HOV=h;cv.style.cursor=travado()?'default':dr?'grab':h?'pointer':'default';if(mud)cena();});
+cv.addEventListener('mouseleave',()=>{if(HOV){HOV=null;cena();}});
+cv.addEventListener('click',e=>{const h=sob(e);if(!h){fecha();cena();return;}if(SEL&&casa(SEL,h)){fecha();cena();return;}if(CENA().arrasta&&CENA().arrasta(h.k,null)){cena();return;}abre(h.k);cena();});
+$('#ctx').addEventListener('toggle',e=>{if(e.target.dataset.k==='tab')tabAberto=e.target.open;else ctxAberto=e.target.open;},true);
+$('#subtabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b||travado())return;const c=CENA();if(c.subAge)c.subAge(b.dataset.s,b.dataset.v);
+  fecha();$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#hint').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='pausa')S.pausa=!S.pausa;else if(a==='real')S.real=!S.real;
+  else if(!travado()){const c=CENA();if(c.acao)c.acao(a,b);fecha();}
+  $('#hint').dataset.h='';atualiza();redesenhaPop();});
+const pop=$('#pop');
+pop.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)age(b.dataset.a,b.dataset.v,b.dataset.d,b.dataset.k);});
+pop.addEventListener('change',e=>{const t=e.target;if(t.matches('select[data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+pop.addEventListener('input',e=>{const t=e.target;if(t.matches('input[type=range][data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+document.addEventListener('pointerdown',e=>{if(pop.hidden)return;if(pop.contains(e.target)||e.target===cv)return;fecha();cena();});
+$('#cenas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.des&&!S.des.done)return;fecha();S.cena=b.dataset.v;$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#desp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const D=S.des;
+  if(b.dataset.a==='desNovo')novaRodada();
+  else if(b.dataset.a==='desSai'){S.des=null;limpaDes();fecha();}
+  else if(b.dataset.a==='desConf'){const t=D.items[D.k],a=t.fields.map((f,i)=>f.sel?($('#df-'+i).value===''?-1:+$('#df-'+i).value):parseNum($('#df-'+i).value)*UM[$('#du-'+i).value]);
+    const cr=t.check(a);D.res[D.k]=cr.every(c=>c.ok);D.last=cr;}
+  else if(b.dataset.a==='desProx'){if(D.k<D.items.length-1){D.k++;D.last=null;carregaTarefa();}else{D.done=true;limpaDes();}}
+  $('#hint').dataset.h='';atualiza();desenhaDes();});
+$('#passp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ppNovo')passoInicia();else if(b.dataset.a==='ppConf')passoConfere();});
+$('#passp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,select')){e.preventDefault();passoConfere();}});
+const GAV={help:['#helpb','#help-x'],calcp:['#calcb','#calc-x'],desp:['#desb','#des-x'],passp:['#passb','#pass-x']};
+function gaveta(id,abrir){Object.keys(GAV).forEach(x=>{const on=x===id&&abrir;$('#'+x).hidden=!on;$(GAV[x][0]).setAttribute('aria-expanded',String(on));});
+  if(abrir){fecha();if(id==='calcp')calcula();if(id==='desp')desenhaDes();if(id==='passp')desenhaPasso();$(GAV[id][1]).focus();}}
+Object.entries(GAV).forEach(([id,[b,x]])=>{$(b).addEventListener('click',()=>gaveta(id,$('#'+id).hidden));$(x).addEventListener('click',()=>gaveta(id,false));});
+['#gtabs','#ztabs'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;S.g[S.cena]=b.dataset.v;grafico();dicas();}));
+$('#entrar').addEventListener('click',entra);$('#gr').addEventListener('click',entra);$('#zx').addEventListener('click',sai);
+const zg=$('#zg'),zpos=e=>{const r=zg.getBoundingClientRect();ZM.mx=(e.clientX-r.left-ZT.ox)/ZT.k;ZM.my=(e.clientY-r.top-ZT.oy)/ZT.k;};
+zg.addEventListener('pointermove',e=>{zpos(e);grafico();});
+zg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){ZM.mx=ZM.my=null;grafico();}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden){fecha();cena();}else if(Object.keys(GAV).some(x=>!$('#'+x).hidden))gaveta('',false);else if(ZM.on)sai();});
+$('#fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});});
+document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'sair da tela cheia':'tela cheia';setTimeout(atualiza,50);});
+$('#tema').addEventListener('click',()=>{const f=!tema();document.documentElement.className=f?'fosforo':'papel';try{localStorage.setItem(CHAVE_TEMA,f?'fosforo':'papel');}catch(e){}atualiza();});
+addEventListener('resize',()=>{atualiza();if(SEL)posiciona();});
+let arr=null;
+function arrasta(e){const r=cv.getBoundingClientRect();CENA().arrasta(arr,{x:(e.clientX-r.left-TR.ox)/TR.k,y:(e.clientY-r.top-TR.oy)/TR.k});fecha();atualiza();}
+cv.addEventListener('pointerdown',e=>{const h=sob(e),c=CENA();if(!h||!c.arrasta||!c.arrasta(h.k,null)||travado())return;arr=h.k;try{cv.setPointerCapture(e.pointerId);}catch(_){}arrasta(e);e.preventDefault();});
+cv.addEventListener('pointermove',e=>{if(arr)arrasta(e);});
+['pointerup','pointercancel'].forEach(v=>cv.addEventListener(v,()=>{arr=null;}));
+atualiza();requestAnimationFrame(quadro);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(atualiza);
+</script>
+</body>
+</html>

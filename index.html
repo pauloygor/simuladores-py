@@ -92,7 +92,12 @@ html.fosforo #tema{font-size:1.2rem}
   display:flex; justify-content:space-between; gap:8px;
 }
 
-.card:hover .num,
+.card.futuro{opacity:.5; cursor:default}
+.card.futuro:hover{border-color:var(--line); background:var(--bg); transform:none}
+.breve{font-size:.72rem; letter-spacing:.06em; text-transform:uppercase}
+html.fosforo .breve{font-size:1rem}
+
+.card:not(.futuro):hover .num,
 .card:hover .seta{color:var(--hot)}
 .card:hover .seta{transform:translateX(4px)}
 
@@ -187,8 +192,22 @@ const SIMULADORES = [
     ucs: { VEE: { sa: 'SA1',        aulas: 'Aulas 7 e 9' } } },
   { n: '14', titulo: 'OSI e TCP/IP',               sub: 'camadas, captura, encapsulamento e conexão TCP', arquivo: '14-osi-tcpip.html',
     ucs: { VEE: { sa: 'SA1',        aulas: 'Aula 11' } } },
+  { n: '15', titulo: 'Multímetro',                 sub: 'tensão, corrente, resistência, continuidade e escalas', arquivo: '15-multimetro.html',
+    ucs: { VEE: { sa: 'SA1',        aulas: 'Aulas 12 e 13' } } },
+  { n: '16', titulo: 'Lei de Ohm',                 sub: 'tensão, corrente, resistência e potência',  arquivo: '16-lei-de-ohm.html',
+    ucs: { VEE: { sa: 'SA2',        aulas: 'Aula 15' } } },
+  { n: '17', titulo: 'Código de cores',            sub: 'faixas, tolerância, séries E12/E24 e SMD', arquivo: '17-codigo-de-cores.html',
+    ucs: { VEE: { sa: 'SA2',        aulas: 'Aula 15' } } },
   { n: '18', titulo: 'Fonte linear',               sub: 'retificação, filtro, 7805, LM317 e dissipação', arquivo: '18-fonte-linear.html',
     ucs: { VEE: { sa: 'SA2, SA3',   aulas: 'Aulas 17 e 22' } } },
+  { n: '19', titulo: 'Diodo',                      sub: 'curva, multímetro, proteção de polaridade e duas fontes', arquivo: '19-diodo.html',
+    ucs: { VEE: { sa: 'SA2',        aulas: 'Aula 17' } } },
+  { n: '20', titulo: 'Diodo zener',                sub: 'regulação, resistor série e potência',      arquivo: '20-zener.html',
+    ucs: { VEE: { sa: 'SA2',        aulas: 'Aula 17' } } },
+  { n: '21', titulo: 'Amp-op e 555',               sub: 'comparador, amplificador, astável e monostável', arquivo: '21-ampop-555.html',
+    ucs: { VEE: { sa: 'SA3',        aulas: 'Aula 22' } } },
+  { n: '22', titulo: 'Registrador de deslocamento', sub: '74HC595, clock, latch e ligação em cascata', arquivo: '22-shift-register.html',
+    ucs: { VEE: { sa: 'SA3',        aulas: 'Aula 23' } } },
   { n: '',   titulo: 'Do C ao Silício',            sub: 'compilação, CPU, ALU, portas, CMOS e silício',  arquivo: 'C.html',
     ucs: {} },
 ];
@@ -218,18 +237,24 @@ function desenhar() {
     const meta = u
       ? `<span>${esc(u.sa)}</span><span>${esc(u.aulas)}</span>`
       : (s.ucs && Object.keys(s.ucs).length ? `<span>${Object.keys(s.ucs).map(esc).join(' · ')}</span>` : '');
-    return `
-  <a class="card" href="${encodeURI(s.arquivo)}">
+    const pronto = s.pronto !== false;
+    const corpo = `
     <div>
       <div class="top">
         <span class="num">${esc(s.n)}</span>
-        <span class="seta" aria-hidden="true">→</span>
+        ${pronto ? '<span class="seta" aria-hidden="true">→</span>' : '<span class="breve">em breve</span>'}
       </div>
       <span class="tit">${esc(s.titulo)}</span>
       <p class="sub">${esc(s.sub)}</p>
     </div>
-    <div class="meta">${meta}</div>
-  </a>`;
+    <div class="meta">${meta}</div>`;
+    return pronto
+      ? `
+  <a class="card" href="${encodeURI(s.arquivo)}">${corpo}
+  </a>`
+      : `
+  <div class="card futuro" aria-disabled="true">${corpo}
+  </div>`;
   }).join('') : '<p class="vazio">Nenhum simulador nesta unidade curricular ainda.</p>';
 }
 
