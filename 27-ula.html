@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unidade lógica e aritmética (ULA)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Padrão dos simuladores: uma cena por circuito; cada componente abre os próprios ajustes ao ser clicado.
+   Temas papel e fósforo; coluna lateral com estado, avisos, contexto e gráfico; gavetas de ajuda, contas, passo a passo e desafio. */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#8c8c8c;--line:#e4e4e4;--hot:#ff3d00;
+  --ft:'Instrument Serif',Georgia,'Times New Roman',serif;--fm:'DM Mono',ui-monospace,Menlo,Consolas,monospace}
+html.fosforo{color-scheme:dark;--bg:#020a04;--ink:#2fdc62;--mute:#1c9447;--line:#0f5a28;--hot:#c9ffd8;--ft:VT323,ui-monospace,monospace;--fm:VT323,ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--fm);display:flex;flex-direction:column;overflow:hidden}
+html.fosforo body{text-shadow:0 0 7px rgba(60,255,120,.55)}
+button,input,select{font:inherit;color:inherit;background:none}
+select{background:var(--bg)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between;padding:14px 20px 6px}
+h1{font:400 1.75rem/1 var(--ft);margin:0;letter-spacing:-.01em}
+/* link de volta para a página inicial dos simuladores */
+.volta{display:block;font-size:.76rem;color:var(--mute);text-decoration:none;margin-bottom:5px}.volta:hover{color:var(--ink)}html.fosforo .volta{font-size:1.05rem}
+html.fosforo h1{font-size:2rem;letter-spacing:.04em}
+.ctl{display:flex;gap:10px;align-items:center}
+.rb{width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);cursor:pointer;font-size:1.05rem;line-height:1;padding:0}
+.rb:hover,.rb[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+html.fosforo .rb{border-radius:0;font-size:1.4rem}
+.lk{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.lk:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .ctl{font-size:1.3rem}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,440px);overflow:hidden;border-top:1px solid var(--line)}
+.stage{min-width:0;min-height:0;position:relative}
+#cir{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+html.fosforo .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+.hint{position:absolute;left:20px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:.82rem;color:var(--mute);z-index:2}
+.hint button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.hint button:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .hint{font-size:1.15rem}
+footer{display:flex;flex-direction:column;gap:14px;padding:12px 20px 18px;border-left:1px solid var(--line);overflow-y:auto;min-height:0}
+.ctx{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:.84rem;line-height:1.42;color:var(--mute)}
+.ctx summary{cursor:pointer;color:var(--ink);font-weight:500;list-style:none}.ctx summary::-webkit-details-marker{display:none}.ctx summary::before{content:'+ ';color:var(--mute)}.ctx details[open] summary::before{content:'− '}.ctx details[open] summary{margin-bottom:4px}
+html.fosforo .ctx{font-size:1.18rem;line-height:1.1}
+.ctx details+details{margin-top:8px}.ctx table{width:100%;border-collapse:collapse;margin-top:4px}.ctx td{padding:3px 0;border-bottom:1px dotted var(--line);vertical-align:top}.ctx td+td{text-align:right;color:var(--ink);padding-left:10px;white-space:nowrap}.ctx td.h{color:var(--hot)}
+.cap{min-width:0;padding-top:6px}
+.cap h2{font:400 2.1rem/1.05 var(--ft);margin:0;letter-spacing:-.015em}
+.cap p{font:400 .9rem/1.5 var(--fm);margin:8px 0 0;max-width:56ch;text-wrap:pretty}
+html.fosforo .cap h2{font-size:2.4rem;letter-spacing:.03em}html.fosforo .cap p{font-style:normal;font-size:1.4rem;line-height:1.05}
+#av{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;max-width:52ch;font-size:.85rem;line-height:1.35}
+#av li{padding-left:14px;position:relative;color:var(--mute)}
+#av li::before{content:"";position:absolute;left:0;top:.5em;width:6px;height:6px;background:currentColor}
+#av li.q{color:var(--hot)}
+html.fosforo #av{font-size:1.2rem;line-height:1.05}
+.gbox[hidden]{display:none}
+.gbox{min-width:0;border-top:1px solid var(--line);padding-top:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;font-size:.92rem}
+.tabs button{border:0;border-bottom:1px solid transparent;padding:2px 0;cursor:pointer;color:var(--mute)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+html.fosforo .tabs{font-size:1.3rem}
+#gleg{font:400 .8rem/1.45 var(--fm);color:var(--mute);margin:6px 0 2px;min-height:2.5em}
+html.fosforo #gleg{font-style:normal;font-size:1.2rem;line-height:1.05}
+#gr{display:block;width:100%;cursor:zoom-in}
+.gtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+html.fosforo .gtop .lk{font-size:1.3rem}
+#zoom{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:16px 22px 14px}
+#zoom[hidden]{display:none}
+.zh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#zoom .tabs{font-size:1.05rem}html.fosforo #zoom .tabs{font-size:1.45rem}
+#zleg{font:400 .95rem/1.45 var(--fm);color:var(--mute);margin:8px 0 4px;max-width:80ch}
+html.fosforo #zleg{font-style:normal;font-size:1.45rem;line-height:1.05}
+.zc{flex:1;min-height:0;position:relative}
+#zg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+html.fosforo #zoom .zc::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}
+/* ajustes do componente */
+.pop{position:fixed;z-index:8;background:var(--bg);border:1px solid var(--ink);padding:12px 16px 14px;width:310px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+html.fosforo .pop{border-radius:0;box-shadow:0 0 0 1px var(--line),0 0 24px rgba(47,220,98,.15)}
+.pop[hidden]{display:none}
+.pop .ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.pop h3{font:400 1.55rem/1.05 var(--ft);margin:0}
+html.fosforo .pop h3{font-size:1.8rem}
+.pop small{display:block;color:var(--mute);font-size:.78rem;margin-bottom:4px}
+html.fosforo .pop small{font-size:1.1rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.row>span:first-child{color:var(--mute);white-space:nowrap}
+html.fosforo .row{font-size:1.25rem}
+.seg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:flex-end}
+.seg button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.seg button:hover{color:var(--ink);border-color:var(--ink)}
+.seg button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+.row select{border:0;border-bottom:1px solid var(--ink);padding:2px 0;text-align:right;border-radius:0;max-width:190px}
+.stp{display:flex;align-items:center;gap:8px}
+.stp button{border:1px solid var(--line);width:26px;height:24px;padding:0;cursor:pointer;line-height:1}
+.stp button:hover:not(:disabled){border-color:var(--ink)}
+.stp button:disabled{opacity:.3;cursor:default}
+.stp b{font-weight:400;min-width:4.6em;text-align:center}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--hot)}
+.row .val{min-width:4.6em;text-align:right;white-space:nowrap}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.pre button{border:1px solid var(--line);padding:3px 9px;border-radius:999px;cursor:pointer;font-size:.82rem;color:var(--mute)}
+.pre button:hover{border-color:var(--ink);color:var(--ink)}
+.pre button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+html.fosforo .pre button{border-radius:0;font-size:1.15rem}
+.nota{color:var(--mute);font-size:.8rem;line-height:1.35;margin:8px 0 0}
+html.fosforo .nota{font-size:1.15rem;line-height:1.05}
+/* painéis laterais: ajuda e cálculo */
+.dw{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);z-index:9;background:var(--bg);border-left:1px solid var(--ink);padding:20px 24px 40px;overflow:auto}
+.dw[hidden]{display:none}
+.dw .hh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.dw small{color:var(--mute);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.dw h2{font:400 2rem/1.05 var(--ft);margin:2px 0 0}
+.dw h3{font:500 1.25rem/1.2 var(--ft);margin:18px 0 6px}
+.dw p{font:400 1.1rem/1.45 var(--ft);margin:0 0 12px}
+.dw p.s{color:var(--mute);font-size:.95rem}
+html.fosforo .dw p{font-size:1.32rem;line-height:1.12}html.fosforo .dw h3{font-size:1.5rem}
+.conta{white-space:pre-wrap;font-size:.95rem;line-height:1.55;margin:10px 0 16px}
+.conta .c{color:var(--mute)}
+.conta .h{color:var(--hot)}
+html.fosforo .conta{font-size:1.3rem;line-height:1.15}
+#alvo{width:4em;border:0;border-bottom:1px solid var(--ink);text-align:center;border-radius:0;padding:2px 0}
+#usar{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%}
+#usar:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+#usar:disabled{opacity:.3;cursor:default}
+@media (max-width:1080px){
+  body{overflow:auto;height:auto;min-height:100%}
+  .workspace{display:block;overflow:visible}
+  .stage{height:64vh;min-height:360px}
+  footer{border-left:0;border-top:1px solid var(--line);overflow:visible;display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,520px);gap:14px 28px}
+  .gbox{border-top:0;padding-top:0}
+}
+@media (max-width:760px){
+  footer{grid-template-columns:1fr}
+  .hint{bottom:2px}
+}
+
+.cenas{position:absolute;left:20px;top:6px;z-index:2;font-size:.92rem}
+html.fosforo .cenas{font-size:1.3rem}
+.subtabs{position:absolute;left:20px;top:36px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.subtabs[hidden]{display:none}
+.subtabs button{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;color:var(--mute);cursor:pointer;background:var(--bg)}
+.subtabs button:hover{border-color:var(--ink);color:var(--ink)}
+.subtabs button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+.subtabs .sep{width:1px;height:14px;background:var(--line);margin:0 2px}
+html.fosforo .subtabs{top:42px}
+html.fosforo .subtabs button{border-radius:0;font-size:1.12rem}
+#desb[aria-expanded="true"]{color:var(--hot);border-color:var(--hot)}
+.task{font:400 1.1rem/1.45 var(--ft);margin:6px 0 10px}
+html.fosforo .task{font-size:1.32rem;line-height:1.12}
+.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.fld>span{color:var(--mute)}
+.fld select,.fld input{border:0;border-bottom:1px solid var(--ink);padding:2px 0;border-radius:0;max-width:230px;text-align:right}
+.fld input{width:6em}
+html.fosforo .fld{font-size:1.25rem}
+.crit{display:flex;gap:8px;margin:6px 0;font-size:.88rem;line-height:1.35}
+.crit b{font-weight:500}
+.crit .ic{width:1em;flex:none}
+.crit.ok .ic{color:var(--ink)}.crit.no .ic,.crit.no b{color:var(--hot)}
+html.fosforo .crit{font-size:1.2rem;line-height:1.05}
+.dw .bt{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%;margin-top:10px}
+.dw .bt:hover{background:var(--ink);color:var(--bg)}
+.placar{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem;margin:6px 0}
+html.fosforo .placar{font-size:1.2rem}
+#gt{font:600 .78rem/1 var(--fm);color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin:4px 0 0}
+html.fosforo #gt{font-size:1.1rem}
+
+.passos{margin:8px 0 12px;padding-left:1.4em;font-size:.84rem;color:var(--mute);line-height:1.5}
+.passos li.feito{color:var(--ink)}.passos li.feito::marker{content:'✓ '}
+.passos li.agora{color:var(--hot)}
+html.fosforo .passos{font-size:1.15rem;line-height:1.1}
+.fb{font-size:.9rem;margin:6px 0;padding-left:10px;border-left:2px solid var(--ink)}
+.fb.no{color:var(--hot);border-color:var(--hot)}
+html.fosforo .fb{font-size:1.25rem}
+@media (max-width:760px){.stage{overflow-x:auto;overflow-y:hidden}#cir{right:auto}.cenas{position:sticky;left:0;top:0;padding:6px 20px 0;width:max-content;max-width:100vw}}
+.ov,.ovg{position:relative}.ov[data-ob]{text-decoration:none}.ovg[data-ob]{border-top:0;padding-top:0}.ov[data-ob]::before,.ovg[data-ob]::before{content:'';position:absolute;left:.07em;right:.07em;top:var(--ot);border-top:1px solid currentColor;pointer-events:none}.ovg[data-ob]::before{left:0;right:0}.ovg{border-top:1px solid currentColor;padding-top:3px}.ov{text-decoration:overline;text-decoration-thickness:1px;text-underline-offset:0;margin:0 .04em}
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl"><a class="volta" href="index.html">← simuladores</a><h1>Unidade lógica e aritmética (ULA)</h1></div>
+  <div class="ctl">
+    <button class="lk" id="passb" aria-expanded="false" aria-controls="passp">passo a passo</button>
+    <button class="lk" id="desb" aria-expanded="false" aria-controls="desp">desafio</button>
+    <button class="rb" id="calcb" aria-expanded="false" aria-controls="calcp" title="As contas">01</button>
+    <button class="rb" id="helpb" aria-expanded="false" aria-controls="help" title="Como funciona">?</button>
+    <button class="lk" id="fs">tela cheia</button>
+    <button class="lk" id="tema">fósforo</button>
+  </div>
+</header>
+<div class="workspace">
+<main class="stage" id="stage">
+  <nav class="tabs cenas" id="cenas" aria-label="circuito"><button data-v="lg">lógica</button><button data-v="ar">aritmética</button><button data-v="fat">fatia de 1 bit</button><button data-v="ula">ULA</button><button data-v="rg">registradores</button><button data-v="bus">barramento</button><button data-v="cmp">comparação</button><button data-v="prg">programa</button></nav>
+  <div class="subtabs" id="subtabs" hidden aria-label="modo do circuito"></div>
+  <canvas id="cir" role="img" aria-label="circuito"></canvas>
+  <div class="hint" id="hint"></div>
+</main>
+<footer>
+  <div class="cap"><h2 id="cap-h"></h2><p id="cap-p"></p><ul id="av"></ul><div class="ctx" id="ctx"></div></div>
+  <div class="gbox"><div class="gtop"><div class="tabs" id="gtabs"></div><button class="lk" id="entrar" title="Ver o gráfico em detalhe">entrar no gráfico ⤢</button></div><p id="gleg"></p><canvas id="gr" role="img" aria-label="gráfico"></canvas></div>
+</footer>
+</div>
+<section id="zoom" hidden aria-label="gráfico em detalhe">
+  <div class="zh"><div class="tabs" id="ztabs"></div><button class="rb" id="zx" title="Voltar ao circuito">−</button></div>
+  <p id="zleg"></p>
+  <div class="zc"><canvas id="zg" role="img" aria-label="gráfico em detalhe"></canvas></div>
+  <p class="nota" id="zdica"></p>
+</section>
+<div class="pop" id="pop" hidden role="dialog" aria-label="ajustes do componente"></div>
+<aside class="dw" id="calcp" hidden aria-label="As contas">
+  <div class="hh"><div><small>as contas</small><h2 id="calc-h">Carga</h2></div><button class="lk" id="calc-x">fechar</button></div>
+  <div id="calc-c"></div>
+</aside>
+<aside class="dw" id="passp" hidden aria-label="Passo a passo">
+  <div class="hh"><div><small>passo a passo</small><h2 id="pass-h">Uma conta de cada vez</h2></div><button class="lk" id="pass-x">fechar</button></div>
+  <div id="pass-c"></div>
+</aside>
+<aside class="dw" id="desp" hidden aria-label="Desafio">
+  <div class="hh"><div><small>desafio</small><h2>Oito tarefas</h2></div><button class="lk" id="des-x">fechar</button></div>
+  <div id="des-c"></div>
+</aside>
+<aside class="dw" id="help" hidden aria-label="Como funciona">
+  <div class="hh"><div><small>como funciona</small><h2>Unidade lógica e aritmética (ULA)</h2></div><button class="lk" id="help-x">fechar</button></div>
+  <h3>Como usar</h3>
+  <p>As abas sobem um nível de cada vez: das portas de cada bit até a ULA ligada aos registradores e ao barramento. Clique nos bits para mudá-los; − e + mudam o número inteiro. Em registradores e barramento, “pulso de clock” faz os registradores carregarem. O botão 01 mostra as contas.</p>
+  <h3>Lógica</h3>
+  <p>Em cada bit, um AND, um OR, um XOR e um NOT; um MUX por bit escolhe a porta, e as mesmas linhas op1 e op0 valem para todos. Exemplo: 1100 XOR 1010 = 0110. Não há vai-um entre os bits.</p>
+  <h3>Aritmética</h3>
+  <p>Quatro somadores completos em cascata. Com M = 1, as XOR invertem B e o M entra como vai-um: A − B = A + <span class="ov">B</span> + 1. Exemplo: 6 − 3 = 0110 + 1100 + 1 = 1 0011 → 3.</p>
+  <h3>Fatia de 1 bit</h3>
+  <p>Um bit da ULA completo: as portas lógicas e o somador lado a lado, e um MUX 4:1 escolhendo pelo código. Uma ULA de n bits é n fatias com o vai-um encadeado.</p>
+  <h3>ULA</h3>
+  <p>As unidades lógica, aritmética e de deslocamento calculam ao mesmo tempo; o código de 3 bits escolhe o resultado. Saem R e os sinalizadores Z, N, C e V.</p>
+  <h3>Registradores</h3>
+  <p>Um flip-flop D por bit, todos no mesmo clock; um MUX com LD decide entre carregar o dado novo e manter o valor. Exemplo: Q = 0101, D = 1001, LD = 0, pulso → Q continua 0101.</p>
+  <h3>Barramento</h3>
+  <p>Fios compartilhados: quem tem OE = 1 escreve (só um por vez); quem tem LD = 1 lê na subida do clock. “OUT ← R0 + R1” leva 3 pulsos: R0 → A, R1 → B, ULA → saída.</p>
+  <h3>Comparação e programa</h3>
+  <p>Comparar é subtrair e guardar só os sinalizadores; os desvios (BEQ, BLT…) leem Z, C, N e V. O programa multiplica somando, e o Z do contador encerra o laço.</p>
+  <h3>Simplificações</h3>
+  <p class="s">Portas sem atraso; registradores de 4 bits; o barramento não carrega nada quando há conflito ou ninguém escreve. No desafio, respostas exatas.</p>
+  <h3>Vocabulário</h3>
+  <p class="s">ULA (ALU) · unidade lógica · unidade aritmética · fatia de bit · sinalizadores Z, N, C, V · flip-flop D · registrador · LD (load) · clock · barramento · buffer tri-state · OE (output enable) · palavra de controle · microprograma</p>
+</aside>
+<script>
+
+'use strict';
+/* ===== MODELO: troque o nome da chave do tema por simulador (ex.: 'tr-tema', 'ci-tema') ===== */
+// mesma chave da página inicial (index.html): o tema escolhido vale para todos os simuladores do site
+const CHAVE_TEMA='sim-tema';
+const $=s=>document.querySelector(s);
+const tema=()=>document.documentElement.classList.contains('fosforo');
+try{if(localStorage.getItem(CHAVE_TEMA)==='fosforo')document.documentElement.className='fosforo';}catch(e){}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const vir=s=>String(s).replace('.',',');
+const sig3=(x,n)=>vir(+x.toPrecision(n||3));
+function si(v,u,n){if(!isFinite(v))return '—';if(Math.abs(v)<1e-13)v=0;const a=Math.abs(v);const P=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+  let m=[1,''];if(a>0)m=P.find(p=>a>=p[0]*.99995)||P[P.length-1];return sig3(v/m[0],n||3)+' '+m[1]+u;}
+const fV=v=>!isFinite(v)?'—':Math.abs(v)<1e-4?'0,00 V':Math.abs(v)<.1?si(v,'V'):vir(Math.abs(v)<10?v.toFixed(2):Math.abs(v)<100?v.toFixed(1):v.toFixed(0))+' V';
+const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v,'H'),fQ=v=>si(v,'C'),fW=v=>si(v,'J'),fHz=v=>si(v,'Hz');
+const fR=r=>r===Infinity?'sem':si(r,'Ω');
+const fE=v=>vir(+v.toFixed(1))+' V';
+const pct=x=>vir(Math.round(x*100))+'%';
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'mΩ':1e-3,'MΩ':1e6,'(número)':1,'ns':1e-9,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
+  'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3,'°C':1,'LSB':1,'dB':1,'código':1,'níveis':1,'%':.01};
+const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
+const nice=x=>{const e=10**Math.floor(Math.log10(x)),m=x/e;return (m<=1?1:m<=2?2:m<=5?5:10)*e;};
+
+/* ---------- listas de valores ---------- */
+const E12=[10,12,15,18,22,27,33,39,47,56,68,82];
+const RLIST=[10,100,1000,10000,100000].flatMap(d=>E12.map(m=>m*d)).filter(r=>r>=100).concat([1e6]);
+const CLIST=[1e-9,1e-8,1e-7,1e-6,1e-5,1e-4,1e-3].flatMap(d=>[1,2.2,4.7].map(m=>+(m*d).toPrecision(3)));
+const ELIST=[];for(let v=1;v<=30.001;v+=.5)ELIST.push(+v.toFixed(1));
+const FLIST=[.1,1,10,100,1000].flatMap(d=>[1,2,5].map(m=>+(m*d).toPrecision(3))).concat([10000]);
+const PWMF=[50,100,245,490,980,2000,5000,10000,20000,50000];
+const LLIST=[.01,.022,.047,.1,.22,.47,1];
+const RLR=[10,22,47,70,100,120,220,400,470,1000];
+const CPLIST=[1e-10,4.7e-10,1e-9,4.7e-9];
+const ACLIST=[1e-8,2.2e-8,4.7e-8,1e-7,2.2e-7,4.7e-7,1e-6,2e-6,2.2e-6,4.7e-6,1e-5,2.2e-5,4.7e-5,1e-4,2.2e-4,4.7e-4,1e-3];
+const ALLIST=[.001,.0022,.0047,.01,.015,.022,.047,.1,.22,.47];
+const VTLIST=[6.3,10,16,25,35,50,63,100];
+const ix=(L,v)=>{let b=0,bd=1e99;L.forEach((x,i)=>{const d=x>0&&v>0?Math.abs(Math.log(x/v)):Math.abs(x-v)*1e3;if(d<bd){bd=d;b=i;}});return b;};
+
+/* ---------- linha do tempo de um capacitor ---------- */
+// Cada manobra abre um trecho: vC tende a vf com constante tau a partir de v0. A corrente sai da fonte do trecho (vs) pelo R do trecho.
+const linha=()=>({t:0,segs:[],win:null,tEv:null});
+const vSeg=(s,t)=>s.tau===Infinity?s.v0:s.tau<=0?s.vf:s.vf+(s.v0-s.vf)*Math.exp(-(t-s.t0)/s.tau);
+const iSeg=(s,t)=>s.ifix!==undefined?s.ifix:s.R===Infinity?0:(s.vs-vSeg(s,t))/s.R;
+function segEm(o,t){const S_=o.segs;if(!S_.length)return null;let lo=0,hi=S_.length-1;if(t<S_[0].t0)return null;while(lo<hi){const m=(lo+hi+1)>>1;if(S_[m].t0<=t)lo=m;else hi=m-1;}return S_[lo];}
+const vEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?vSeg(s,Math.max(t,s.t0)):0;};
+const iEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?iSeg(s,Math.max(t,s.t0)):0;};
+function trecho(o,p,v0){const v=v0!==undefined?v0:vEm(o,o.t);const s=Object.assign({t0:o.t,v0:v},p);if(s.tau===Infinity)s.vf=v;
+  const L=o.segs;if(L.length&&L[L.length-1].t0>=o.t)L.pop();L.push(s);
+  if(L.length>6000){const lim=o.t-(o.win?o.win.W:0)*1.6;let n=0;while(n<L.length-2&&L[n+1].t0<lim)n++;if(n)L.splice(0,n);}}
+// manobra: nova janela se a anterior acabou ou se a escala mudou muito
+function manobra(o,W){if(!o.win||o.t>=o.win.t0+o.win.W)o.win={t0:o.t,W};o.tEv=o.t;}
+const desde=o=>o.tEv==null?0:o.t-o.tEv;
+
+/* ---------- desenho: base ---------- */
+function cores(){const f=tema();return {ink:f?'#2fdc62':'#111',mute:f?'#1c9447':'#8c8c8c',dim:f?'#0f5a28':'#d6d6d6',band:f?'#062312':'#f4f4f4',hot:f?'#c9ffd8':'#ff3d00',bg:f?'#020a04':'#fff',
+  carga:f?'rgba(201,255,216,':'rgba(255,61,0,',lamp:f?'#c9ffd8':'#ffc400',mono:f?'VT323,monospace':'"DM Mono",ui-monospace,monospace',text:f?'VT323,monospace':'"Instrument Serif",Georgia,serif',fs:f?1.28:1,f};}
+let C=cores();
+
+/* barra de negação: A̅ e (A · B)̅ viram barra desenhada (canvas) ou span com overline (HTML) */
+function ovPartes(s){const b=[],m=[],gr=[];for(const c of s){if(c==='\u0305'){const n=b.length;if(!n)continue;if(b[n-1]==='}'){const i=b.lastIndexOf('{');if(i>=0){b.splice(n-1,1);b.splice(i,1);m.splice(n-1,1);m.splice(i,1);gr.push([i,n-3]);}}else if(b[n-1]===')'){let d=0,i=n-1;for(;i>=0;i--){if(b[i]===')')d++;else if(b[i]==='('){d--;if(!d)break;}}if(i>=0)gr.push([i+1,n-2]);}else m[n-1]=1;}else b.push(c);}return {b,m,gr};}
+function ovTxt(g,s,x,y,maxw){const {b,m,gr}=ovPartes(s),t=b.join(''),W=g.measureText(t).width,al=g.textAlign,sc=maxw&&W>maxw?maxw/W:1;
+  const x0=al==='center'?x-W*sc/2:al==='right'||al==='end'?x-W*sc:x,hz=parseFloat(g.font)||12;g.save();g.translate(x0,y);g.scale(sc,1);g.textAlign='left';g.fillText(t,0,0);
+  g.strokeStyle=g.fillStyle;g.lineWidth=Math.max(1,hz/14);g.setLineDash([]);const yb=-hz*.56,gap=hz*.08,X=i=>g.measureText(t.slice(0,i)).width;
+  const traco=(i,j,yy)=>{g.beginPath();g.moveTo(X(i)+gap,yy);g.lineTo(X(j+1)-gap,yy);g.stroke();};
+  m.forEach((v,i)=>{if(v)traco(i,i,yb);});gr.forEach(([i,j])=>{const tem=m.slice(i,j+1).some(Boolean);traco(i,j,tem?yb-hz*.16:yb);});g.restore();}
+const ovEsc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function ovH(h){h=String(h);if(h.indexOf('\u0305')<0)return h;
+  h=h.replace(/(<option[^>]*>)([^<]*)(<\/option>)/g,(q,a,t,c)=>a+t.replace(/\{([^{}]*)\}\u0305/g,"$1'").replace(/\(([^()]*)\)\u0305/g,"($1)'").replace(/(\S)\u0305/g,"$1'")+c);
+  h=h.replace(/\{([^{}<>]*)\}\u0305/g,'<span class="ov">$1</span>');h=h.replace(/\(([^()<>]*)\)\u0305/g,(q,a)=>'(<span class="'+(a.indexOf('\u0305')>=0?'ovg':'ov')+'">'+a+'</span>)');return h.replace(/([^\s<>;])\u0305/g,'<span class="ov">$1</span>');}
+const ovT=t=>ovH(ovEsc(t));
+// barra no HTML presa à linha de base (não depende da altura da fonte nem do espaçamento entre linhas)
+const ovCx=document.createElement('canvas').getContext('2d');
+function ovFix(){document.querySelectorAll('.ov,.ovg').forEach(e=>{if(!e.getClientRects().length)return;const z=document.createElement('i');z.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline';e.appendChild(z);
+  const d=z.getBoundingClientRect().top-e.getClientRects()[0].top;z.remove();const cs=getComputedStyle(e),fz=parseFloat(cs.fontSize)||14;ovCx.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const cap=ovCx.measureText('H').actualBoundingBoxAscent||fz*.7,gap=Math.max(1.5,fz*.09),extra=e.classList.contains('ovg')?Math.max(3,fz*.16):0;
+  e.style.setProperty('--ot',(d-cap-gap-extra)+'px');e.dataset.ob='1';});}
+{let pend=0;const ob=new MutationObserver(()=>agenda()),liga=()=>ob.observe(document.body,{childList:true,subtree:true,characterData:true}),
+  agenda=()=>{if(pend)return;pend=1;requestAnimationFrame(()=>{pend=0;ob.disconnect();ovFix();ob.takeRecords();liga();});};
+  liga();document.addEventListener('toggle',agenda,true);document.addEventListener('click',()=>setTimeout(agenda,30),true);addEventListener('resize',agenda);if(document.fonts){document.fonts.addEventListener('loadingdone',agenda);document.fonts.ready.then(agenda);}agenda();}
+function mk(g){return {
+  T:(s,x,y,sz,col,al,f,maxw)=>{g.font=`${sz*C.fs}px ${f||C.mono}`;g.fillStyle=col||C.ink;g.textAlign=al||'center';g.textBaseline='middle';if(String(s).indexOf('\u0305')>=0){ovTxt(g,String(s),x,y,maxw);return;}if(maxw){const w=g.measureText(s).width;if(w>maxw){g.save();g.translate(x,y);g.scale(maxw/w,1);g.fillText(s,0,0);g.restore();return;}}g.fillText(s,x,y);},
+  L:(p,col,lw,dash)=>{g.strokeStyle=col;g.lineWidth=lw||1.6;g.setLineDash(dash||[]);g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([]);},
+  P:(x,y,r,col)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=col;g.fill();},
+  B:(x,y,w,h)=>{g.fillStyle=C.bg;g.fillRect(x,y,w,h);}};}
+function prep(cv,vw,vh){const w=cv.getBoundingClientRect().width||600,k=Math.min(1.2,w/vw),h=Math.round(vh*k),d=Math.min(2,devicePixelRatio||1);cv.style.height=h+'px';
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  const g=cv.getContext('2d');g.setTransform(d*k,0,0,d*k,(w-vw*k)/2*d,0);g.fillStyle=C.bg;g.fillRect(-2000,-10,6000,4000);return g;}
+let HIT=[],TR={k:1,ox:0,oy:0},HOV=null,SEL=null;
+function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas').offsetHeight||24)+(sub&&!sub.hidden?(sub.offsetHeight||28)+16:10);
+  // no celular a cena fica larga e rola de lado, para o texto do esquema continuar legível
+  if(matchMedia('(max-width:760px)').matches){const w=Math.max(st.clientWidth,860),h=Math.round(tp+w/vw*vh+64);cv.style.width=w+'px';if(Math.abs(st.offsetHeight-h)>2)st.style.height=h+'px';}
+  else{if(st.style.height)st.style.height='';cv.style.width='';cv.style.height='';}
+  const r=cv.getBoundingClientRect(),W=r.width||800,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
+const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+const casa=(a,r)=>a&&a.k===r.k;
+function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
+  g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
+
+/* ---------- componentes ---------- */
+function resZ(g,x0,y0,x1,y1,col){const n=6,dx=(x1-x0)/n,dy=(y1-y0)/n,len=Math.hypot(x1-x0,y1-y0),nx=-(y1-y0)/len*7,ny=(x1-x0)/len*7;
+  g.strokeStyle=col||C.ink;g.lineWidth=1.6;g.beginPath();g.moveTo(x0,y0);for(let i=0;i<n;i++){g.lineTo(x0+dx*(i+.25)+nx,y0+dy*(i+.25)+ny);g.lineTo(x0+dx*(i+.75)-nx,y0+dy*(i+.75)-ny);}g.lineTo(x1,y1);g.stroke();}
+// calor no resistor: fundo laranja proporcional a P ÷ Pnominal
+function resH(g,u,x,y,calor){u.B(x-40,y-11,80,22);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-38,y-10,76,20);g.globalAlpha=1;}resZ(g,x-36,y,x+36,y);u.L([[x-40,y],[x-36,y]],C.ink);u.L([[x+36,y],[x+40,y]],C.ink);}
+function resV(g,u,x,y,calor){u.B(x-11,y-40,22,80);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-10,y-38,20,76);g.globalAlpha=1;}resZ(g,x,y-36,x,y+36);u.L([[x,y-40],[x,y-36]],C.ink);u.L([[x,y+36],[x,y+40]],C.ink);}
+// bateria vertical: placa longa (positivo) em cima
+function fonteV(g,u,x,y,txt,sub){u.B(x-24,y-18,48,36);u.L([[x-20,y-6],[x+20,y-6]],C.ink,2);u.L([[x-10,y+6],[x+10,y+6]],C.ink,5);u.T('+',x+26,y-14,13,C.mute);
+  u.T(txt,x-30,y-6,15,C.ink,'right');if(sub)u.T(sub,x-30,y+12,12,C.mute,'right');}
+function chaveH(g,u,x1,x2,y,fech,lab,sub){u.B(x1-3,y-30,x2-x1+6,36);u.P(x1,y,3.6,C.ink);u.P(x2,y,3.6,C.ink);
+  if(fech)u.L([[x1,y],[x2,y]],C.ink,2.6);else u.L([[x1,y],[x2-6,y-24]],C.ink,2.6);u.T(lab,(x1+x2)/2,y+18,14,C.ink);if(sub)u.T(sub,(x1+x2)/2,y+34,11.5,fech?C.hot:C.mute);}
+// capacitor com as placas horizontais, num fio vertical; frac é a carga relativa, para pintar entre as placas
+function capV(g,u,x,y,frac,pol){const w=44,gp=7;u.B(x-w/2-4,y-gp-4,w+8,2*gp+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-w/2+3,y-gp+2,w-6,2*gp-4);}
+  u.L([[x-w/2,y-gp],[x+w/2,y-gp]],C.ink,3);if(pol){g.beginPath();g.moveTo(x-w/2,y+gp+3);g.quadraticCurveTo(x,y+gp-5,x+w/2,y+gp+3);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-w/2-8,y-gp-6,13,C.ink);}
+  else u.L([[x-w/2,y+gp],[x+w/2,y+gp]],C.ink,3);
+  const n=Math.round(5*a);for(let k=0;k<n;k++){const xx=x-w/2+6+k*(w-12)/4;u.T(frac>0?'+':'−',xx,y-gp-8,10,C.hot);u.T(frac>0?'−':'+',xx,y+gp+9,10,C.hot);}}
+function capH(g,u,x,y,frac,pol){const h=44,gp=7;u.B(x-gp-4,y-h/2-4,2*gp+8,h+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-gp+2,y-h/2+3,2*gp-4,h-6);}
+  u.L([[x-gp,y-h/2],[x-gp,y+h/2]],C.ink,3);if(pol){g.beginPath();g.moveTo(x+gp+3,y-h/2);g.quadraticCurveTo(x+gp-5,y,x+gp+3,y+h/2);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-gp-8,y-h/2-6,13,C.ink);}
+  else u.L([[x+gp,y-h/2],[x+gp,y+h/2]],C.ink,3);}
+function bobV(g,u,x,y0,y1){u.B(x-12,y0,24,y1-y0);const n=4,h=(y1-y0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x,y0);for(let k=0;k<n;k++)g.arc(x,y0+h*k+h/2,h/2,-Math.PI/2,Math.PI/2,false);g.stroke();}
+function bobH(g,u,x0,x1,y){u.B(x0,y-14,x1-x0,16);const n=4,w=(x1-x0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x0,y);for(let k=0;k<n;k++)g.arc(x0+w*k+w/2,y,w/2,Math.PI,0,false);g.stroke();}
+// diodo vertical com o catodo para cima; zener com o catodo para baixo
+function diodoV(g,u,x,y){u.B(x-12,y-12,24,24);g.beginPath();g.moveTo(x-10,y+9);g.lineTo(x+10,y+9);g.lineTo(x,y-8);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-10,y-8],[x+10,y-8]],C.ink,1.8);}
+function zenerV(g,u,x,y){u.B(x-14,y-12,28,24);g.beginPath();g.moveTo(x-10,y-8);g.lineTo(x+10,y-8);g.lineTo(x,y+9);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-14,y+5],[x-10,y+9],[x+10,y+9],[x+14,y+13]],C.ink,1.8);}
+function tbj(g,u,x,y,morto){g.beginPath();g.arc(x,y,24,0,7);g.fillStyle=morto?C.band:C.bg;g.fill();g.strokeStyle=morto?C.hot:C.ink;g.lineWidth=1.6;g.stroke();
+  u.L([[x-8,y-13],[x-8,y+13]],C.ink,3);u.L([[x-30,y],[x-8,y]],C.ink,1.6);u.L([[x-8,y-6],[x+10,y-20],[x+10,y-30]],C.ink,1.6);u.L([[x-8,y+6],[x+10,y+20],[x+10,y+30]],C.ink,1.6);
+  const a=Math.atan2(10,14),bx=x+8,by=y+18;g.beginPath();g.moveTo(bx,by);g.lineTo(bx-8*Math.cos(a-.45),by-8*Math.sin(a-.45));g.lineTo(bx-8*Math.cos(a+.45),by-8*Math.sin(a+.45));g.closePath();g.fillStyle=C.ink;g.fill();}
+function lampada(g,u,x,y,on){if(on){const gr=g.createRadialGradient(x,y,4,x,y,46);gr.addColorStop(0,C.lamp);gr.addColorStop(1,C.f?'rgba(201,255,216,0)':'rgba(255,196,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,46,0,7);g.fill();}
+  g.beginPath();g.arc(x,y,16,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-11,y-11],[x+11,y+11]],on?C.lamp:C.ink,1.6);u.L([[x-11,y+11],[x+11,y-11]],on?C.lamp:C.ink,1.6);}
+function vazio(g,u,x,y,w,h,t){g.setLineDash([4,4]);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();g.setLineDash([]);u.T(t,x+w/2,y+h/2,10.5,C.mute,'center',C.mono,w-6);}
+// caixa de um gerador: ícone da onda conforme o ciclo ativo
+function caixaG(g,u,x,y,w,h,tit,D,on,linhas){g.strokeStyle=C.ink;g.lineWidth=1.6;u.B(x,y,w,h);g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();u.T(tit,x+w/2,y+16,15,C.mute,'center',C.text);
+  const x0=x+14,x1=x+w-14,yb=y+50,yt=y+32,n=3,p=(x1-x0)/n,pts=[[x0,yb]];if(D>=1)pts.push([x0,yt],[x1,yt]);else if(D<=0)pts.push([x1,yb]);else for(let k=0;k<n;k++){const a=x0+k*p;pts.push([a,yb],[a,yt],[a+p*D,yt],[a+p*D,yb]);}pts.push([x1,yb]);
+  u.L(pts,on?C.hot:C.mute,1.8);(linhas||[]).forEach((l,i)=>u.T(l,x+w/2,y+70+i*17,i?12:14,i?C.mute:C.ink,'center',C.mono,w-8));}
+// rótulos: nome em cima, valores embaixo; corrente nos fios em laranja
+const F1=14,F2=12.5;
+function lab(u,x,y,linhas,al,mw){linhas.filter(Boolean).forEach((l,i)=>{const [t,k]=Array.isArray(l)?l:[l,i?'v':'n'];u.T(t,x,y+i*17,i===0?F1:F2,k==='h'?C.hot:k==='n'?C.ink:C.mute,al||'left',C.mono,mw||190);});}
+function cur(u,x,y,i,seta,al){if(!(Math.abs(i)>1e-9))return;u.T(`${seta} ${fI(Math.abs(i))}`,x,y,F2,C.hot,al||'left');}
+function leituras(u,x,y,w,linhas){linhas.filter(Boolean).forEach(([a,b,q],i)=>{const yy=y+i*21;u.T(a,x,yy,12.5,C.mute,'left',C.mono,w*.52);u.T(b,x+w,yy,13,q?C.hot:C.ink,'right',C.mono,w*.44);});}
+// pontos de corrente: andam pelo fio com velocidade proporcional à corrente relativa
+const FX={};let dtR=0;
+function fluxo(g,key,pts,rel){if(!isFinite(rel)||Math.abs(rel)<.004)return;const sp=24;FX[key]=((FX[key]||0)+Math.sign(rel)*Math.min(1,Math.sqrt(Math.abs(rel)))*80*dtR)%sp;
+  let L=0;const seg=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(l);L+=l;}
+  g.fillStyle=C.hot;g.globalAlpha=.85;for(let s=((FX[key]%sp)+sp)%sp;s<L;s+=sp){let r=s,i=0;while(i<seg.length-1&&r>seg[i]){r-=seg[i];i++;}const f=r/seg[i],a=pts[i],b=pts[i+1];g.beginPath();g.arc(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,2.4,0,7);g.fill();}g.globalAlpha=1;}
+
+/* ---------- gráficos ---------- */
+// GB é a área do gráfico. No rodapé ele é pequeno; em "entrar no gráfico" o mesmo gráfico abre grande, com grade e leitura sob o mouse.
+let GB={},ZM={on:false,mx:null,my:null},ZT={k:1,ox:0,oy:0};
+function prepZoom(cv){const r=cv.getBoundingClientRect(),W=r.width||900,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const vw=980,vh=Math.max(380,Math.min(640,vw*H/W)),k=Math.min(W/vw,H/vh),ox=(W-vw*k)/2,oy=(H-vh*k)/2;ZT={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return {g,vh};}
+function quadroG(){if(ZM.on){const {g,vh}=prepZoom($('#zg'));GB={x0:96,x1:950,yT:40,yB:vh-62,det:true,mx:ZM.mx,my:ZM.my};return g;}
+  GB={x0:62,x1:470,yT:24,yB:226,det:false,mx:null,my:null};return prep($('#gr'),480,262);}
+const leg=t=>{$(ZM.on?'#zleg':'#gleg').innerHTML=ovT(t);};
+const fs=()=>GB.det?12.5:10;
+const dentroX=()=>GB.det&&GB.mx!=null&&GB.mx>=GB.x0&&GB.mx<=GB.x1&&GB.my>=GB.yT-10&&GB.my<=GB.yB;
+function caixa(g,u,linhas,x,y){linhas=linhas.filter(Boolean);g.font=`${13*C.fs}px ${C.mono}`;const w=Math.max(...linhas.map(l=>g.measureText(l.t||l).width))+20,h=linhas.length*20+12;
+  let bx=x+18,by=y-h-12;if(bx+w>GB.x1)bx=x-18-w;if(by<GB.yT-6)by=y+14;if(by+h>GB.yB)by=GB.yB-h;
+  g.fillStyle=C.bg;g.fillRect(bx,by,w,h);g.strokeStyle=C.ink;g.lineWidth=1;g.strokeRect(bx,by,w,h);linhas.forEach((l,n)=>u.T(l.t||l,bx+10,by+16+n*20,13,l.c||C.ink,'left'));}
+function etiqueta(g,u,t,x,y,al,col){const z=GB.det?13:11;g.font=`${z*C.fs}px ${C.mono}`;const w=g.measureText(t).width,x0=al==='right'?x-w:al==='center'?x-w/2:x;g.fillStyle=C.bg;g.globalAlpha=.88;g.fillRect(x0-3,y-9,w+6,18);g.globalAlpha=1;u.T(t,x,y,z,col||C.hot,al||'left');}
+// interpolação numa série ordenada pelo tempo
+function valEm(pts,t){if(!pts.length)return NaN;let lo=0,hi=pts.length-1;if(t<pts[0][0]||t>pts[hi][0])return NaN;while(hi-lo>1){const m=(lo+hi)>>1;if(pts[m][0]<=t)lo=m;else hi=m;}const a=pts[lo],b=pts[hi];return b[0]===a[0]?b[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}
+// amostra uma função no tempo, com pontos extras nas manobras (para os degraus ficarem retos)
+function amostra(ta,tb,n,fn,quebras,ini){if(ini!==undefined)ta=Math.max(ta,ini);if(!(tb>ta))return [];const ts=[];for(let k=0;k<=n;k++)ts.push(ta+(tb-ta)*k/n);const e=(tb-ta)*1e-7;
+  (quebras||[]).forEach(t=>{if(t>ta&&t<tb){ts.push(t-e,t);}});ts.sort((a,b)=>a-b);return ts.map(t=>[t,fn(t)]);}
+const quebrasDe=(o,ta,tb)=>o.segs.filter(s=>s.t0>ta&&s.t0<tb).map(s=>s.t0);
+const ini=o=>o.segs.length?o.segs[0].t0:Infinity;
+/* gráfico no tempo, com um ou dois painéis empilhados que dividem o eixo do tempo
+   p: {lab,un,min,max,ser:[{n,c,d,pts}],refs:[{y,t}]} · o.mk: marcas de τ a partir de um instante */
+function plotT(o){const g=quadroG(),u=mk(g),np=o.panels.length,gap=GB.det?40:26,H=(GB.yB-GB.yT-gap*(np-1))/np,X=t=>GB.x0+(t-o.t0)/o.W*(GB.x1-GB.x0);
+  const dt=nice(o.W/(GB.det?10:5)),off=o.zero===undefined?o.t0:o.zero;
+  o.panels.forEach((p,k)=>{const yT=GB.yT+k*(H+gap),yB=yT+H,Y=v=>yB-(v-p.min)/(p.max-p.min)*H;p.Y=Y;p.yT=yT;p.yB=yB;
+    if(GB.det){g.strokeStyle=C.f?'#0a3a1a':'#ececec';g.lineWidth=1;g.beginPath();for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);g.moveTo(x,yT);g.lineTo(x,yB);}for(let q=1;q<4;q++){const y=yT+q*H/4;g.moveTo(GB.x0,y);g.lineTo(GB.x1,y);}g.stroke();}
+    u.L([[GB.x0,yT],[GB.x0,yB],[GB.x1,yB]],C.mute,1);if(p.min<0&&p.max>0)u.L([[GB.x0,Y(0)],[GB.x1,Y(0)]],C.dim,1);
+    const nt=GB.det||np===1?4:2;for(let q=0;q<=nt;q++){const v=p.min+q*(p.max-p.min)/nt;u.T(p.fy?p.fy(v):si(v,p.un,2),GB.x0-6,Y(v),fs(),C.mute,'right');}
+    u.T(p.lab,GB.x0+6,yT-(GB.det?14:9),GB.det?13:10.5,C.mute,'left',C.text);
+    g.save();g.beginPath();g.rect(GB.x0,yT-4,GB.x1-GB.x0,H+8);g.clip();
+    (p.refs||[]).forEach(r=>{const y=Y(r.y);u.L([[GB.x0,y],[GB.x1,y]],r.c||C.mute,1,[4,4]);if(r.t&&GB.det)etiqueta(g,u,r.t,GB.x1-4,y-9,'right',r.c||C.mute);});
+    p.ser.forEach(s=>{if(s.pts.length<2)return;u.L(s.pts.map(q=>[X(q[0]),Y(q[1])]),s.c,s.w||(GB.det?2:1.7),s.d);});
+    p.ser.forEach(s=>{const q=s.pts[s.pts.length-1];if(q&&o.ponto)u.P(X(q[0]),Y(q[1]),GB.det?4.5:3.4,s.c);});
+    g.restore();
+    let lx=GB.x1;[...p.ser].reverse().forEach(s=>{if(!s.n)return;g.font=`${(GB.det?13:10.5)*C.fs}px ${C.mono}`;const w=g.measureText(s.n).width;lx-=w+(GB.det?30:22);u.L([[lx,yT-(GB.det?14:9)],[lx+(GB.det?16:12),yT-(GB.det?14:9)]],s.c,2,s.d);u.T(s.n,lx+(GB.det?20:15),yT-(GB.det?14:9),GB.det?13:10.5,s.c,'left');});});
+  for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);if(x<GB.x0-1)continue;u.T((o.fx||fT)(Math.abs(t)<dt*1e-6?0:t),x,GB.yB+(GB.det?16:12),fs(),C.mute);}
+  u.T(o.xlab||'t',GB.x1,GB.yB+(GB.det?36:26),GB.det?13:10.5,C.mute,'right',C.text);
+  if(o.mk){const m=o.mk;for(let k=1;k<=5;k++){const x=X(m.t+k*m.tau);if(x>GB.x1)break;u.L([[x,GB.yT],[x,GB.yB]],C.dim,1,[3,4]);u.T(k+'τ',x+3,GB.yT+6,fs(),C.mute,'left');}
+    if(m.y!=null){const p=o.panels[0],y=p.Y(m.y);u.L([[X(m.t),y],[GB.x1,y]],C.dim,1,[6,4]);etiqueta(g,u,m.yt,GB.x1-4,y-9,'right',C.mute);}}
+  (o.notas||[]).forEach(nt=>{const p=o.panels[nt.p||0];etiqueta(g,u,nt.t,Math.min(GB.x1-4,Math.max(GB.x0+4,X(nt.x)+(nt.dx||0))),Math.max(p.yT+8,p.Y(nt.y)+(nt.dy||0)),nt.al||'left',nt.c||C.hot);});
+  if(o.vazio)u.T(o.vazio,(GB.x0+GB.x1)/2,o.panels[0].yT+(o.panels[0].yB-o.panels[0].yT)/2,GB.det?16:12,C.mute,'center',C.text);
+  if(dentroX()){const t=o.t0+(GB.mx-GB.x0)/(GB.x1-GB.x0)*o.W,x=GB.mx;u.L([[x,GB.yT],[x,GB.yB]],C.mute,1);
+    const lin=[{t:(o.xlab||'t')+' = '+(o.fx||fT)(t-off)}];o.panels.forEach(p=>p.ser.forEach(s=>{const v=valEm(s.pts,t);if(isFinite(v))lin.push({t:`${s.n||p.lab} = ${p.fy?p.fy(v):si(v,p.un,4)}`,c:s.c});}));if(lin.length>1)caixa(g,u,lin,x,GB.my);}
+  return g;}
+
+const serV=(n,c,pts,d)=>({n,c,pts,d});
+/* ---------- ajustes do componente ---------- */
+const bt=(a,v,t,on,extra)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}"${extra||''}>${t}</button>`;
+const seg=(a,ops,cur)=>`<div class="seg">${ops.map(([v,t])=>bt(a,v,t,String(v)===String(cur))).join('')}</div>`;
+const sel=(a,ops,cur,k)=>`<select data-a="${a}"${k!==undefined?` data-k="${k}"`:''}>${ops.map(([v,t])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`).join('')}</select>`;
+const row=(l,h)=>`<div class="row"><span>${l}</span>${h}</div>`;
+const topo=(sm,t)=>`<div class="ph"><div><small>${sm}</small><h3>${t}</h3></div><button class="lk" data-a="fecha">fechar</button></div>`;
+const nota=t=>`<p class="nota">${t}</p>`;
+function lst(k,l){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);return row(l,`<div class="stp"><button data-a="ld" data-k="${k}" data-d="-1" aria-label="menos"${i<=0?' disabled':''}>−</button><b>${fm(o[f])}</b><button data-a="ld" data-k="${k}" data-d="1" aria-label="mais"${i>=L.length-1?' disabled':''}>+</button></div>`)
+  +row('',`<input type="range" data-a="lv" data-k="${k}" min="0" max="${L.length-1}" value="${i}" aria-label="${l}">`);}
+const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v=>bt('set',v,fm(v),near(o[f],v),` data-k="${k}"`)).join('')}</div>`;};
+/* ---------- controles visíveis na cena (Paulo: tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
+   btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
+   btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
+function btn(g,u,k,x,y,w,h,txt,on,dis){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
+  u.T(txt,x+w/2,y+h/2,13,dis?C.dim:on?C.hot:C.ink,'center',C.mono,w-14);if(!dis)hit('b:'+k,x,y,w,h);}
+function pills(g,u,k,x,y,w,ops,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');const n=ops.length,bw=(w-(n-1)*6)/n;ops.forEach(([v,t,on,dis],i)=>btn(g,u,k+'-'+v,x+i*(bw+6),y,bw,28,t,on,dis));}
+function stpDes(g,u,x,y,w,lab,val,k1,k2,d1,d2){u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,30);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,30,15);g.stroke();
+  u.T('−',x+17,y+15,18,d1?C.dim:C.ink);u.T('+',x+w-17,y+15,18,d2?C.dim:C.ink);u.T(val,x+w/2,y+15,14,C.ink,'center',C.mono,w-76);if(!d1)hit(k1,x,y,34,30);if(!d2)hit(k2,x+w-34,y,34,30);}
+const stp=(g,u,k,x,y,w,lab,val)=>stpDes(g,u,x,y,w,lab,val,'b:'+k+'-','b:'+k+'+');
+function stpPK(g,u,k,x,y,w,lab){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);stpDes(g,u,x,y,w,lab,fm(o[f]),'pk:'+k+':-1','pk:'+k+':1',i<=0,i>=L.length-1);}
+function btnPop(g,u,k,x,y,w,txt,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,28);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,28,6);g.stroke();
+  u.T(txt,x+12,y+14,13,C.ink,'left',C.mono,w-36);u.T('▾',x+w-14,y+14,13,C.mute);hit(k,x,y,w,28);}
+
+const agora=()=>performance.now()/1000;
+const SL={};
+function slider(g,u,k,x,y,w,val,min,max,passo,col,lab,set){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');
+  btn(g,u,k+'-',x,y,30,28,'−',false,val<=min);btn(g,u,k+'+',x+w-30,y,30,28,'+',false,val>=max);
+  const a=x+46,b=x+w-46,xx=a+(b-a)*(val-min)/(max-min),yy=y+14;u.L([[a,yy],[b,yy]],C.dim,4);if(val>min)u.L([[a,yy],[xx,yy]],col,4);
+  g.beginPath();g.arc(xx,yy,9,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=col;g.lineWidth=2;g.stroke();hit('arr:'+k,a-10,y,b-a+20,28);SL['arr:'+k]={a,b,min,max,passo,set};}
+function arrastaSL(k,p){const s=SL[k];if(!s||!k.startsWith('arr:'))return false;if(p){const f=Math.max(0,Math.min(1,(p.x-s.a)/(s.b-s.a)));s.set(+(Math.round((s.min+f*(s.max-s.min))/s.passo)*s.passo).toFixed(3));}return true;}
+const passoSL=(v,d,min,max,passo)=>Math.max(min,Math.min(max,+(v+d*passo).toFixed(3)));
+const CAMPO={};
+const PFX={p:1e-12,n:1e-9,u:1e-6,'µ':1e-6,m:1e-3,k:1e3,K:1e3,M:1e6,G:1e9,T:1e12};
+function parseSI(s,pref){s=String(s).trim().replace(/\s+/g,'').replace(/−/g,'-');if(pref!==false){const c=s.match(/^(\d+)([RrkKMm])(\d+)/);if(c){const mult={R:1,r:1,k:1e3,K:1e3,M:1e6,m:1e-3}[c[2]];return parseFloat(c[1]+'.'+c[3])*mult;}}
+  const m=s.match(/^([+-]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][+-]?\d+)?)(.*)$/);if(!m)return NaN;const v=parseFloat(m[1].replace(',','.'));const p=m[2].charAt(0);
+  if(pref!==false&&p&&PFX[p]!==undefined)return v*PFX[p];return v;}
+function campo(g,u,k,x,y,w,h,txt,ativo,set,pref){g.fillStyle=C.bg;g.beginPath();g.roundRect(x,y,w,h,7);g.fill();g.strokeStyle=ativo?C.hot:C.ink;g.lineWidth=ativo?2:1.2;g.stroke();
+  u.T(txt,x+w-10,y+h/2,Math.min(18,h*.5),ativo?C.hot:C.ink,'right',C.mono,w-34);u.T('✎',x+12,y+h/2,12,C.mute,'left');hit('b:ed-'+k,x,y,w,h);CAMPO[k]={x,y,w,h,set,pref};}
+function editar(k){const f=CAMPO[k];if(!f)return;document.querySelectorAll('input.campo-ed').forEach(e=>{e._fim=true;e.remove();});const cv=$('#cir').getBoundingClientRect(),inp=document.createElement('input');inp.className='campo-ed';inp.inputMode='decimal';inp.placeholder='digite e tecle Enter';
+  Object.assign(inp.style,{position:'fixed',left:(cv.left+TR.ox+f.x*TR.k)+'px',top:(cv.top+TR.oy+f.y*TR.k)+'px',width:(f.w*TR.k)+'px',height:(f.h*TR.k)+'px',font:`${Math.max(13,15*TR.k)}px 'DM Mono',monospace`,textAlign:'right',zIndex:60,border:'2px solid '+C.hot,background:C.bg,color:C.ink,borderRadius:'7px',padding:'0 10px',boxSizing:'border-box'});
+  document.body.appendChild(inp);inp.focus();
+  const fim=ok=>{if(inp._fim)return;inp._fim=true;const v=inp.value;if(inp.isConnected)inp.remove();if(ok&&v.trim()){if(f.pref==='txt')f.set(NaN,v);else{const n=parseSI(v,f.pref);if(isFinite(n))f.set(n,v);}}atualiza();};
+  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')fim(true);else if(e.key==='Escape')fim(false);});inp.addEventListener('blur',()=>fim(true));}
+
+function porta(t,v){const a=v.reduce((s,x)=>s&x,1),o=v.reduce((s,x)=>s|x,0),x=v.reduce((s,y)=>s^y,0);return {NOT:1-v[0],BUF:v[0],AND:a,OR:o,NAND:1-a,NOR:1-o,XOR:x,XNOR:1-x}[t];}
+const bitsDe=(k,n)=>Array.from({length:n},(_,i)=>(k>>(n-1-i))&1);
+const nega=t=>['NOT','NAND','NOR','XNOR'].includes(t);
+const base=t=>({NOT:'BUF',NAND:'AND',NOR:'OR',XNOR:'XOR'}[t]||t);
+function portaSim(g,u,t,x,y,h,n,iec,cor,txt){const w=h*1.15,b=base(t),bol=nega(t)?h*.09:0,ins=[],c=cor||C.ink;g.lineWidth=Math.max(1.4,h/40);g.strokeStyle=c;g.fillStyle=C.bg;n=b==='BUF'?1:n;
+  for(let i=0;i<n;i++)ins.push([x,n===1?y:y-h*.3+i*(h*.6/(n-1))]);
+  if(iec){g.beginPath();g.rect(x,y-h/2,w*.8,h);g.fill();g.stroke();u.T({AND:'&',OR:'≥1',XOR:'=1',BUF:'1'}[b],x+w*.4,y-h*.18,h*.3,c);if(bol){g.beginPath();g.moveTo(x+w*.8,y-bol*1.4);g.lineTo(x+w*.8+bol*2,y);g.lineTo(x+w*.8,y);g.stroke();}
+    const xo=x+w*.8+bol*2;ins.forEach(p=>u.L([[p[0]-8,p[1]],[p[0],p[1]]],c,g.lineWidth));return {ins:ins.map(p=>[p[0]-8,p[1]]),out:[xo,y],w:xo-x};}
+  g.beginPath();
+  if(b==='AND'){g.moveTo(x,y-h/2);g.lineTo(x+w*.5,y-h/2);g.arc(x+w*.5,y,h/2,-Math.PI/2,Math.PI/2);g.lineTo(x,y+h/2);g.closePath();}
+  else if(b==='BUF'){g.moveTo(x,y-h/2);g.lineTo(x+w*.85,y);g.lineTo(x,y+h/2);g.closePath();}
+  else{const x0=b==='XOR'?x+h*.12:x;g.moveTo(x0,y-h/2);g.quadraticCurveTo(x0+w*.55,y-h/2,x0+w*.95,y);g.quadraticCurveTo(x0+w*.55,y+h/2,x0,y+h/2);g.quadraticCurveTo(x0+w*.25,y,x0,y-h/2);g.closePath();}
+  g.fill();g.stroke();if(b==='XOR'){g.beginPath();g.moveTo(x,y-h/2);g.quadraticCurveTo(x+w*.25,y,x,y+h/2);g.stroke();}
+  const xr=b==='AND'?x+w*.5+h/2:b==='BUF'?x+w*.85:(b==='XOR'?x+h*.12:x)+w*.95;
+  if(bol){g.beginPath();g.arc(xr+bol,y,bol,0,7);g.fill();g.stroke();}
+  // entradas encostam na curva do OR
+  const ent=ins.map(([px,py])=>{if(b==='OR'||b==='XOR'){const tt=(py-(y-h/2))/h,dx=2*tt*(1-tt)*w*.25*2*.5;return [px+dx+(b==='XOR'?h*.12:0),py];}return [px,py];});
+  ent.forEach((p,i)=>{if(p[0]!==ins[i][0])u.L([[ins[i][0]-8,p[1]],[p[0],p[1]]],c,g.lineWidth);else u.L([[p[0]-8,p[1]],[p[0],p[1]]],c,g.lineWidth);});
+  if(txt)u.T(txt,x+w*.35,y,h*.18,C.mute);
+  return {ins:ins.map(p=>[p[0]-8,p[1]]),out:[xr+bol*2,y],w:xr+bol*2-x};}
+const corV=v=>v?C.hot:C.ink;
+function exprT(g,u,txt,x,y,z,cor,al){u.T(txt,x,y,z,cor,al==='left'?'left':'center',C.mono);}
+function chave(g,u,k,x,y,nome,v,dis){g.strokeStyle=C.ink;g.lineWidth=1.4;g.beginPath();g.roundRect(x-22,y-14,44,28,14);g.fillStyle=v?(C.f?'#0f5a28':'#ffd9cc'):C.bg;g.fill();g.stroke();g.beginPath();g.arc(v?x+8:x-8,y,9,0,7);g.fillStyle=v?C.hot:C.mute;g.fill();
+  u.T(nome,x-32,y,15,C.ink,'right');u.T(String(v),x,y+26,12,v?C.hot:C.mute);if(!dis)hit('b:'+k,x-24,y-16,48,32);}
+function led(g,u,x,y,on,r){r=r||13;if(on){g.save();g.globalAlpha=.35;g.fillStyle=C.f?C.hot:'#ff3b3b';g.beginPath();g.arc(x,y,r+8,0,7);g.fill();g.restore();}g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=on?(C.f?C.hot:'#ff3b3b'):C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.4;g.stroke();}
+function gTempo(n,linhas,atual,legT){const g=quadroG(),u=mk(g),N=2**n,R=linhas.length,h=(GB.yB-GB.yT)/R,wu=(GB.x1-GB.x0)/N;
+  linhas.forEach(([nome,f],r)=>{const y0=GB.yT+r*h,hi=y0+h*.2,lo=y0+h*.8;u.T(nome,GB.x0-6,(hi+lo)/2,fs(),C.mute,'right');u.L([[GB.x0,y0+h],[GB.x1,y0+h]],C.dim,.6);
+    const pts=[];for(let k=0;k<N;k++){const v=f(k);pts.push([GB.x0+k*wu,v?hi:lo],[GB.x0+(k+1)*wu,v?hi:lo]);}u.L(pts,r===R-1?C.hot:C.ink,GB.det?2:1.4);});
+  if(atual>=0){g.fillStyle=C.f?'rgba(201,255,216,.12)':'rgba(255,61,0,.08)';g.fillRect(GB.x0+atual*wu,GB.yT,wu,GB.yB-GB.yT);}
+  for(let k=0;k<N;k++)u.T(bitsDe(k,n).join(''),GB.x0+(k+.5)*wu,GB.yB+(GB.det?14:10),fs(),k===atual?C.hot:C.mute);leg(legT);}
+function avalia(c,inp){const val=Object.assign({},inp);c.p.forEach(p=>{val[p.id]=porta(p.t,p.ins.map(i=>val[i]));});return val;}
+function tabelaCirc(c){const n=c.ent.length,L=[];for(let k=0;k<2**n;k++){const b=bitsDe(k,n),inp={};c.ent.forEach((e,i)=>inp[e]=b[i]);const v=avalia(c,inp);L.push(b.concat(c.p.filter(p=>!c.out.includes(p.id)).map(p=>v[p.id]),c.out.map(o=>v[o])));}return L;}
+const colsCirc=c=>c.ent.concat(c.p.filter(p=>!c.out.includes(p.id)).map(p=>p.id),c.out);
+function desenhaCirc(g,u,c,inp,esc,chaveK){const v=avalia(c,inp),n=c.ent.length,ys=c.ent.map((e,i)=>n===1?210:90+i*(240/(n-1))),h=64,pos={},bus={};
+  const ext={};c.ent.forEach((e,i)=>ext[e]=[ys[i],ys[i]]);c.p.forEach(p=>{const nIn=p.t==='NOT'?1:p.ins.length;p.ins.forEach((s_,j)=>{if(ext[s_]){const yy=nIn===1?p.y:p.y-h*.3+j*(h*.6/(nIn-1));ext[s_][0]=Math.min(ext[s_][0],yy);ext[s_][1]=Math.max(ext[s_][1],yy);}});});
+  c.ent.forEach((e,i)=>{chave(g,u,chaveK+i,70,ys[i],e,inp[e],esc);bus[e]=120+i*28;u.L([[92,ys[i]],[bus[e],ys[i]]],corV(inp[e]),1.4);u.L([[bus[e],ext[e][0]],[bus[e],ext[e][1]]],corV(inp[e]),1.4);u.P(bus[e],ys[i],3,corV(inp[e]));pos[e]={x:bus[e]};});
+  const fios=[];c.p.forEach(p=>{const nIn=p.t==='NOT'?1:p.ins.length,r=portaSim(g,u,p.t,p.x,p.y,h,nIn,false,v[p.id]&&!esc?C.hot:C.ink);pos[p.id]={out:r.out};
+    const uniq=p.t==='NOT'?[p.ins[0]]:p.ins;uniq.forEach((s,j)=>{const [tx,ty]=r.ins[Math.min(j,r.ins.length-1)],col=corV(esc&&!c.ent.includes(s)?0:v[s]);
+      if(c.ent.includes(s)){u.L([[bus[s],ty],[tx,ty]],col,1.4);u.P(bus[s],ty,3,col);}
+      else{const o=pos[s].out,xm=(o[0]+tx)/2;u.L([[o[0],o[1]],[xm,o[1]],[xm,ty],[tx,ty]],col,1.4);if(p.ins.filter(z=>z===s).length>1)u.P(xm,ty,3,col);}
+      if(!c.ent.includes(s)&&!esc)u.T(`${s} = ${v[s]}`,(pos[s].out[0]+tx)/2+6,ty-10,10.5,C.mute,'left');});
+  });
+  c.out.forEach((o,i)=>{const p=pos[o].out,ly=c.out.length===1?p[1]:p[1];u.L([[p[0],p[1]],[730,p[1]]],corV(esc?0:v[o]),1.8);led(g,u,750,ly,esc?0:v[o]);u.T(`${o} = ${esc?'?':v[o]}`,790,ly,14,v[o]&&!esc?C.hot:C.ink,'left');});
+  return v;}
+function kDe(c,inp){return c.ent.reduce((s,e)=>s*2+inp[e],0);}
+function autoIn(st,c){if(!st.auto)return;const k=Math.floor(agora()-st.t0)%(2**c.ent.length);bitsDe(k,c.ent.length).forEach((b,i)=>st.in[c.ent[i]]=b);}
+const escG=()=>{const g=quadroG(),u=mk(g);u.T('valores escondidos durante a tarefa',(GB.x0+GB.x1)/2,(GB.yT+GB.yB)/2,GB.det?16:12,C.mute,'center',C.text);leg('Responda pela tabela-verdade.');};
+function tabelaG(g,u,cols,L,at,cw){const x=GB.x0-30,y=GB.yT,rh=Math.min(GB.det?34:22,(GB.yB-GB.yT)/(L.length+1)),z=GB.det?15:11.5;cols.forEach((c,j)=>u.T(c,x+j*cw+cw/2,y,z,C.mute));
+  L.forEach((l,i)=>{const yy=y+(i+1)*rh;if(i===at){g.fillStyle=C.f?'#0f5a28':'#ffe1d6';g.fillRect(x,yy-rh/2,cols.length*cw,rh);}l.forEach((v,j)=>u.T(String(v),x+j*cw+cw/2,yy,z,v===1?C.hot:C.ink));});}
+function bitBox(g,u,k,x,y,v,esc,lab,labL,txt){const on=v&&!esc;g.strokeStyle=on?C.hot:C.mute;g.lineWidth=1.2;g.fillStyle=on?(C.f?'#0f5a28':'#ffe1d6'):C.bg;g.beginPath();g.roundRect(x-13,y-13,26,26,4);g.fill();g.stroke();
+  u.T(esc?'?':(txt||String(v)),x,y+1,txt&&txt.length>1?12:15,on?C.hot:C.ink);if(lab)u.T(lab,x,y-22,10.5,C.mute);if(labL)u.T(labL,x-20,y,12,C.mute,'right');if(k&&!esc)hit('b:'+k,x-14,y-14,28,28);}
+// bloco em trapézio: lado largo à esquerda (mux) ou à direita (demux); devolve as posições dos pinos
+function trapezio(g,u,x,yc,w,H,largo,on){const y0=yc-H/2,ins=H*.2;g.strokeStyle=on===false?C.dim:C.ink;g.lineWidth=1.8;g.fillStyle=C.bg;g.beginPath();
+  if(largo==='e'){g.moveTo(x,y0);g.lineTo(x+w,y0+ins);g.lineTo(x+w,y0+H-ins);g.lineTo(x,y0+H);}else{g.moveTo(x,y0+ins);g.lineTo(x+w,y0);g.lineTo(x+w,y0+H);g.lineTo(x,y0+H-ins);}
+  g.closePath();g.fill();g.stroke();
+  const baixo=xx=>largo==='e'?y0+H-ins*(xx-x)/w:y0+H-ins+ins*(xx-x)/w,cima=xx=>largo==='e'?y0+ins*(xx-x)/w:y0+ins-ins*(xx-x)/w;return {y0,baixo,cima};}
+/* ===================== UNIDADE LÓGICA E ARITMÉTICA =====================
+   Abas: ULA de 4 ou 8 bits (unidades em paralelo e um MUX) · fatia de 1 bit · sinalizadores e comparação · a ULA num programa. */
+const S={cena:'lg',sub:{},g:{},real:false,pausa:false,des:null,congela:false};
+const oc=()=>!!(S.des&&!S.des.done&&!S.des.last),q=s=>oc()?'?':s;
+const esc_=()=>oc()&&!!(S.des.items[S.des.k]||{}).esconde;
+const VW=900;
+const bin=(v,n)=>(v>>>0).toString(2).padStart(n,'0').slice(-n);
+const sinal=(v,n)=>v>=2**(n-1)?v-2**n:v;
+const menos=x=>String(x).replace('-','−');
+
+/* ---------- a ULA ---------- */
+const OPS=[['ADD','A + B'],['SUB','A − B'],['AND','A AND B'],['OR','A OR B'],['XOR','A XOR B'],['NOT','NOT A'],['SHL','A << 1'],['SHR','A >> 1']];
+function ula(op,a,b,n){const M=2**n-1;let r=0,c=0,v=0;
+  if(op===0){const t=a+b;r=t&M;c=t>>n;v=((~(a^b))&(a^r))>>(n-1)&1;}
+  else if(op===1){const t=a+((~b)&M)+1;r=t&M;c=t>>n;v=((a^b)&(a^r))>>(n-1)&1;}
+  else if(op===2)r=a&b;else if(op===3)r=a|b;else if(op===4)r=a^b;else if(op===5)r=(~a)&M;
+  else if(op===6){r=(a<<1)&M;c=(a>>(n-1))&1;}else{r=a>>1;c=a&1;}
+  return {r,z:r===0?1:0,n:(r>>(n-1))&1,c,v};}
+const unid=op=>op<=1?0:op<=5?1:2;
+const NUN=['aritmética','lógica','deslocamento'];
+const flagsTxt=f=>`Z${f.z} N${f.n} C${f.c} V${f.v}`;
+
+/* ===================== ABA 1: ULA ===================== */
+const UL={n:4,a:6,b:3,op:0,ler:'u'};
+const lerU=(x,n)=>UL.ler==='s'?sinal(x,n):x;
+function linhaBits(g,u,pref,x0,y,v,n,dx,esc){for(let i=0;i<n;i++)bitBox(g,u,pref?pref+i:null,x0+(n-1-i)*dx,y,(v>>i)&1,esc,null);}
+function cenaUla(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),{n,a,b,op}=UL,M=2**n-1,R=ula(op,a,b,n),un=unid(op),dx=n===4?34:30;HIT=[];
+  if(!esc){pills(g,u,'n',20,22,190,[[4,'4 bits',n===4],[8,'8 bits',n===8]],'');pills(g,u,'ler',226,22,330,[['u','sem sinal',UL.ler==='u'],['s','com sinal',UL.ler==='s']],'leitura');}
+  const lo=UL.ler==='s'?-(2**(n-1)):0,hi=UL.ler==='s'?2**(n-1)-1:M;
+  if(!esc){stpDes(g,u,14,68,128,'A',menos(lerU(a,n)),'b:A-','b:A+',lerU(a,n)<=lo,lerU(a,n)>=hi);stpDes(g,u,14,116,128,'B',menos(lerU(b,n)),'b:B-','b:B+',lerU(b,n)<=lo,lerU(b,n)>=hi);}
+  else{u.T(`A = ${menos(lerU(a,n))}`,78,83,15,C.ink);u.T(`B = ${menos(lerU(b,n))}`,78,131,15,C.ink);}
+  linhaBits(g,u,'ba-',186,83,a,n,dx,false);linhaBits(g,u,'bb-',186,131,b,n,dx,false);
+  if(!esc){const P=OPS.map(([nm],k)=>[k,`${bin(k,3)} ${nm}`,op===k]);pills(g,u,'op',430,70,450,P.slice(0,4),'operação (código de 3 bits)');pills(g,u,'op',430,116,450,P.slice(4),'');}
+  // barramentos A e B
+  const xA=156,xB=170,T=trapezio(g,u,540,322,60,216,'e'),pins=[0,1,2].map(k=>T.y0+(k+.5)*216/3);
+  u.L([[173,83],[xA,83],[xA,pins[2]-12]],C.ink,2);u.L([[173,131],[xB,131],[xB,pins[1]+12]],C.ink,2);u.T('A',xA-6,210,10.5,C.mute,'right');u.T('B',xB+6,210,10.5,C.mute,'left');
+  const res=[op===1?ula(1,a,b,n):ula(0,a,b,n),ula(op>=2&&op<=5?op:2,a,b,n),ula(op===7?7:6,a,b,n)],nom=[op===1?'A − B':'A + B',op>=2&&op<=5?OPS[op][1]:'A AND B',op===7?'A >> 1':'A << 1'];
+  for(let k=0;k<3;k++){const y=pins[k],on=k===un,x0=250,w=210;
+    u.L([[xA,y-12],[x0,y-12]],on?C.ink:C.dim,1.6);u.P(xA,y-12,3,C.ink);if(k<2){u.L([[xB,y+12],[x0,y+12]],on?C.ink:C.dim,1.6);u.P(xB,y+12,3,C.ink);}
+    g.strokeStyle=on?C.hot:C.mute;g.lineWidth=on?2:1;g.fillStyle=C.bg;g.beginPath();g.rect(x0,y-26,w,52);g.fill();g.stroke();
+    u.T(NUN[k],x0+8,y-13,11,on?C.hot:C.mute,'left');u.T(esc?nom[k]:`${nom[k]} = ${bin(res[k].r,n)}`,x0+8,y+9,12.5,on?C.ink:C.mute,'left',C.mono,w-14);
+    u.L([[x0+w,y],[540,y]],on?C.hot:C.dim,on?2:1.2);u.T(String(k),546,y,10,C.mute,'left');}
+  u.L([[546,pins[un]],[594,322]],C.hot,2.4);u.T('MUX',570,T.y0-10,10.5,C.mute);
+  // código
+  for(let j=0;j<3;j++){const x=520+j*40,v=(op>>(2-j))&1;bitBox(g,u,'c-'+(2-j),x,486,v,false);u.T(`c${2-j}`,x,510,10,C.mute);}
+  u.L([[560,473],[560,T.baixo(560)]],C.ink,1.3);u.L([[520,473],[520,452],[355,452],[355,pins[2]+26]],C.dim,1,[4,4]);u.T('o código também escolhe a operação dentro de cada unidade',350,466,10,C.mute,'right',C.mono,330);
+  // resultado e sinalizadores
+  u.L([[600,322],[628,322]],C.hot,2);u.T('R',640,290,11,C.mute,'left');linhaBits(g,u,null,646,322,R.r,n,n===4?30:27,esc);
+  u.T(esc?'= ?':`= ${menos(lerU(R.r,n))}`,646,356,15,C.ink,'left');
+  [['Z','zero',R.z],['N','negativo',R.n],['C','vai-um',R.c],['V','estouro',R.v]].forEach(([f,d,v],i)=>{const x=664+i*58;led(g,u,x,412,esc?0:v,11);u.T(f,x,436,12,C.ink);u.T(d,x,452,9.5,C.mute);});
+  if(!esc){const sa=lerU(a,n),sb=lerU(b,n),rr=lerU(R.r,n),sym={0:'+',1:'−'}[op];const certo=op===0?sa+sb:sa-sb;u.T(op<=1?`${menos(sa)} ${sym} ${sb<0?`(${menos(sb)})`:sb} = ${menos(rr)}${rr!==certo?`  (o certo seria ${menos(certo)})`:''}`:`${OPS[op][1]}: ${bin(a,n)}${op<=4?' e '+bin(b,n):''} → ${bin(R.r,n)}`,20,500,13,C.ink,'left',C.mono,330);}
+  desenhaSel(g);}
+function botaoUla(k){const {n}=UL,M=2**n-1,lo=UL.ler==='s'?-(2**(n-1)):0,hi=UL.ler==='s'?2**(n-1)-1:M,set=(f,d)=>{UL[f]=Math.max(lo,Math.min(hi,lerU(UL[f],n)+d))&M;};
+  if(k.startsWith('n-')){UL.n=+k.slice(2);UL.a&=2**UL.n-1;UL.b&=2**UL.n-1;}else if(k.startsWith('ler-'))UL.ler=k.slice(4);else if(k.startsWith('op-'))UL.op=+k.slice(3);
+  else if(k==='A-')set('a',-1);else if(k==='A+')set('a',1);else if(k==='B-')set('b',-1);else if(k==='B+')set('b',1);
+  else if(k.startsWith('ba-'))UL.a^=1<<+k.slice(3);else if(k.startsWith('bb-'))UL.b^=1<<+k.slice(3);else if(k.startsWith('c-'))UL.op^=1<<+k.slice(2);}
+function gUla(){if(esc_())return escG();const g=quadroG(),u=mk(g),{n,a,b}=UL,L=OPS.map(([nm],k)=>{const R=ula(k,a,b,n);return [`${bin(k,3)} ${nm}`,bin(R.r,n),menos(lerU(R.r,n)),flagsTxt(R)];});
+  tabelaG(g,u,['código','R','valor','sinalizadores'],L,UL.op,(GB.x1-GB.x0+30)/4);leg('Com estes A e B, o resultado de cada código: as três unidades calculam ao mesmo tempo, e o código escolhe qual resultado sai.');}
+
+/* ===================== ABA 2: FATIA DE 1 BIT ===================== */
+// códigos da fatia: 00 AND · 01 OR · 10 XOR · 11 soma (com M = 1, subtração)
+const FT={a:1,b:1,ci:0,m:0,op:3};
+function fatia(a,b,ci,m,op){const bb=b^m,s=a^bb^ci,co=(a&bb)|(ci&(a^bb)),r=[a&bb,a|bb,a^bb,s][op];return {bb,r,co:op===3?co:0,and:a&bb,or:a|bb,xor:a^bb,s,cof:co};}
+const NFT=['AND','OR','XOR','soma'];
+function cenaFat(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),{a,b,ci,m,op}=FT,F=fatia(a,b,ci,m,op);HIT=[];
+  if(!esc){pills(g,u,'op',20,22,420,NFT.map((t,k)=>[k,`${bin(k,2)} ${t}`,op===k]),'operação');btn(g,u,'m',460,22,280,28,m?'M = 1: inverte B (subtração)':'M = 0: B direto',!!m);}
+  chave(g,u,'a',70,110,'a',a,false);chave(g,u,'b',70,200,'b',b,false);chave(g,u,'ci',70,440,'Cin',ci,false);
+  // inversão de B
+  const rx=portaSim(g,u,'XOR',150,211,36,2,false,corV(F.bb));u.L([[92,200],[rx.ins[0][0],rx.ins[0][1]]],corV(b),1.3);u.L([[130,rx.ins[1][1]],[rx.ins[1][0],rx.ins[1][1]]],corV(m),1.3);
+  u.L([[130,rx.ins[1][1]],[130,300]],corV(m),1.3);bitBox(g,u,'mm',130,314,m,false);u.T('M',112,314,11,C.mute,'right');
+  const xa=230,xb=256;u.L([[92,110],[xa,110],[xa,420]],corV(a),1.4);u.L([[rx.out[0],211],[xb,211],[xb,420]],corV(F.bb),1.4);u.T(m?'b̅':'b',xb+6,96,11,C.mute,'left');u.T('a',xa-6,96,11,C.mute,'right');
+  // portas
+  const T=trapezio(g,u,560,262,64,320,'e'),pin=[0,1,2,3].map(k=>T.y0+(k+.5)*80),ys=[110,190,270];
+  ['AND','OR','XOR'].forEach((t,k)=>{const r=portaSim(g,u,t,330,ys[k],46,2,false,op===k&&!esc?C.hot:C.ink);u.L([[xa,r.ins[0][1]],[r.ins[0][0],r.ins[0][1]]],corV(a),1.2);u.P(xa,r.ins[0][1],2.6,corV(a));
+    u.L([[xb,r.ins[1][1]],[r.ins[1][0],r.ins[1][1]]],corV(F.bb),1.2);u.P(xb,r.ins[1][1],2.6,corV(F.bb));const v=[F.and,F.or,F.xor][k],xm=470+k*10;u.L([[r.out[0],ys[k]],[xm,ys[k]],[xm,pin[k]],[560,pin[k]]],corV(esc?0:v),1.3);
+    if(!esc)u.T(String(v),r.out[0]+8,ys[k]-10,10.5,v?C.hot:C.mute,'left');});
+  // somador completo
+  const fx=310,fy=340,fw=120,fh=90;g.strokeStyle=op===3&&!esc?C.hot:C.ink;g.lineWidth=1.6;g.fillStyle=C.bg;g.beginPath();g.rect(fx,fy,fw,fh);g.fill();g.stroke();u.T('somador',fx+fw/2,fy+16,11,C.mute);u.T('completo',fx+fw/2,fy+30,11,C.mute);
+  u.L([[xa,fy+48],[fx,fy+48]],corV(a),1.2);u.P(xa,fy+48,2.6,corV(a));u.L([[xb,fy+66],[fx,fy+66]],corV(F.bb),1.2);u.P(xb,fy+66,2.6,corV(F.bb));u.L([[92,440],[200,440],[200,fy+82],[fx,fy+82]],corV(ci),1.2);
+  u.T('S',fx+fw-10,fy+50,10,C.mute,'right');u.T('Cout',fx+fw-10,fy+76,10,C.mute,'right');u.L([[fx+fw,fy+50],[500,fy+50],[500,pin[3]],[560,pin[3]]],corV(esc?0:F.s),1.3);
+  for(let k=0;k<4;k++)u.T(bin(k,2),566,pin[k],10,C.mute,'left');
+  u.L([[566,pin[op]],[618,262]],C.hot,2.4);
+  // seleção
+  for(let j=0;j<2;j++){const x=600+j*36,v=(op>>(1-j))&1;bitBox(g,u,'o-'+(1-j),x,486,v,false);u.T(`op${1-j}`,x,510,10,C.mute);}u.L([[618,473],[618,T.baixo(618)]],C.ink,1.3);
+  // saídas
+  u.L([[624,262],[720,262]],corV(esc?0:F.r),1.8);led(g,u,740,262,esc?0:F.r);u.T(`r = ${esc?'?':F.r}`,764,262,15,F.r&&!esc?C.hot:C.ink,'left');
+  u.L([[fx+fw,fy+76],[450,fy+76],[450,476]],corV(esc?0:F.co),1.4);led(g,u,450,486,esc?0:F.co,10);u.T(`Cout = ${esc?'?':F.co}`,468,486,13,F.co&&!esc?C.hot:C.ink,'left');
+  if(!esc&&op<3)u.T('(só a soma gera vai-um)',468,506,10,C.mute,'left');
+  desenhaSel(g);}
+function botaoFat(k){if(k.startsWith('op-'))FT.op=+k.slice(3);else if(k==='m'||k==='mm')FT.m^=1;else if(k==='a'||k==='b'||k==='ci')FT[k]^=1;else if(k.startsWith('o-'))FT.op^=1<<+k.slice(2);}
+function gFat(){if(esc_())return escG();const g=quadroG(),u=mk(g),{m,op}=FT,L=[];for(let k=0;k<8;k++){const a=k>>2&1,b=k>>1&1,c=k&1,F=fatia(a,b,c,m,op);L.push([a,b,c,F.r,F.co]);}
+  tabelaG(g,u,['a','b','Cin','r','Cout'],L,FT.a*4+FT.b*2+FT.ci,(GB.x1-GB.x0+30)/5);leg(`Tabela da fatia com a operação ${NFT[op]}${m?' e B invertido':''}: só a soma usa o Cin e gera o Cout.`);}
+
+/* ===================== ABA 3: SINALIZADORES E COMPARAÇÃO ===================== */
+const CP={a:5,b:12,mapa:'u'};const NC=4;
+const CONDS=[['A = B','Z = 1','BEQ',f=>f.z===1,(a,b)=>a===b],['A ≠ B','Z = 0','BNE',f=>f.z===0,(a,b)=>a!==b],
+  ['A < B, sem sinal','C = 0','BLO',f=>f.c===0,(a,b)=>a<b],['A ≥ B, sem sinal','C = 1','BHS',f=>f.c===1,(a,b)=>a>=b],
+  ['A < B, com sinal','N ⊕ V = 1','BLT',f=>(f.n^f.v)===1,(a,b)=>sinal(a,NC)<sinal(b,NC)],['A ≥ B, com sinal','N ⊕ V = 0','BGE',f=>(f.n^f.v)===0,(a,b)=>sinal(a,NC)>=sinal(b,NC)]];
+function cenaCmp(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),{a,b}=CP,R=ula(1,a,b,NC);HIT=[];
+  if(!esc){stpDes(g,u,20,34,150,'A (código)',bin(a,4),'b:A-','b:A+',a<=0,a>=15);stpDes(g,u,20,96,150,'B (código)',bin(b,4),'b:B-','b:B+',b<=0,b>=15);}
+  else{u.T(`A = ${bin(a,4)}`,95,49,15,C.ink);u.T(`B = ${bin(b,4)}`,95,111,15,C.ink);}
+  u.T(`sem sinal ${a} · com sinal ${menos(sinal(a,4))}`,186,49,12,C.mute,'left');u.T(`sem sinal ${b} · com sinal ${menos(sinal(b,4))}`,186,111,12,C.mute,'left');
+  if(!esc)pills(g,u,'mapa',560,34,320,[['u','mapa sem sinal',CP.mapa==='u'],['s','mapa com sinal',CP.mapa==='s']],'gráfico');
+  // a ULA faz A − B
+  g.strokeStyle=C.ink;g.lineWidth=1.6;g.strokeRect(470,92,140,50);u.T('ULA: A − B',540,108,12,C.mute);u.T(esc?'R = ?':`R = ${bin(R.r,4)}`,540,128,13,C.ink);
+  u.L([[420,117],[470,117]],C.ink,1.6);u.L([[610,117],[640,117]],C.ink,1.6);
+  [['Z',R.z],['N',R.n],['C',R.c],['V',R.v]].forEach(([f,v],i)=>{const x=664+i*54;led(g,u,x,117,esc?0:v,11);u.T(f,x,141,12,C.ink);});
+  u.T('o resultado R é descartado; só os sinalizadores importam',540,166,10.5,C.mute,'center',C.mono,500);
+  // condições
+  const y0=204;['condição','teste','desvio','verdade?'].forEach((t,i)=>u.T(t,[40,300,470,620][i],y0,11,C.mute,'left'));u.L([[30,y0+12],[880,y0+12]],C.dim,1);
+  CONDS.forEach(([c,t,d,ff,real],i)=>{const y=y0+40+i*42,v=esc?0:ff(R)?1:0;if(!esc&&v){g.fillStyle=C.f?'rgba(201,255,216,.10)':'rgba(255,61,0,.07)';g.fillRect(30,y-18,850,36);}
+    u.T(c,40,y,13,C.ink,'left');u.T(t,300,y,13,C.ink,'left');u.T(d,470,y,13,C.ink,'left');led(g,u,640,y,v,10);u.T(esc?'?':v?'sim, desvia':'não',662,y,12,v?C.hot:C.mute,'left');});
+  desenhaSel(g);}
+function botaoCmp(k){if(k==='A-')CP.a=Math.max(0,CP.a-1);else if(k==='A+')CP.a=Math.min(15,CP.a+1);else if(k==='B-')CP.b=Math.max(0,CP.b-1);else if(k==='B+')CP.b=Math.min(15,CP.b+1);else if(k.startsWith('mapa-'))CP.mapa=k.slice(5);}
+function gCmp(){if(esc_())return escG();const g=quadroG(),u=mk(g),sg=CP.mapa==='s',ord=sg?[8,9,10,11,12,13,14,15,0,1,2,3,4,5,6,7]:[...Array(16).keys()],W=GB.x1-GB.x0,H=GB.yB-GB.yT,c=Math.min(W,H)/16,x0=GB.x0+(W-16*c)/2,y0=GB.yT;
+  ord.forEach((a,i)=>ord.forEach((b,j)=>{const menor=sg?sinal(a,4)<sinal(b,4):a<b,X=x0+i*c,Y=y0+(15-j)*c;g.fillStyle=menor?(C.f?'#0f5a28':'#ffd9cc'):C.bg;g.fillRect(X,Y,c-1,c-1);}));
+  const i=ord.indexOf(CP.a),j=ord.indexOf(CP.b);g.strokeStyle=C.hot;g.lineWidth=2;g.strokeRect(x0+i*c-1,y0+(15-j)*c-1,c+1,c+1);
+  [0,7,15].forEach(k=>{u.T(menos(sg?sinal(ord[k],4):ord[k]),x0+(k+.5)*c,y0+16*c+(GB.det?14:9),fs()-1,C.mute);u.T(menos(sg?sinal(ord[k],4):ord[k]),x0-6,y0+(15-k+.5)*c,fs()-1,C.mute,'right');});
+  u.T('A →',x0+16*c+4,y0+16*c+(GB.det?14:9),fs()-1,C.mute,'left');u.T('B',x0-6,y0-6,fs()-1,C.mute,'right');
+  leg(sg?'Com sinal, ordenando de −8 a +7, “A < B” é o triângulo acima da diagonal: é o que N ⊕ V detecta. O quadrado laranja é o par atual.':'Sem sinal, de 0 a 15, “A < B” é o triângulo acima da diagonal: é o que C = 0 (empréstimo) detecta. O quadrado laranja é o par atual.');}
+
+/* ===================== ABA 4: A ULA NUM PROGRAMA ===================== */
+const PROG=[['ACC ← 0','zera o acumulador'],['CNT ← Y','contador de voltas'],['se CNT = 0, vá para 6','ULA: CNT − 0, testa Z'],['ACC ← ACC + X','ULA: ADD'],['CNT ← CNT − 1','ULA: SUB'],['se Z = 0, vá para 3','desvio condicional'],['fim','']];
+const PG={x:3,y:4,pc:0,acc:0,cnt:0,f:{z:0,n:0,c:0,v:0},hist:[],run:false,t0:0,k:0,uop:'',passos:0};
+function reiniciaPG(){Object.assign(PG,{pc:0,acc:0,cnt:0,f:{z:0,n:0,c:0,v:0},hist:[{acc:0,cnt:0,pc:0}],uop:'',passos:0});}
+function passoPG(){const p=PG;if(p.pc===6)return;p.passos++;
+  if(p.pc===0){p.acc=0;p.pc=1;}
+  else if(p.pc===1){p.cnt=p.y;p.pc=2;}
+  else if(p.pc===2){const R=ula(1,p.cnt,0,4);p.f=R;p.uop=`CNT − 0 = ${p.cnt}`;p.pc=R.z?6:3;}
+  else if(p.pc===3){const R=ula(0,p.acc,p.x,8);p.f=R;p.uop=`${p.acc} + ${p.x} = ${R.r}`;p.acc=R.r;p.pc=4;}
+  else if(p.pc===4){const R=ula(1,p.cnt,1,4);p.f=R;p.uop=`${p.cnt} − 1 = ${R.r}`;p.cnt=R.r;p.pc=5;}
+  else if(p.pc===5){p.pc=p.f.z?6:3;}
+  p.hist.push({acc:p.acc,cnt:p.cnt,pc:p.pc});if(p.hist.length>60)p.hist.shift();}
+function avancaPG(){if(!PG.run)return;const k=Math.floor((agora()-PG.t0)/.7);let c=0;while(PG.k<k&&c++<20){PG.k++;passoPG();}PG.k=k;if(PG.pc===6)PG.run=false;}
+function cenaPrg(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),p=PG;HIT=[];avancaPG();
+  if(!esc){stpDes(g,u,20,34,130,'X',String(p.x),'b:X-','b:X+',p.x<=0,p.x>=15);stpDes(g,u,166,34,130,'Y',String(p.y),'b:Y-','b:Y+',p.y<=0,p.y>=15);
+    btn(g,u,'passo',316,34,150,30,'um passo',false);btn(g,u,'run',482,34,150,30,p.run?'pausar':'rodar',p.run);btn(g,u,'rein',648,34,150,30,'reiniciar',false);}
+  u.T(`programa: ACC = X × Y, somando X, Y vezes`,20,94,12,C.mute,'left');
+  PROG.forEach(([ins,com],i)=>{const y=126+i*44,on=p.pc===i;if(on){g.fillStyle=C.f?'#0f5a28':'#ffe1d6';g.fillRect(40,y-17,420,34);}u.T(String(i),56,y,13,C.mute);u.T(ins,80,y,14,on?C.hot:C.ink,'left');u.T(com,300,y,10.5,C.mute,'left');if(on)u.T('▶',30,y,13,C.hot);});
+  // registradores
+  const rx=520;u.T('ACC',rx,128,12,C.mute,'left');for(let i=0;i<8;i++)bitBox(g,u,null,rx+50+(7-i)*30,128,(p.acc>>i)&1,esc);u.T(esc?'= ?':`= ${p.acc}`,rx+50+8*30-6,158,13,C.ink,'right');
+  u.T('CNT',rx,196,12,C.mute,'left');for(let i=0;i<4;i++)bitBox(g,u,null,rx+50+(3-i)*30,196,(p.cnt>>i)&1,esc);u.T(esc?'= ?':`= ${p.cnt}`,rx+50+4*30+8,196,13,C.ink,'left');
+  g.strokeStyle=C.ink;g.lineWidth=1.6;g.strokeRect(rx,250,330,56);u.T('última operação da ULA',rx+165,266,11,C.mute);u.T(p.uop||'—',rx+165,288,14,p.uop?C.ink:C.mute);
+  [['Z',p.f.z],['N',p.f.n],['C',p.f.c],['V',p.f.v]].forEach(([f,v],i)=>{const x=rx+40+i*70;led(g,u,x,346,v,11);u.T(f,x,370,12,C.ink);});
+  u.T(p.pc===6?`fim: ${p.passos} instruções executadas`:`instruções executadas: ${p.passos}`,rx+165,412,12.5,p.pc===6?C.hot:C.ink,'center');
+  u.T('o desvio da linha 5 usa o Z que a subtração da linha 4 deixou',rx+165,440,10.5,C.mute,'center',C.mono,360);
+  desenhaSel(g);}
+function botaoPrg(k){const p=PG;if(k==='X-'||k==='X+'){p.x=Math.max(0,Math.min(15,p.x+(k==='X+'?1:-1)));reiniciaPG();}else if(k==='Y-'||k==='Y+'){p.y=Math.max(0,Math.min(15,p.y+(k==='Y+'?1:-1)));reiniciaPG();p.run=false;}
+  else if(k==='passo'){p.run=false;passoPG();}else if(k==='run'){if(p.pc===6)reiniciaPG();p.run=!p.run;p.t0=agora();p.k=0;}else if(k==='rein'){p.run=false;reiniciaPG();}}
+function gPrg(){if(esc_())return escG();const g=quadroG(),u=mk(g),H=PG.hist,N=Math.max(12,3*PG.y+5),top=Math.max(15,PG.x*PG.y),X=i=>GB.x0+(GB.x1-GB.x0)*i/N,Y=v=>GB.yB-(GB.yB-GB.yT)*v/top;
+  u.L([[GB.x0,GB.yB],[GB.x1,GB.yB]],C.dim,1);u.L([[GB.x0,GB.yT],[GB.x0,GB.yB]],C.dim,1);
+  const st=f=>{const pts=[];H.forEach((e,i)=>{pts.push([X(i),Y(f(e))],[X(i+1),Y(f(e))]);});return pts;};
+  if(H.length){u.L(st(e=>e.acc),C.hot,GB.det?2.4:1.8);u.L(st(e=>e.cnt),C.ink,GB.det?2:1.4);}
+  u.T(String(top),GB.x0-6,GB.yT,fs(),C.mute,'right');u.T('0',GB.x0-6,GB.yB,fs(),C.mute,'right');u.T('instruções →',GB.x1,GB.yB+(GB.det?14:10),fs(),C.mute,'right');
+  u.T('ACC',GB.x0+8,GB.yT+4,fs(),C.hot,'left');u.T('CNT',GB.x0+44,GB.yT+4,fs(),C.ink,'left');
+  leg('ACC sobe X a cada volta; CNT desce 1 até zerar. Quando a subtração dá zero, Z = 1 e o desvio deixa de voltar: a ULA decide o caminho do programa.');}
+
+/* ===================== UNIDADE LÓGICA (portas em cada bit) ===================== */
+const LG={a:12,b:10,op:0};
+const NLG=['AND','OR','XOR','NOT A'],TLG=['AND','OR','XOR','NOT'];
+const lgBit=(op,a,b)=>[a&b,a|b,a^b,1-a][op];
+const lgVal=(op,a,b)=>{let r=0;for(let i=0;i<4;i++)r|=lgBit(op,(a>>i)&1,(b>>i)&1)<<i;return r;};
+function cenaLg(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),{a,b,op}=LG,R=lgVal(op,a,b);HIT=[];
+  if(!esc)pills(g,u,'op',20,22,520,NLG.map((t,k)=>[k,`${bin(k,2)} ${t}`,op===k]),'operação');
+  u.T(`A = ${bin(a,4)} · B = ${bin(b,4)}`,560,26,12,C.mute,'left',C.mono,320);u.T(esc?'R = ?':`R = ${bin(R,4)} = ${R}`,560,48,15,C.ink,'left',C.mono,320);
+  for(let i=0;i<4;i++){const x0=60+(3-i)*205,ai=(a>>i)&1,bi=(b>>i)&1,T=trapezio(g,u,x0+150,240,30,232,'e'),pins=[0,1,2,3].map(k=>T.y0+(k+.5)*58);
+    bitBox(g,u,'la-'+i,x0+20,100,ai,false,`a${i}`);bitBox(g,u,'lb-'+i,x0+56,100,bi,false,`b${i}`);
+    u.L([[x0+20,113],[x0+20,pins[3]]],corV(ai),1.2);u.L([[x0+56,113],[x0+56,pins[2]+9]],corV(bi),1.2);
+    for(let k=0;k<4;k++){const y=pins[k],on=k===op,v=lgBit(k,ai,bi),r=portaSim(g,u,TLG[k],x0+80,y,30,k===3?1:2,false,on&&!esc?C.hot:on?C.ink:C.mute);
+      if(k<3){u.L([[x0+20,r.ins[0][1]],[r.ins[0][0],r.ins[0][1]]],corV(ai),1.1);u.P(x0+20,r.ins[0][1],2.3,corV(ai));u.L([[x0+56,r.ins[1][1]],[r.ins[1][0],r.ins[1][1]]],corV(bi),1.1);u.P(x0+56,r.ins[1][1],2.3,corV(bi));}
+      else{u.L([[x0+20,y],[r.ins[0][0],y]],corV(ai),1.1);u.P(x0+20,y,2.3,corV(ai));}
+      u.L([[r.out[0],y],[x0+150,y]],esc?C.mute:corV(v),1.1);}
+    const ri=(R>>i)&1;u.L([[x0+156,pins[op]],[x0+174,240]],esc?C.ink:C.hot,2);
+    u.L([[x0+180,240],[x0+192,240],[x0+192,409]],corV(esc?0:ri),1.4);led(g,u,x0+192,420,esc?0:ri,10);u.T(`r${i}`,x0+192,444,11,C.mute);
+    [0,1].forEach(j=>{const xs=x0+160+j*10;u.L([[xs,T.baixo(xs)],[xs,470+j*20]],C.ink,1);u.P(xs,470+j*20,2.3,C.ink);});}
+  [0,1].forEach(j=>{const v=(op>>(1-j))&1;u.L([[20,470+j*20],[880,470+j*20]],corV(v),1.3);u.T(`op${1-j} = ${v}`,22,j?501:459,10.5,C.mute,'left');});
+  desenhaSel(g);}
+function botaoLg(k){if(k.startsWith('op-'))LG.op=+k.slice(3);else if(k.startsWith('la-'))LG.a^=1<<+k.slice(3);else if(k.startsWith('lb-'))LG.b^=1<<+k.slice(3);}
+function gLg(){if(esc_())return escG();const g=quadroG(),u=mk(g),{a,b}=LG,L=NLG.map((t,k)=>[`${bin(k,2)} ${t}`,bin(a,4),k===3?'—':bin(b,4),bin(lgVal(k,a,b),4)]);
+  tabelaG(g,u,['operação','A','B','R'],L,LG.op,(GB.x1-GB.x0+30)/4);leg('As quatro operações com estes A e B: cada bit de R depende só dos bits de mesma posição em A e B.');}
+
+/* ===================== UNIDADE ARITMÉTICA (somadores em cascata) ===================== */
+const maj=(a,b,c)=>(a&b)|(c&(a^b));
+const SC_C={ent:['A','B','Ci'],p:[
+  {id:'X',t:'XOR',ins:['A','B'],x:260,y:110},{id:'Y',t:'AND',ins:['A','B'],x:260,y:330},
+  {id:'S',t:'XOR',ins:['X','Ci'],x:480,y:130},{id:'Z',t:'AND',ins:['X','Ci'],x:480,y:240},
+  {id:'Co',t:'OR',ins:['Z','Y'],x:620,y:300}],out:['S','Co']};
+const AR={a:6,b:3,m:0,vis:'b',k:0};
+function arConta(){const {a,b,m}=AR,bx=m?(~b)&15:b,c=[m];for(let i=0;i<4;i++)c.push(maj((a>>i)&1,(bx>>i)&1,c[i]));const t=a+bx+m;return {bx,c,s:t&15,c4:t>>4,v:c[3]^c[4]};}
+function cenaAr(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),{a,b,m}=AR,R=arConta();HIT=[];
+  if(!esc){pills(g,u,'vis',20,22,440,[['b','4 somadores completos',AR.vis==='b'],['p','portas de um bit',AR.vis==='p']],'');btn(g,u,'m',476,22,240,28,m?'M = 1: subtração':'M = 0: soma',!!m);
+    if(AR.vis==='p')stpDes(g,u,732,21,148,'bit',String(AR.k),'b:k-','b:k+',AR.k<=0,AR.k>=3);}
+  if(AR.vis==='p'){const k=AR.k,ak=(a>>k)&1,bk=(R.bx>>k)&1,ck=R.c[k];desenhaCirc(g,u,SC_C,{A:ak,B:bk,Ci:ck},esc,'pc-');
+    u.T(`bit ${k}: A = a${k} = ${ak} · B = b${k}${m?' invertido':''} = ${bk} · Ci = ${k?`vai-um do bit ${k-1}`:'M'} = ${ck}`,450,440,12,C.mute,'center',C.mono,840);
+    u.T('cinco portas por bit: 2 XOR, 2 AND e 1 OR',450,466,11,C.mute,'center',C.mono,840);desenhaSel(g);return;}
+  if(!esc){stpDes(g,u,14,70,120,'A',String(a),'b:A-','b:A+',a<=0,a>=15);stpDes(g,u,14,140,120,'B',String(b),'b:B-','b:B+',b<=0,b>=15);}
+  const x0=200,x1=740,w=(x1-x0)/4,X=i=>x1-(i+.5)*w,yA=85,yB=125,yX=196,yM=244,yT=280,yBx=336;
+  bitBox(g,u,'mm',860,yM,m,false,'M');u.T(m?'subtrai':'soma',860,yM+26,10.5,C.mute);
+  u.L([[846,yM],[X(3)-30,yM]],corV(m),1.3);u.L([[820,yM],[820,yT+40],[X(0)+48,yT+40]],corV(m),1.3);u.P(820,yM,3,corV(m));u.T('Cin = M',824,yT+58,10.5,C.mute,'left');
+  for(let i=0;i<4;i++){const x=X(i),ai=(a>>i)&1,bi=(b>>i)&1,bxi=(R.bx>>i)&1,xa=x-30,xb=x+16;
+    bitBox(g,u,'aa-'+i,xa,yA,ai,false,`a${i}`);bitBox(g,u,'ab-'+i,xb,yB,bi,false,`b${i}`);u.L([[xa,yA+13],[xa,yT]],corV(ai),1.3);
+    const r=portaSim(g,u,'XOR',xb-8,yX,34,2,false,corV(bxi));u.L([[xb,yB+13],[xb,yX-26],[r.ins[0][0]-4,yX-26],[r.ins[0][0]-4,r.ins[0][1]],[r.ins[0][0],r.ins[0][1]]],corV(bi),1.2);
+    u.L([[r.ins[1][0]-4,yM],[r.ins[1][0]-4,r.ins[1][1]],[r.ins[1][0],r.ins[1][1]]],corV(m),1.2);u.P(r.ins[1][0]-4,yM,2.5,corV(m));
+    u.L([[r.out[0],yX],[r.out[0]+8,yX],[r.out[0]+8,yT]],corV(bxi),1.3);
+    g.strokeStyle=C.ink;g.lineWidth=1.6;g.fillStyle=C.bg;g.beginPath();g.rect(x-48,yT,96,yBx-yT);g.fill();g.stroke();u.T('somador',x,yT+16,10.5,C.mute);u.T(`bit ${i}`,x,yT+34,12,C.ink);
+    const si=esc?0:(R.s>>i)&1;u.L([[x,yBx],[x,376]],corV(si),1.4);led(g,u,x,390,si,10);u.T(`s${i}`,x,414,11,C.mute);
+    if(i<3){const c=R.c[i+1];u.L([[x-48,yT+40],[X(i+1)+48,yT+40]],corV(esc?0:c),1.4);if(!esc)u.T(`C${i+1}`,(x-48+X(i+1)+48)/2,yT+28,10,c?C.hot:C.mute);}}
+  u.L([[X(3)-48,yT+40],[150,yT+40],[150,376]],corV(esc?0:R.c4),1.4);led(g,u,150,390,esc?0:R.c4,10);u.T('C',150,414,11,C.mute);u.T('vai-um',150,430,10,C.mute);
+  led(g,u,96,390,esc?0:R.v,10);u.T('V',96,414,11,C.mute);u.T('estouro',96,430,10,C.mute);
+  if(!esc){u.T(`${a} ${m?'−':'+'} ${b} = ${R.s}${(m?a-b:a+b)!==R.s?`  (${m?'empréstimo: sem sinal, o resultado não vale':'passou de 15: o 5º bit foi para o C'})`:''}`,450,460,16,C.ink,'center',C.mono,820);
+    u.T(m?`${bin(a,4)} + ${bin(R.bx,4)} (B invertido) + 1 = ${R.c4} ${bin(R.s,4)}`:`${bin(a,4)} + ${bin(b,4)} = ${R.c4} ${bin(R.s,4)}`,450,488,12,C.mute,'center',C.mono,820);}
+  desenhaSel(g);}
+function botaoAr(k){if(k.startsWith('vis-'))AR.vis=k.slice(4);else if(k==='m'||k==='mm')AR.m^=1;else if(k==='k-')AR.k=Math.max(0,AR.k-1);else if(k==='k+')AR.k=Math.min(3,AR.k+1);
+  else if(k==='A-')AR.a=Math.max(0,AR.a-1);else if(k==='A+')AR.a=Math.min(15,AR.a+1);else if(k==='B-')AR.b=Math.max(0,AR.b-1);else if(k==='B+')AR.b=Math.min(15,AR.b+1);
+  else if(k.startsWith('aa-'))AR.a^=1<<+k.slice(3);else if(k.startsWith('ab-'))AR.b^=1<<+k.slice(3);
+  else if(k==='pc-0')AR.a^=1<<AR.k;else if(k==='pc-1')AR.b^=1<<AR.k;else if(k==='pc-2'&&AR.k===0)AR.m^=1;}
+function gAr(){if(esc_())return escG();const g=quadroG(),u=mk(g),{a}=AR,R=arConta(),L=[3,2,1,0].map(i=>{const ai=(a>>i)&1,bi=(R.bx>>i)&1,c=R.c[i];return [`bit ${i}`,ai,bi,c,(ai+bi+c)&1,R.c[i+1]];});
+  tabelaG(g,u,['','a','b′','Cin','s','Cout'],L,AR.vis==='p'?3-AR.k:-1,(GB.x1-GB.x0+30)/6);leg('A cadeia do vai-um: o Cout de cada bit é o Cin do bit seguinte. No bit 0, o Cin é o próprio M (o “+ 1” da subtração).');}
+
+/* ===================== REGISTRADORES (flip-flops D com carga) ===================== */
+const RG={d:9,q:5,ld:1,hist:[],pulso:-9,np:0};
+function rgPush(clk){RG.hist.push({clk,ld:RG.ld,d:RG.d,q:RG.q});if(RG.hist.length>24)RG.hist.shift();}
+function rgClock(){if(RG.ld)RG.q=RG.d;RG.np++;RG.pulso=agora();rgPush(1);rgPush(0);}
+function rgIni(){Object.assign(RG,{d:9,q:5,ld:1,hist:[],pulso:-9,np:0});rgPush(0);rgPush(0);}
+function cenaRg(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),{d,q,ld}=RG,brilho=agora()-RG.pulso<.35;HIT=[];
+  if(!esc){btn(g,u,'clk',20,22,220,28,'pulso de clock ↑',brilho);btn(g,u,'ld',256,22,220,28,ld?'LD = 1: carrega':'LD = 0: mantém',!!ld);stpDes(g,u,492,21,170,'D (entrada)',String(d),'b:D-','b:D+',d<=0,d>=15);}
+  for(let i=0;i<4;i++){const bx=150+(3-i)*190,di=(d>>i)&1,qi=(q>>i)&1,T=trapezio(g,u,bx-10,190,30,70,'e'),p0=T.y0+17.5,p1=T.y0+52.5,mo=ld?di:qi;
+    bitBox(g,u,'rd-'+i,bx-40,100,di,false,`D${i}`);u.L([[bx-40,113],[bx-40,p1],[bx-10,p1]],corV(di),1.2);
+    u.T('0',bx-4,p0,9,C.mute,'left');u.T('1',bx-4,p1,9,C.mute,'left');u.L([[bx-4,ld?p1:p0],[bx+16,190]],C.hot,1.8);
+    u.L([[bx+20,190],[bx+40,190]],corV(mo),1.3);
+    g.strokeStyle=C.ink;g.lineWidth=1.6;g.fillStyle=C.bg;g.beginPath();g.rect(bx+40,160,70,64);g.fill();g.stroke();u.T('D',bx+48,190,10.5,C.mute,'left');u.T('Q',bx+102,190,10.5,C.mute,'right');u.T('FF',bx+75,174,10,C.mute);
+    g.beginPath();g.moveTo(bx+40,205);g.lineTo(bx+49,212);g.lineTo(bx+40,219);g.stroke();
+    const qc=esc?C.ink:corV(qi);u.L([[bx+110,190],[bx+120,190],[bx+120,140],[bx-25,140],[bx-25,p0],[bx-10,p0]],qc,1.2);u.P(bx+120,190,2.6,qc);
+    u.L([[bx+120,190],[bx+120,229]],qc,1.2);led(g,u,bx+120,240,esc?0:qi,10);u.T(`Q${i}`,bx+134,240,11,C.mute,'left');
+    u.L([[bx+5,T.baixo(bx+5)],[bx+5,270]],corV(ld),1.1);u.P(bx+5,270,2.4,corV(ld));
+    u.L([[bx+30,300],[bx+30,212],[bx+40,212]],brilho?C.hot:C.ink,1.1);u.P(bx+30,300,2.4,brilho?C.hot:C.ink);}
+  bitBox(g,u,'ldb',40,270,ld,false);u.T('LD',40,248,10.5,C.mute);u.L([[53,270],[760,270]],corV(ld),1.3);
+  u.T('clk',40,300,11,brilho?C.hot:C.mute);u.L([[56,300],[760,300]],brilho?C.hot:C.ink,1.3);
+  u.T(esc?'Q = ?':`Q = ${bin(q,4)} = ${q}`,450,362,20,C.ink,'center');u.T(`entrada D = ${bin(d,4)} = ${d}`,450,394,13,C.mute,'center');
+  u.T('Q só muda na subida do clock, e só se LD = 1; com LD = 0, o MUX devolve Q à entrada e o valor se mantém',450,428,11,C.mute,'center',C.mono,840);
+  u.T('assim os registradores A e B seguram os operandos enquanto a ULA calcula, e o resultado só é guardado no clock seguinte',450,452,11,C.mute,'center',C.mono,840);
+  desenhaSel(g);}
+function botaoRg(k){if(k==='clk')rgClock();else if(k==='ld'||k==='ldb'){RG.ld^=1;rgPush(0);}else if(k==='D-'){RG.d=Math.max(0,RG.d-1);rgPush(0);}else if(k==='D+'){RG.d=Math.min(15,RG.d+1);rgPush(0);}
+  else if(k.startsWith('rd-')){RG.d^=1<<+k.slice(3);rgPush(0);}}
+function gRg(){if(esc_())return escG();const g=quadroG(),u=mk(g),H=RG.hist,N=Math.max(12,H.length),R=4,h=(GB.yB-GB.yT)/R,X=t=>GB.x0+(GB.x1-GB.x0)*t/N;
+  [['clk','clk'],['LD','ld'],['D','d'],['Q','q']].forEach(([nm,f],r)=>{const y0=GB.yT+r*h,hi=y0+h*.22,lo=y0+h*.78;u.T(nm,GB.x0-6,(hi+lo)/2,fs(),C.mute,'right');
+    if(r<2){const pts=[];H.forEach((e,i)=>{const v=e[f];pts.push([X(i),v?hi:lo],[X(i+1),v?hi:lo]);});if(pts.length)u.L(pts,r===0?C.ink:C.mute,GB.det?2:1.2);return;}
+    let i0=0;for(let i=1;i<=H.length;i++){if(i===H.length||H[i][f]!==H[i0][f]){const xa=X(i0)+1,xb=X(i)-1;g.strokeStyle=r===3?C.hot:C.ink;g.lineWidth=1;g.beginPath();g.moveTo(xa,(hi+lo)/2);g.lineTo(xa+3,hi);g.lineTo(xb-3,hi);g.lineTo(xb,(hi+lo)/2);g.lineTo(xb-3,lo);g.lineTo(xa+3,lo);g.closePath();g.stroke();
+      if(xb-xa>14)u.T(String(H[i0][f]),(xa+xb)/2,(hi+lo)/2,fs(),r===3?C.hot:C.ink);i0=i;}}});
+  leg('Cada mudança vira uma coluna. D pode mudar à vontade; Q só copia D na subida do clock com LD = 1.');}
+
+/* ===================== BARRAMENTO (registradores, ULA e sinais de controle) ===================== */
+const SIG=[['inOE','IN.OE'],['r0OE','R0.OE'],['r0LD','R0.LD'],['r1OE','R1.OE'],['r1LD','R1.LD'],['aLD','A.LD'],['bLD','B.LD'],['uOE','ULA.OE'],['outLD','OUT.LD']];
+const MPS={liv:{nome:'livre',passos:[]},in0:{nome:'R0 ← IN',passos:[{inOE:1,r0LD:1}]},in1:{nome:'R1 ← IN',passos:[{inOE:1,r1LD:1}]},
+  som:{nome:'OUT ← R0 + R1',passos:[{r0OE:1,aLD:1},{r1OE:1,bLD:1},{uOE:1,outLD:1,op:0}]},sub:{nome:'R1 ← R1 − R0',passos:[{r1OE:1,aLD:1},{r0OE:1,bLD:1},{uOE:1,r1LD:1,op:1}]}};
+const ctl0=()=>Object.fromEntries(SIG.map(([k])=>[k,0]));
+const BS={in:5,r0:3,r1:9,a:0,b:0,out:0,z:0,c:0,op:0,ctl:ctl0(),mp:'liv',k:0,hist:[],pulso:-9,msg:''};
+function bsIni(){Object.assign(BS,{in:5,r0:3,r1:9,a:0,b:0,out:0,z:0,c:0,op:0,ctl:ctl0(),mp:'liv',k:0,hist:[],pulso:-9,msg:''});}
+function bsPasso(){const P=MPS[BS.mp].passos[BS.k];BS.ctl=ctl0();if(P){Object.keys(P).forEach(k=>{if(k==='op')BS.op=P[k];else BS.ctl[k]=1;});}}
+function bsUla(){return ula(BS.op,BS.a,BS.b,4);}
+function bsBus(){const c=BS.ctl,d=[];if(c.inOE)d.push(['IN',BS.in]);if(c.r0OE)d.push(['R0',BS.r0]);if(c.r1OE)d.push(['R1',BS.r1]);if(c.uOE)d.push(['ULA',bsUla().r]);
+  return d.length===1?{v:d[0][1],de:d[0][0],n:1}:{v:null,de:d.map(x=>x[0]).join(' e '),n:d.length};}
+function bsClock(){const B=bsBus(),c=BS.ctl,lds=['r0LD','r1LD','aLD','bLD','outLD'].filter(k=>c[k]);BS.pulso=agora();
+  if(lds.length&&B.n!==1)BS.msg=B.n?'conflito: nada foi carregado (valor indefinido)':'barramento flutuando: nada foi carregado';
+  else{BS.msg='';if(lds.length){const v=B.v;if(c.r0LD)BS.r0=v;if(c.r1LD)BS.r1=v;if(c.aLD)BS.a=v;if(c.bLD)BS.b=v;if(c.outLD)BS.out=v;}if(c.uOE){const R=bsUla();BS.z=R.z;BS.c=R.c;}}
+  BS.hist.push({ctl:Object.assign({},c),bus:B.n===1?B.v:B.n?'X':'Z'});if(BS.hist.length>12)BS.hist.shift();
+  if(BS.mp!=='liv'){BS.k++;bsPasso();}}
+function tri(g,u,x,y1,y2,dir,on,v){// buffer tri-state no caminho vertical entre y1 e y2
+  const ym=(y1+y2)/2,c=on?corV(v):C.dim;u.L([[x,y1],[x,ym-7]],on?C.ink:C.dim,1.3);u.L([[x,ym+7],[x,y2]],on?c:C.dim,on?2:1.2,on?[]:[3,3]);g.strokeStyle=on?C.ink:C.mute;g.lineWidth=1.3;g.fillStyle=C.bg;g.beginPath();
+  if(dir>0){g.moveTo(x-7,ym-7);g.lineTo(x+7,ym-7);g.lineTo(x,ym+7);}else{g.moveTo(x-7,ym+7);g.lineTo(x+7,ym+7);g.lineTo(x,ym-7);}g.closePath();g.fill();g.stroke();}
+function seta(g,u,x,y1,y2,on){const c=on?C.hot:C.dim;u.L([[x,y1],[x,y2]],c,on?1.8:1.2,on?[]:[3,3]);const d=y2>y1?1:-1;g.fillStyle=c;g.beginPath();g.moveTo(x-5,y2-6*d);g.lineTo(x+5,y2-6*d);g.lineTo(x,y2);g.closePath();g.fill();}
+function ctlBox(g,u,k,x,y,v,lab){bitBox(g,u,'cb-'+k,x,y,v,false);u.T(lab,x+17,y,10.5,v?C.hot:C.mute,'left');}
+function regBox(g,u,x,y,w,nome,v,esc,click){g.strokeStyle=C.ink;g.lineWidth=1.6;g.fillStyle=C.bg;g.beginPath();g.rect(x,y,w,52);g.fill();g.stroke();u.T(nome,x+6,y-9,11,C.mute,'left');
+  for(let i=0;i<4;i++){const cx=x+w/2+(1.5-i)*28;bitBox(g,u,click?click+i:null,cx,y+22,(v>>i)&1,esc&&!click);}u.T(esc&&!click?'= ?':`= ${v}`,x+w-6,y+44,10.5,C.mute,'right');}
+function cenaBus(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),c=BS.ctl,B=bsBus(),R=bsUla(),brilho=agora()-BS.pulso<.35,yb=252;HIT=[];
+  if(!esc){pills(g,u,'mp',20,22,640,Object.keys(MPS).map(k=>[k,MPS[k].nome,BS.mp===k]),'microprograma');btn(g,u,'clk',676,22,204,28,'pulso de clock ↑',brilho);}
+  // barramento
+  const bc=B.n===1?C.hot:B.n>1?C.hot:C.mute;u.L([[30,yb],[870,yb]],bc,5,B.n===1?[]:[8,6]);u.T('barramento de dados (4 bits)',34,yb-13,10.5,C.mute,'left');
+  u.T(B.n===1?`= ${bin(B.v,4)} (de ${B.de})`:B.n>1?`conflito: ${B.de}`:'flutuando (ninguém escreve)',866,yb-13,11.5,B.n===1?C.ink:B.n>1?C.hot:C.mute,'right');
+  // em cima: entrada, R0, R1, saída
+  regBox(g,u,40,88,150,'entrada (chaves)',BS.in,esc,'bin-');tri(g,u,95,140,yb,1,c.inOE,BS.in);ctlBox(g,u,'inOE',125,196,c.inOE,'OE');
+  [['R0',250,BS.r0,'r0'],['R1',460,BS.r1,'r1']].forEach(([n,x,v,p])=>{regBox(g,u,x,88,150,n,v,esc);tri(g,u,x+30,140,yb,1,c[p+'OE'],v);ctlBox(g,u,p+'OE',x+58,196,c[p+'OE'],'OE');seta(g,u,x+110,yb,140,c[p+'LD']);ctlBox(g,u,p+'LD',x+128,196,c[p+'LD'],'LD');});
+  g.strokeStyle=C.ink;g.lineWidth=1.6;g.strokeRect(690,88,180,52);u.T('saída',696,79,11,C.mute,'left');for(let i=0;i<4;i++)led(g,u,712+(3-i)*30,114,(BS.out>>i)&1,9);u.T(`= ${BS.out}`,864,132,10.5,C.mute,'right');
+  seta(g,u,740,yb,140,c.outLD);ctlBox(g,u,'outLD',768,196,c.outLD,'LD');
+  // embaixo: A, B, ULA
+  regBox(g,u,200,300,130,'A',BS.a,esc);seta(g,u,240,yb,300,c.aLD);ctlBox(g,u,'aLD',268,276,c.aLD,'LD');
+  regBox(g,u,400,300,130,'B',BS.b,esc);seta(g,u,440,yb,300,c.bLD);ctlBox(g,u,'bLD',468,276,c.bLD,'LD');
+  u.L([[265,352],[265,392]],C.ink,1.4);u.L([[465,352],[465,392]],C.ink,1.4);
+  g.strokeStyle=C.ink;g.lineWidth=1.8;g.fillStyle=C.bg;g.beginPath();g.moveTo(230,392);g.lineTo(340,392);g.lineTo(365,412);g.lineTo(390,392);g.lineTo(500,392);g.lineTo(445,452);g.lineTo(285,452);g.closePath();g.fill();g.stroke();
+  u.T(`ULA: ${OPS[BS.op][1]}`,365,430,12,C.ink);u.L([[365,452],[365,482],[600,482],[600,452]],corV(esc?0:R.r),1.4);if(!esc)u.T(`${bin(R.r,4)}`,480,472,10.5,C.mute);
+  tri(g,u,600,452,yb,-1,c.uOE,R.r);ctlBox(g,u,'uOE',628,330,c.uOE,'OE');
+  if(!esc)stpDes(g,u,20,404,190,'operação da ULA',OPS[BS.op][0],'b:op-','b:op+',BS.op<=0,BS.op>=OPS.length-1);
+  u.T('estado',720,300,10.5,C.mute);led(g,u,700,324,BS.z,9);u.T('Z',700,342,10,C.mute);led(g,u,740,324,BS.c,9);u.T('C',740,342,10,C.mute);
+  // microprograma
+  const P=MPS[BS.mp].passos;if(BS.mp==='liv'){const at=SIG.filter(([k])=>c[k]).map(([,n])=>n);u.T('ativos:',680,388,10.5,C.mute,'left');u.T(at.length?at.join(', '):'nenhum',680,408,11,C.ink,'left',C.mono,200);}
+  else P.forEach((p,i)=>{const y=380+i*24,on=i===BS.k,txt=Object.keys(p).filter(k=>k!=='op').map(k=>SIG.find(s=>s[0]===k)[1]).join(', ')+(p.op!==undefined?` (${OPS[p.op][0]})`:'');
+    if(on){g.fillStyle=C.f?'#0f5a28':'#ffe1d6';g.fillRect(664,y-11,216,22);}u.T(`T${i+1}: ${txt}`,670,y,10.5,on?C.hot:C.ink,'left',C.mono,206);});
+  if(BS.mp!=='liv'&&BS.k>=P.length)u.T('concluído',670,380+P.length*24,11,C.hot,'left');
+  if(BS.msg)u.T(BS.msg,450,505,11.5,C.hot,'center',C.mono,840);
+  desenhaSel(g);}
+function botaoBus(k){if(k.startsWith('mp-')){BS.mp=k.slice(3);BS.k=0;BS.msg='';if(BS.mp==='liv')BS.ctl=ctl0();else bsPasso();}
+  else if(k==='clk')bsClock();else if(k==='op-')BS.op=Math.max(0,BS.op-1);else if(k==='op+')BS.op=Math.min(OPS.length-1,BS.op+1);
+  else if(k.startsWith('cb-')){const s=k.slice(3);BS.ctl[s]^=1;BS.mp='liv';BS.msg='';}else if(k.startsWith('bin-'))BS.in^=1<<+k.slice(4);}
+function gBus(){if(esc_())return escG();const g=quadroG(),u=mk(g),H=BS.hist,N=Math.max(6,H.length),R=SIG.length+1,h=(GB.yB-GB.yT)/R,X=t=>GB.x0+(GB.x1-GB.x0)*t/N;
+  SIG.forEach(([k,nm],r)=>{const y0=GB.yT+r*h;u.T(nm,GB.x0-6,y0+h/2,fs()-1,C.mute,'right');H.forEach((e,i)=>{if(e.ctl[k]){g.fillStyle=k.endsWith('OE')?C.hot:C.ink;g.fillRect(X(i)+2,y0+h*.2,X(i+1)-X(i)-4,h*.6);}});u.L([[GB.x0,y0+h],[GB.x1,y0+h]],C.dim,.5);});
+  const y0=GB.yT+SIG.length*h;u.T('barramento',GB.x0-6,y0+h/2,fs()-1,C.mute,'right');H.forEach((e,i)=>u.T(typeof e.bus==='number'?bin(e.bus,4):e.bus,(X(i)+X(i+1))/2,y0+h/2,fs()-1,typeof e.bus==='number'?C.ink:C.hot));
+  for(let i=0;i<H.length;i++)u.T(String(i+1),(X(i)+X(i+1))/2,GB.yB+(GB.det?14:9),fs()-1,C.mute);
+  leg('Cada coluna é um pulso de clock (os mais recentes à direita): em laranja, quem escreve no barramento (OE); em preto, quem lê (LD).');}
+/* ===================== REGISTRO DAS CENAS ===================== */
+const CENAS={
+  lg:{desenha:cenaLg,estatico:true,grafs:[['t','as quatro operações']],gdraw:{t:gLg},botao:botaoLg,popHTML:()=>'',
+    textos(){if(esc_())return ['qual é R?','Faça a operação em cada coluna, bit a bit.'];const R=lgVal(LG.op,LG.a,LG.b);
+      return [`${NLG[LG.op]} · R = ${bin(R,4)}`,'A unidade lógica é feita de portas repetidas em cada bit: o bit 0 de A e o bit 0 de B entram num AND, num OR, num XOR e (só A) num NOT, e o mesmo acontece em cada coluna. Um MUX por bit escolhe qual porta vai para a saída, e as mesmas linhas op1 e op0 comandam todos os MUX: a operação é feita nos quatro bits ao mesmo tempo, sem vai-um entre eles.'];},
+    tabela(){const {a,b}=LG;return {t:'Unidade lógica',L:NLG.map((t,k)=>[`${bin(k,2)} ${t}`,bin(lgVal(k,a,b),4),k===LG.op])};},
+    ctx:['Para que serve operar bit a bit?','Para mexer em bits isolados de um registrador: AND com uma máscara zera bits (PORTB & 0b11011111), OR liga bits (PORTB | 0b00100000) e XOR inverte bits. É o que se faz para acender um pino do Arduino sem mexer nos outros.'],
+    dicas:()=>'',acao(){},
+    calc(){const {a,b,op}=LG;return {t:NLG[op],L:[ln('A',bin(a,4)),ln('B',bin(b,4)),ln('R',bin(lgVal(op,a,b),4)),ln('portas',`4 por bit × 4 bits = 16 portas e 4 MUX`)],p:'Cada bit é independente: não há vai-um.'};},
+    roteiro(){return {nome:'Bit a bit',inicio:()=>Object.assign(LG,{a:12,b:10,op:0}),passos:[
+      {t:'XOR',tx:'Escolha a operação XOR.',ok:()=>LG.op===2,ex:'Cada coluna passa a mostrar a saída do XOR.'},
+      {t:'Resultado',tx:'Com A = 1100 e B = 1010, quanto vale R em decimal?',num:6,un:['(número)'],ex:'1100 XOR 1010 = 0110 = 6.'},
+      {t:'Ao mesmo tempo',tx:'Os quatro bits são calculados um depois do outro?',sel:['não, todos ao mesmo tempo','sim, do bit 0 ao bit 3'],ans:0,ex:'Na unidade lógica não há vai-um: as colunas são independentes.'},
+      {t:'Máscara',tx:'Com AND, ajuste B para que R seja 0000.',ok:()=>LG.op===0&&(LG.a&LG.b)===0,ex:'Onde B tem 0, o AND zera o bit: é a máscara.'}]};}},
+  ar:{desenha:cenaAr,estatico:true,grafs:[['t','cadeia do vai-um']],gdraw:{t:gAr},botao:botaoAr,popHTML:()=>'',
+    textos(){if(esc_())return ['qual é o resultado?','Some bit a bit, levando o vai-um; na subtração, inverta B e some 1.'];const R=arConta(),{a,b,m}=AR;
+      return [`${a} ${m?'−':'+'} ${b} = ${R.s} · C = ${R.c4}, V = ${R.v}`,'A unidade aritmética é um somador de 4 bits: quatro somadores completos, cada um com cinco portas, ligados pelo vai-um. Para subtrair, a mesma peça calcula A + B̅ + 1: portas XOR controladas por M invertem B, e o próprio M entra como vai-um do bit 0. Ao contrário da unidade lógica, aqui um bit depende do anterior.'];},
+    tabela(){const R=arConta();return {t:'Unidade aritmética',L:[['A',`${bin(AR.a,4)} = ${AR.a}`],['B',`${bin(AR.b,4)} = ${AR.b}`],['B que entra',bin(R.bx,4)],['Cin (= M)',String(AR.m)],['S',`${bin(R.s,4)} = ${R.s}`,true],['C, V',`${R.c4}, ${R.v}`]]};},
+    ctx:['Por que não ter um subtrator separado?','Porque o somador já resolve: com complemento de 2, subtrair é somar o oposto. Basta acrescentar uma XOR por bit, o que custa bem menos que um segundo circuito.'],
+    dicas:()=>'',acao(){},
+    calc(){const {a,b,m}=AR,R=arConta();return {t:m?'Subtração':'Soma',L:[ln('B ⊕ M',`${bin(b,4)} ⊕ ${m?'1111':'0000'} = ${bin(R.bx,4)}`),ln('A + B′ + Cin',`${bin(a,4)} + ${bin(R.bx,4)} + ${m} = ${R.c4} ${bin(R.s,4)}`),ln('vai-uns C1 a C4',R.c.slice(1).join(' ')),ln('V = C3 ⊕ C4',`${R.c[3]} ⊕ ${R.c[4]} = ${R.v}`)],p:'O mesmo circuito soma (M = 0) ou subtrai (M = 1).'};},
+    roteiro(){return {nome:'Somar e subtrair',inicio:()=>Object.assign(AR,{a:6,b:3,m:0,vis:'b',k:0}),passos:[
+      {t:'Subtrair',tx:'Ponha M = 1.',ok:()=>AR.m===1,ex:'As XOR invertem B e o Cin do bit 0 vira 1.'},
+      {t:'6 − 3',tx:'Com A = 6 e B = 3, quanto vale S?',num:3,un:['(número)'],ex:'0110 + 1100 + 1 = 1 0011: S = 3.'},
+      {t:'Por dentro',tx:'Mude para “portas de um bit”.',ok:()=>AR.vis==='p',ex:'Cada somador completo tem 2 XOR, 2 AND e 1 OR.'},
+      {t:'Cin do bit 0',tx:'De onde vem o Cin do bit 0?',sel:['do M (o + 1 da subtração)','do bit 1','é sempre 0'],ans:0,ex:'Na soma, M = 0; na subtração, M = 1 soma o 1 do complemento de 2.'}]};}},
+  rg:{desenha:cenaRg,estatico:true,anima:()=>agora()-RG.pulso<.4,grafs:[['t','diagrama de tempo']],gdraw:{t:gRg},botao:botaoRg,popHTML:()=>'',
+    textos(){if(esc_())return ['quanto vale Q?','Q só muda na subida do clock, e só com LD = 1.'];return [`registrador · Q = ${bin(RG.q,4)}`,'Um registrador guarda um número: é um flip-flop D por bit, todos com o mesmo clock. O flip-flop copia a entrada só na subida do clock e guarda esse valor até a subida seguinte. Antes de cada um há um MUX 2:1: com LD = 1, ele entrega o dado novo; com LD = 0, devolve a própria saída, e o valor fica como está. Os registradores A e B seguram os operandos enquanto a ULA calcula.'];},
+    tabela(){return {t:'Registrador',L:[['D (entrada)',`${bin(RG.d,4)} = ${RG.d}`],['LD',String(RG.ld)],['Q (guardado)',`${bin(RG.q,4)} = ${RG.q}`,true],['pulsos de clock',String(RG.np)]]};},
+    ctx:['E a memória RAM?','É a mesma ideia em grande quantidade: milhares de células que guardam um bit, organizadas em endereços. Os registradores ficam dentro do processador e são os mais rápidos; a RAM fica fora e é acessada pelo barramento.'],
+    dicas:()=>'',acao(){},
+    calc(){return {t:'Próximo pulso',L:[ln('LD',String(RG.ld)),ln('Q depois do clock',RG.ld?`D = ${bin(RG.d,4)}`:`Q = ${bin(RG.q,4)} (mantém)`)],p:'Q(próximo) = LD · D + LD̅ · Q.'};},
+    roteiro(){return {nome:'Guardar um número',inicio:rgIni,passos:[
+      {t:'Manter',tx:'Ponha LD = 0.',ok:()=>RG.ld===0,ex:'O MUX passa a devolver Q para a entrada do flip-flop.'},
+      {t:'Pulso',tx:'Mude D e dê um pulso de clock.',ok:()=>RG.np>=1&&RG.ld===0,ex:'Q não muda: com LD = 0, o flip-flop recarrega o próprio valor.'},
+      {t:'Mudou?',tx:'Com LD = 0, o pulso mudou Q?',sel:['sim','não'],ans:1,ex:'LD = 0 mantém o valor.'},
+      {t:'Carregar',tx:'Ponha LD = 1 e dê um pulso.',ok:()=>RG.ld===1&&RG.q===RG.d&&RG.np>=2,ex:'Agora Q copiou D na subida do clock.'}]};}},
+  bus:{desenha:cenaBus,estatico:true,anima:()=>agora()-BS.pulso<.4,grafs:[['t','sinais de controle']],gdraw:{t:gBus},botao:botaoBus,popHTML:()=>'',
+    textos(){if(esc_())return ['tarefa','Siga o microprograma pulso a pulso.'];const B=bsBus();
+      if(B.n>1)av(1,`Conflito: ${B.de} escrevem ao mesmo tempo. Num circuito real, uma saída em 1 e outra em 0 entram em curto.`);
+      return [B.n===1?`barramento = ${bin(B.v,4)} (de ${B.de})`:B.n?'barramento em conflito':'barramento flutuando','O barramento é um conjunto de fios que todos compartilham. Cada registrador escreve nele por um buffer tri-state, ligado só quando o seu OE (output enable) está ativo; e lê dele quando o seu LD está ativo, na subida do clock. Só um pode escrever de cada vez. A ULA lê de A e B e escreve o resultado no barramento. Uma instrução vira uma sequência de palavras de controle, uma por pulso de clock: é o microprograma.'];},
+    tabela(){return {t:'Registradores',L:[['entrada',bin(BS.in,4)],['R0',bin(BS.r0,4)],['R1',bin(BS.r1,4)],['A',bin(BS.a,4)],['B',bin(BS.b,4)],['saída',bin(BS.out,4)],['Z, C',`${BS.z}, ${BS.c}`]]};},
+    ctx:['Quem liga os sinais OE e LD?','A unidade de controle do processador. Ela lê a instrução (por exemplo, ADD R0, R1), e a cada pulso de clock liga os sinais do passo seguinte. Nos processadores simples, isso é uma memória (o microcódigo) ou um circuito de portas; o programador só vê a instrução.'],
+    dicas:()=>'',acao(){},
+    calc(){const P=MPS[BS.mp].passos;return {t:MPS[BS.mp].nome,L:P.length?P.map((p,i)=>ln(`T${i+1}`,Object.keys(p).filter(k=>k!=='op').map(k=>SIG.find(s=>s[0]===k)[1]).join(', ')+(p.op!==undefined?` (${OPS[p.op][0]})`:''))):[ln('modo','livre: ligue os sinais e dê o pulso')],p:'Um só OE por pulso; quantos LD forem precisos.'};},
+    roteiro(){return {nome:'Uma soma pelo barramento',inicio:bsIni,passos:[
+      {t:'Microprograma',tx:'Escolha o microprograma “OUT ← R0 + R1”.',ok:()=>BS.mp==='som',ex:'São três passos: levar R0 a A, R1 a B e o resultado à saída.'},
+      {t:'Executar',tx:'Dê os três pulsos de clock.',ok:()=>BS.mp==='som'&&BS.k>=3,ex:'A saída recebeu R0 + R1.'},
+      {t:'Valor',tx:'Com R0 = 3 e R1 = 9, quanto vale a saída?',num:12,un:['(número)'],ex:'3 + 9 = 12 = 1100.'},
+      {t:'Conflito',tx:'No modo livre, ligue o OE de dois registradores ao mesmo tempo.',ok:()=>bsBus().n>1,ex:'Duas saídas no mesmo fio: o valor é indefinido.'}]};}},
+  ula:{desenha:cenaUla,estatico:true,grafs:[['t','todas as operações']],gdraw:{t:gUla},botao:botaoUla,popHTML:()=>'',
+    textos(){if(esc_())return ['qual é o resultado?','Faça a operação bit a bit, ou a soma com vai-um.'];const {n,a,b,op}=UL,R=ula(op,a,b,n);
+      if(R.v)av(1,'V = 1: com sinal, o resultado não cabe nos bits e está errado.');
+      return [`${OPS[op][0]} · R = ${bin(R.r,n)} · ${flagsTxt(R)}`,'A ULA é a parte do processador que faz as contas. Ela tem uma unidade aritmética (o somador, que também subtrai em complemento de 2), uma unidade lógica (AND, OR, XOR e NOT, bit a bit) e uma de deslocamento. As três calculam ao mesmo tempo; o código da operação escolhe, por um multiplexador, qual resultado sai. Junto com R saem os sinalizadores: Z (resultado zero), N (bit de sinal em 1), C (vai-um, ou o bit que saiu no deslocamento) e V (estouro com sinal).'];},
+    tabela(){const {n}=UL;return {t:'Códigos de operação',L:OPS.map(([nm,ex],k)=>[`${bin(k,3)} ${nm}`,ex,k===UL.op])};},
+    ctx:['Deslocar para quê?','Deslocar um bit para a esquerda multiplica por 2; para a direita, divide por 2 (sem sinal). Os processadores usam isso para multiplicar e dividir por potências de 2, e para montar e desmontar bytes, como no shiftOut do 74HC595.'],
+    dicas:()=>'',acao(){},
+    calc(){const {n,a,b,op}=UL,R=ula(op,a,b,n);const L=[ln('A',`${bin(a,n)} = ${a}`),ln('B',`${bin(b,n)} = ${b}`),ln(`${OPS[op][0]} (${OPS[op][1]})`,`${bin(R.r,n)} = ${R.r}`)];
+      if(op===1)L.splice(2,0,ln('A − B = A + B̅ + 1',`${bin(a,n)} + ${bin((~b)&(2**n-1),n)} + 1`));
+      L.push(ln('Z',`${R.z} (R ${R.z?'=':'≠'} 0)`),ln('N',`${R.n} (bit ${n-1} de R)`),ln('C',`${R.c}`),ln('V',`${R.v}`));return {t:'ULA',L,p:'Na subtração, C = 1 quer dizer que não houve empréstimo (A ≥ B sem sinal); alguns processadores, como o AVR do Arduino, guardam o inverso.'};},
+    roteiro(){return {nome:'Uma conta de cada tipo',inicio:()=>Object.assign(UL,{n:4,a:6,b:3,op:0,ler:'u'}),passos:[
+      {t:'Subtrair',tx:'Escolha a operação SUB (código 001).',ok:()=>UL.op===1,ex:'6 − 3 = 3; a unidade aritmética soma A + B̅ + 1.'},
+      {t:'Zero',tx:'Ajuste B para o resultado dar zero.',ok:()=>UL.op===1&&UL.a===UL.b,ex:'A − A = 0: Z = 1.'},
+      {t:'Lógica',tx:'Mude para AND. Qual unidade fica ativa?',sel:['aritmética','lógica','deslocamento'],ans:1,ex:'AND, OR, XOR e NOT ficam na unidade lógica.'},
+      {t:'Deslocar',tx:'Escolha SHL com A = 6.',ok:()=>UL.op===6&&UL.a===6,ex:'0110 << 1 = 1100 = 12: deslocar à esquerda dobra.'},
+      {t:'Valor',tx:'Com A = 6, quanto dá SHR (A >> 1)?',num:3,un:['(número)'],ex:'0110 >> 1 = 0011 = 3.'}]};}},
+  fat:{desenha:cenaFat,estatico:true,grafs:[['t','tabela-verdade']],gdraw:{t:gFat},botao:botaoFat,popHTML:()=>'',
+    textos(){if(esc_())return ['qual é a saída?','Veja qual porta o código escolhe.'];const F=fatia(FT.a,FT.b,FT.ci,FT.m,FT.op);
+      return [`${NFT[FT.op]} · r = ${F.r}${FT.op===3?`, Cout = ${F.co}`:''}`,'Uma ULA de n bits é feita de n fatias iguais, lado a lado, com o vai-um (Cout) de cada uma ligado ao Cin da seguinte. Cada fatia calcula AND, OR, XOR e a soma de um bit ao mesmo tempo, e um MUX 4:1 escolhe o resultado pelo código. Com M = 1, uma porta XOR inverte b, e com Cin = 1 no primeiro bit a soma vira subtração.'];},
+    tabela(){return {t:'Códigos da fatia',L:NFT.map((t,k)=>[bin(k,2),t,k===FT.op])};},
+    ctx:['Onde estão estas peças?','Cada parte já apareceu: as portas (23), o somador completo (25) e o multiplexador (26). A ULA é só a combinação delas, repetida para cada bit.'],
+    dicas:()=>'',acao(){},
+    calc(){const {a,b,ci,m,op}=FT,F=fatia(a,b,ci,m,op);return {t:'Fatia de 1 bit',L:[ln('b′ = b ⊕ M',`${b} ⊕ ${m} = ${F.bb}`),ln('AND',`${a} · ${F.bb} = ${F.and}`),ln('OR',`${a} + ${F.bb} = ${F.or}`),ln('XOR',`${a} ⊕ ${F.bb} = ${F.xor}`),ln('soma',`${a} + ${F.bb} + ${ci} = ${F.cof}${F.s}`),ln('r',`${NFT[op]} → ${F.r}`)],p:'O MUX escolhe; as quatro respostas existem ao mesmo tempo.'};},
+    roteiro(){return {nome:'Montar a fatia',inicio:()=>Object.assign(FT,{a:1,b:0,ci:0,m:0,op:0}),passos:[
+      {t:'OR',tx:'Escolha a operação OR (código 01).',ok:()=>FT.op===1,ex:'Com a = 1 e b = 0, r = 1.'},
+      {t:'Soma',tx:'Escolha a soma e ligue b e Cin, com a = 1.',ok:()=>FT.op===3&&FT.a&&FT.b&&FT.ci,ex:'1 + 1 + 1 = 11: r = 1 e Cout = 1.'},
+      {t:'Inverter b',tx:'Com M = 1, o que acontece com b antes de entrar nas portas?',sel:['é invertido','fica igual','vira 0'],ans:0,ex:'b ⊕ 1 = b̅.'},
+      {t:'Quantas fatias',tx:'Quantas fatias tem uma ULA de 8 bits?',num:8,un:['(número)'],ex:'Uma por bit.'}]};}},
+  cmp:{desenha:cenaCmp,estatico:true,grafs:[['t','mapa de A < B']],gdraw:{t:gCmp},botao:botaoCmp,popHTML:()=>'',
+    textos(){if(esc_())return ['tarefa','Faça A − B e olhe os sinalizadores.'];const {a,b}=CP,su=a<b,ss=sinal(a,4)<sinal(b,4);
+      if(su!==ss)av(1,`Aqui as leituras discordam: sem sinal, A ${su?'<':'≥'} B; com sinal, A ${ss?'<':'≥'} B. Por isso há desvios diferentes para cada caso.`);
+      return ['comparar = subtrair',`Para comparar, o processador calcula A − B, joga fora o resultado e guarda só os sinalizadores. Z = 1 diz que são iguais. Sem sinal, C = 0 indica empréstimo, ou seja, A < B. Com sinal, A < B quando N e V são diferentes (N ⊕ V = 1): o sinal do resultado está certo se não houve estouro e invertido se houve. As instruções de desvio (BEQ, BNE, BLT…) só leem esses bits.`];},
+    tabela(){return {t:'Desvios',L:CONDS.map(([c,t,d])=>[d,`${c}: ${t}`])};},
+    ctx:['E o if do C?','Um if (a < b) vira duas instruções: uma comparação (a subtração que só guarda os sinalizadores) e um desvio condicional. O compilador escolhe BLO ou BLT conforme a variável seja unsigned ou int; trocar o tipo muda o resultado quando há números negativos.'],
+    dicas:()=>'',acao(){},
+    calc(){const {a,b}=CP,R=ula(1,a,b,4);return {t:'A − B',L:[ln('A − B',`${bin(a,4)} + ${bin((~b)&15,4)} + 1 = ${R.c} ${bin(R.r,4)}`),ln('sinalizadores',flagsTxt(R)),ln('N ⊕ V',`${R.n} ⊕ ${R.v} = ${R.n^R.v}`)],p:'C é o vai-um do bit 3; V = 1 quando A e B têm sinais diferentes e o sinal de R difere do de A.'};},
+    roteiro(){return {nome:'Comparar',inicio:()=>Object.assign(CP,{a:5,b:12,mapa:'u'}),passos:[
+      {t:'Iguais',tx:'Ajuste B para ficar igual a A.',ok:()=>CP.a===CP.b,ex:'A − B = 0: Z = 1, e BEQ desvia.'},
+      {t:'Discordância',tx:'Ponha A = 0011 e B = 1100.',ok:()=>CP.a===3&&CP.b===12,ex:'Sem sinal, 3 < 12; com sinal, 3 > −4.'},
+      {t:'BLT',tx:'Com A = 3 e B = −4 (1100), o desvio BLT (A < B com sinal) é tomado?',sel:['sim','não'],ans:1,ex:'3 não é menor que −4: N ⊕ V = 0.'},
+      {t:'Mapa com sinal',tx:'Mude o gráfico para o mapa com sinal.',ok:()=>CP.mapa==='s',ex:'Reordenado de −8 a +7, “menor” volta a ser um triângulo.'}]};}},
+  prg:{desenha:cenaPrg,estatico:true,anima:()=>PG.run,grafs:[['t','registradores']],gdraw:{t:gPrg},botao:botaoPrg,popHTML:()=>'',
+    textos(){if(esc_())return ['tarefa','Conte as voltas do laço.'];return [`${PG.x} × ${PG.y} por somas`,'O processador não tem uma instrução de multiplicar nesta versão: o programa soma X ao acumulador Y vezes. A cada volta, a ULA soma (ACC + X) e depois subtrai (CNT − 1); a subtração deixa Z = 1 quando o contador chega a zero, e o desvio da linha 5 lê esse Z para decidir se volta ou termina. A ULA faz as contas; os sinalizadores decidem o caminho.'];},
+    tabela(){return {t:'Programa',L:PROG.map(([i,c],k)=>[String(k),i,k===PG.pc])};},
+    ctx:['É assim no Arduino?','O ATmega328P do Uno tem instrução de multiplicar (MUL), mas laços como este aparecem em todo programa: um for compara o contador com o limite (uma subtração que só guarda os sinalizadores) e desvia de volta enquanto não termina.'],
+    dicas:()=>'',acao(){},
+    calc(){const {x,y}=PG;return {t:'Laço de somas',L:[ln('resultado',`${x} × ${y} = ${x*y}`),ln('voltas do laço',`${y}`),ln('instruções executadas',y?`3 + 3 × ${y} + 1 = ${3*y+4}`:'3 + 1 = 4')],p:'Linhas 0 a 2 uma vez; 3, 4 e 5 a cada volta; e o fim.'};},
+    roteiro(){return {nome:'3 × 4 somando',inicio:()=>{PG.x=3;PG.y=4;PG.run=false;reiniciaPG();},passos:[
+      {t:'Primeiros passos',tx:'Avance com “um passo” até a linha 3.',ok:()=>PG.pc===3,ex:'ACC = 0, CNT = 4; CNT ≠ 0, então o programa segue.'},
+      {t:'Voltas',tx:'Quantas vezes a linha 3 (ACC ← ACC + X) vai executar?',num:4,un:['(número)'],ex:'Y = 4 voltas.'},
+      {t:'Até o fim',tx:'Rode o programa até o fim.',ok:()=>PG.pc===6,ex:'ACC = 12.'},
+      {t:'Quem decide',tx:'Qual sinalizador faz o laço parar?',sel:['Z','C','N','V'],ans:0,ex:'Z = 1 quando CNT − 1 dá zero.'}]};}}
+};
+rgIni();
+const CENA=()=>CENAS[S.cena];
+const cenaPP=()=>S.cena+(S.sub[S.cena]?'_'+S.sub[S.cena]:'');
+function cena(){CENA().desenha();}
+
+/* ---------- gráfico: abas e despacho ---------- */
+function grafico(){const c=CENA();$('.gbox').hidden=!c.grafs;if(!c.grafs)return;const L=c.grafs,cur=S.g[S.cena]||L[0][0],tk=cenaPP()+'|'+cur;
+  ['#gtabs','#ztabs'].forEach(id=>{const el=$(id);if(el.dataset.k!==tk){el.dataset.k=tk;el.innerHTML=L.map(([v,t])=>`<button data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('');}});
+  c.gdraw[cur]();
+  if(ZM.on)$('#zdica').textContent=c.estatico?'O gráfico muda com os valores do circuito.':'Passe o mouse sobre o gráfico para ler cada ponto, como com os cursores do osciloscópio.';}
+function entra(){fecha();ZM.on=true;ZM.mx=ZM.my=null;$('#zoom').hidden=false;grafico();$('#zx').focus();}
+function sai(){ZM.on=false;$('#zoom').hidden=true;grafico();}
+
+/* ---------- textos ---------- */
+const avisos=[];const av=(q,t)=>avisos.push([q?'q':'',t]);
+let ctxAberto=false,tabAberto=false;
+function textos(){avisos.length=0;let h,p;const c=CENA();
+  if(oc()){h='tarefa do desafio';p=S.congela?'O gráfico mostra o circuito com um valor escondido. Entre no gráfico e leia com o cursor o que a tarefa pede.':'Responda no painel do desafio. Os valores calculados ficam escondidos até você conferir; as medidas da cena e do gráfico continuam valendo.';}
+  else [h,p]=c.textos();
+  // tabela (opcional): c.tabela() devolve {t:título, L:[[rótulo, valor, destaque]]}; aparece fechada, como a pergunta de contexto
+  const tb=c.tabela?c.tabela():null,tt=tb?`<details data-k="tab"${tabAberto?' open':''}><summary>${tb.t}</summary><table>${tb.L.filter(Boolean).map(r=>`<tr><td>${r[0]}</td><td${r[2]?' class="h"':''}>${r[1]}</td></tr>`).join('')}</table></details>`:'';
+  const ch=tt+`<details data-k="ctx"${ctxAberto?' open':''}><summary>${c.ctx[0]}</summary>${c.ctx[1]}</details>`;
+  {const hh=ovT(h),pp=ovT(p);if($('#cap-h').innerHTML!==hh)$('#cap-h').innerHTML=hh;if($('#cap-p').dataset.h!==pp){$('#cap-p').innerHTML=pp;$('#cap-p').dataset.h=pp;}}
+  const ah=ovH((oc()?[]:avisos).map(([q,t])=>`<li class="${q}">${t}</li>`).join(''));if($('#av').innerHTML!==ah)$('#av').innerHTML=ah;
+  if($('#ctx').dataset.h!==ch){$('#ctx').innerHTML=ovH(ch);$('#ctx').dataset.h=ch;}}
+
+/* ---------- ajustes do componente ---------- */
+// valores ajustáveis: 'OBJ.campo': [objeto, campo, lista, formato]; depois de mudar, refaz(objeto) recomeça o trecho atual com os valores novos
+const PK={};
+function refaz(o){}
+function popHTML(k){return CENA().popHTML(k)||topo('','');}
+const travado=()=>!!(S.des&&!S.des.done&&!S.des.last&&!(S.des.items[S.des.k]||{}).livre);
+function abre(k){if(travado()){const sp=$('#hint span');if(sp)sp.textContent='durante a tarefa, responda no painel do desafio';return;}
+  if(k.startsWith('pk:')){const p=k.split(':'),[o,f,L]=PK[p[1]];o[f]=L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+p[2])))];refaz(o);fecha();atualiza();return;}
+  if(k.startsWith('b:')&&CENA().botao){fecha();CENA().botao(k.slice(2));atualiza();return;}
+  if((CENA().troca||[]).includes(k)){alterna(k);return;}
+  const pop=$('#pop');SEL={k};pop.innerHTML=ovH(popHTML(k));pop.hidden=false;posiciona();}
+function fecha(){$('#pop').hidden=true;SEL=null;}
+function posiciona(){const pop=$('#pop'),rs=HIT.filter(r=>casa(SEL,r));if(!rs.length){fecha();return;}const cv=$('#cir').getBoundingClientRect(),r=rs[0];
+  const rx=cv.left+TR.ox+r.x*TR.k,ry=cv.top+TR.oy+r.y*TR.k,rw=r.w*TR.k,rh=r.h*TR.k,pw=pop.offsetWidth,ph=pop.offsetHeight;
+  let left=rx+rw+14,top=ry+rh/2-ph/2;if(left+pw>innerWidth-8){left=rx-pw-14;if(left<8){left=rx+rw/2-pw/2;top=ry+rh+12;if(top+ph>innerHeight-8)top=ry-ph-12;}}
+  pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,left))+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,top))+'px';}
+function redesenhaPop(){if(SEL)$('#pop').innerHTML=ovH(popHTML(SEL.k));}
+// o range continua vivo durante o arrasto: troca só os outros blocos do popover
+function remendaPop(){const pop=$('#pop'),t=document.createElement('div');t.innerHTML=ovH(popHTML(SEL.k));const a=[...pop.children],b=[...t.children];if(a.length!==b.length){redesenhaPop();return;}
+  a.forEach((el,k)=>{if(!el.querySelector('input[type=range]'))el.replaceWith(b[k]);});}
+function alterna(k){if(travado())return;CENA().alterna(k);atualiza();redesenhaPop();}
+function age(a,v,d,k){
+  if(a==='fecha'){fecha();cena();return;}
+  if(a==='ld'||a==='lv'){const [o,f,L]=PK[k];o[f]=a==='lv'?L[+v]:L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+d)))];refaz(o);}
+  else if(a==='set'){const [o,f]=PK[k];o[f]=+v;refaz(o);}
+  else if(CENA().age)CENA().age(a,v,d,k);
+  atualiza();if(a==='lv'){remendaPop();return;}redesenhaPop();}
+
+/* ---------- as contas (botão τ) ---------- */
+const ln=(a,b)=>`${a}${b?`  <span class="c">${b}</span>`:''}`,H=t=>`<span class="h">${t}</span>`;
+function calcula(){if(oc()){$('#calc-h').textContent='Durante o desafio';$('#calc-c').innerHTML='<p>As contas ficam escondidas até você conferir a resposta da tarefa.</p>';return;}
+  const c=CENA().calc();$('#calc-h').textContent=c.t;$('#calc-c').innerHTML=ovH(`<div class="conta">${c.L.join('\n')}</div><p class="s">${c.p}</p>`);}
+
+/* ---------- passo a passo ---------- */
+// cada cena (e cada subaba) tem um roteiro; os números ficam congelados no início
+let PP=null;
+function roteiro(){return CENA().roteiro();}
+function passoInicia(){const R=roteiro();if(R.inicio)R.inicio();PP={cena:cenaPP(),nome:R.nome,passos:R.passos,i:0,errs:0,fb:null,done:false};fecha();atualiza();desenhaPasso();}
+const passoAtual=()=>PP&&!PP.done?PP.passos[PP.i]:null;
+function passoAvanca(ex){PP.fb={ok:true,t:ex||'Certo.'};PP.i++;if(PP.i>=PP.passos.length)PP.done=true;}
+function passoTick(){const p=passoAtual();if(!p||PP.cena!==cenaPP())return;if(p.ok&&p.ok()){passoAvanca(p.ex);if(!$('#passp').hidden)desenhaPasso();}}
+function passoConfere(){const p=passoAtual();if(!p)return;
+  if(p.num!==undefined){const v=parseNum($('#pp-v').value)*UM[$('#pp-u').value];if(isFinite(v)&&Math.abs(v-p.num)<=Math.abs(p.num)*.03)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Confira a conta, as unidades e os prefixos.'};}}
+  else if(p.sel){const v=$('#pp-s').value;if(v!==''&&+v===p.ans)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Não é essa. Releia o passo.'};}}
+  desenhaPasso();}
+function passoHTML(){if(!PP||PP.cena!==cenaPP())return `<p class="task">O passo a passo resolve o circuito que está aberto, uma conta de cada vez, e pede as manobras na cena. Ele começa com valores próprios. Para outro circuito, escolha-o na cena antes de começar.</p><button class="bt" data-a="ppNovo">começar com este circuito</button>`;
+  let h=`<p class="nota">${PP.nome} · erros: ${PP.errs}</p><ol class="passos">${PP.passos.map((p,i)=>`<li class="${PP.done||i<PP.i?'feito':i===PP.i?'agora':''}">${p.t}</li>`).join('')}</ol>`;
+  if(PP.fb)h+=`<p class="fb ${PP.fb.ok?'ok':'no'}">${PP.fb.t}</p>`;
+  if(PP.done)return h+`<p class="task">Roteiro concluído com ${PP.errs} erro${PP.errs===1?'':'s'}.</p><button class="bt" data-a="ppNovo">recomeçar</button>`;
+  const p=PP.passos[PP.i];h+=`<h3>${PP.i+1}. ${p.t}</h3><p class="task">${p.tx}</p>`;
+  if(p.num!==undefined)h+=`<div class="fld"><span>valor</span><span><input id="pp-v" inputmode="decimal" autocomplete="off"> <select id="pp-u">${p.un.map(u=>`<option>${u}</option>`).join('')}</select></span></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else if(p.sel)h+=`<div class="fld"><span>resposta</span><select id="pp-s"><option value="">escolha…</option>${p.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else h+='<p class="nota">Faça isso na cena; o passo avança sozinho.</p>';
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="ppNovo">recomeçar</button></p>';}
+function desenhaPasso(){const a=document.activeElement,keep=a&&a.id==='pp-v'?a.value:null;$('#pass-c').innerHTML=ovH(passoHTML());const i=$('#pp-v');if(i){if(keep!==null)i.value=keep;i.focus();}}
+
+
+/* ---------- desafio ---------- */
+// tarefa: {title, tab, setup(), text, fields:[{label,units}|{label,sel}], check(a)→[{name,ok,msg}], ans()}
+const dentro_=(a,b,tol)=>isFinite(a)&&Math.abs(a-b)<=Math.max(Math.abs(b)*tol,1e-12);
+const rI=k=>Math.floor(Math.random()*k);
+// cada tarefa traz sol: as respostas certas (números, ou o índice da opção em sel)
+const TAREFAS={
+  lg(){const op=rI(4),a=rI(16),b=rI(16),R=lgVal(op,a,b);
+    return {title:'Unidade lógica',tab:'lg',esconde:true,setup:()=>Object.assign(LG,{a,b,op}),
+      text:`A unidade lógica de 4 bits recebe A = ${bin(a,4)} e B = ${bin(b,4)} e faz ${NLG[op]}. Quanto vale R em decimal?`,fields:[{label:'R',units:['(número)']}],
+      check(x){return [{name:'R',ok:dentro_(x[0],R,0),msg:'Faça a operação coluna por coluna e converta.'}];},sol:[R],ans:()=>`${bin(R,4)} = ${R}.`};},
+  ar(){const a=rI(16),b=rI(16),m=rI(2),t=m?(a-b)&15:(a+b)&15;
+    return {title:'Unidade aritmética',tab:'ar',esconde:true,setup:()=>Object.assign(AR,{a,b,m,vis:'b',k:0}),
+      text:`A unidade aritmética de 4 bits faz ${m?'A − B':'A + B'} com A = ${bin(a,4)} e B = ${bin(b,4)}. Quanto vale S (só os 4 bits, sem sinal)?`,fields:[{label:'S',units:['(número)']}],
+      check(x){return [{name:'S',ok:dentro_(x[0],t,0),msg:m?'Some A + B̅ + 1 e descarte o quinto bit.':'Some e descarte o quinto bit (ele vai para o C).'}];},sol:[t],ans:()=>`${bin(t,4)} = ${t}.`};},
+  rg(){const q0=rI(16),d=rI(16),ld=rI(2),pul=rI(2),q=ld&&pul?d:q0;
+    return {title:'Registrador',tab:'rg',esconde:true,setup:()=>{rgIni();Object.assign(RG,{q:q0,d,ld});},
+      text:`Um registrador guarda Q = ${bin(q0,4)}. A entrada passa a D = ${bin(d,4)}, com LD = ${ld}, e ${pul?'chega um pulso de clock':'não chega nenhum pulso de clock'}. Quanto vale Q, em decimal?`,fields:[{label:'Q',units:['(número)']}],
+      check(x){return [{name:'Q',ok:dentro_(x[0],q,0),msg:'Q só copia D na subida do clock, e só com LD = 1.'}];},sol:[q],ans:()=>`Q = ${bin(q,4)} = ${q}.`};},
+  bus(){const r0=rI(16),r1=rI(16),sub=rI(2),v=sub?(r1-r0)&15:(r0+r1)&15;
+    return {title:'Microprograma',tab:'bus',esconde:true,setup:()=>{bsIni();Object.assign(BS,{r0,r1,mp:sub?'sub':'som',k:0});bsPasso();},
+      text:`Com R0 = ${bin(r0,4)} e R1 = ${bin(r1,4)}, o microprograma “${sub?'R1 ← R1 − R0':'OUT ← R0 + R1'}” roda até o fim (três pulsos). Quanto vale ${sub?'R1':'a saída'} no final, em decimal (4 bits)?`,fields:[{label:sub?'R1':'saída',units:['(número)']}],
+      check(x){return [{name:'valor',ok:dentro_(x[0],v,0),msg:'A recebe o primeiro operando, B o segundo, e a ULA escreve o resultado com 4 bits.'}];},sol:[v],ans:()=>`${bin(v,4)} = ${v}.`};},
+  op(){const op=pick([0,1,2,3,4]),a=1+rI(15),b=1+rI(15),R=ula(op,a,b,4);
+    return {title:'Resultado da ULA',tab:'ula',esconde:true,setup:()=>Object.assign(UL,{n:4,a,b,op,ler:'u'}),
+      text:`Numa ULA de 4 bits, A = ${bin(a,4)} e B = ${bin(b,4)}. Qual é o resultado de ${OPS[op][0]}, lido sem sinal (0 a 15)?`,fields:[{label:'R',units:['(número)']}],
+      check(x){return [{name:'R',ok:dentro_(x[0],R.r,0),msg:op<=1?'Faça a conta e fique só com 4 bits (o vai-um não entra em R).':'Faça a operação bit a bit.'}];},sol:[R.r],ans:()=>`${OPS[op][0]}: ${bin(R.r,4)} = ${R.r}.`};},
+  carry(){const a=rI(16),b=rI(16),R=ula(0,a,b,4);
+    return {title:'Vai-um',tab:'ula',esconde:true,setup:()=>Object.assign(UL,{n:4,a,b,op:0,ler:'u'}),
+      text:`Na soma de 4 bits ${bin(a,4)} + ${bin(b,4)}, o sinalizador C fica em:`,fields:[{label:'C',sel:['0','1']}],
+      check(x){return [{name:'C',ok:x[0]===R.c,msg:'C = 1 quando a soma passa de 15.'}];},sol:[R.c],ans:()=>`${a} + ${b} = ${a+b}: C = ${R.c}.`};},
+  over(){let a,b,R;const want=rI(2);do{a=rI(16);b=rI(16);R=ula(0,a,b,4);}while(R.v!==want);
+    return {title:'Estouro',tab:'ula',esconde:true,setup:()=>Object.assign(UL,{n:4,a,b,op:0,ler:'s'}),
+      text:`Com sinal, em 4 bits, a ULA soma ${menos(sinal(a,4))} + ${menos(sinal(b,4))}. O sinalizador V fica em:`,fields:[{label:'V',sel:['0','1']}],
+      check(x){return [{name:'V',ok:x[0]===R.v,msg:'Com sinal, 4 bits vão de −8 a +7: V = 1 se a soma sair dessa faixa.'}];},sol:[R.v],ans:()=>`${menos(sinal(a,4)+sinal(b,4))}: V = ${R.v}.`};},
+  shl(){const a=1+rI(15),R=ula(6,a,0,4);
+    return {title:'Deslocamento',tab:'ula',esconde:true,setup:()=>Object.assign(UL,{n:4,a,b:0,op:6,ler:'u'}),
+      text:`A ULA de 4 bits faz SHL (A << 1) com A = ${bin(a,4)}. Qual é R, sem sinal?`,fields:[{label:'R',units:['(número)']}],
+      check(x){return [{name:'R',ok:dentro_(x[0],R.r,0),msg:'Desloque todos os bits uma casa à esquerda; o bit 3 sai para o C.'}];},sol:[R.r],ans:()=>`${bin(a,4)} → ${bin(R.r,4)} = ${R.r} (C = ${R.c}).`};},
+  fat(){const a=rI(2),b=rI(2),ci=rI(2),m=rI(2),op=rI(4),F=fatia(a,b,ci,m,op);
+    return {title:'Fatia de 1 bit',tab:'fat',esconde:true,setup:()=>Object.assign(FT,{a,b,ci,m,op}),
+      text:`Na fatia de 1 bit, a = ${a}, b = ${b}, Cin = ${ci}, M = ${m} e a operação é ${NFT[op]}. Quanto vale r?`,fields:[{label:'r',sel:['0','1']}],
+      check(x){return [{name:'r',ok:x[0]===F.r,msg:'Primeiro b′ = b ⊕ M; depois a operação escolhida com a e b′.'}];},sol:[F.r],ans:()=>`b′ = ${F.bb}; ${NFT[op]} → r = ${F.r}.`};},
+  blt(){let a,b;do{a=rI(16);b=rI(16);}while(a===b);const t=sinal(a,4)<sinal(b,4)?0:1;
+    return {title:'Desvio com sinal',tab:'cmp',esconde:true,setup:()=>Object.assign(CP,{a,b,mapa:'s'}),
+      text:`O programa compara A = ${bin(a,4)} com B = ${bin(b,4)} (inteiros com sinal, 4 bits) e executa BLT (desvia se A < B). O desvio é tomado?`,fields:[{label:'BLT',sel:['sim','não']}],
+      check(x){return [{name:'desvio',ok:x[0]===t,msg:'Leia os dois em complemento de 2 (o bit 3 vale −8) e compare.'}];},sol:[t],ans:()=>`${menos(sinal(a,4))} ${t?'≥':'<'} ${menos(sinal(b,4))}: ${t?'não desvia':'desvia'}.`};},
+  laco(){const y=1+rI(12),nI=3*y+4;
+    return {title:'Contar instruções',tab:'prg',esconde:true,setup:()=>{PG.x=3;PG.y=y;PG.run=false;reiniciaPG();},
+      text:`No programa da multiplicação por somas, com Y = ${y}, quantas instruções são executadas, contando a de fim?`,fields:[{label:'instruções',units:['(número)']}],
+      check(x){return [{name:'instruções',ok:dentro_(x[0],nI,0),msg:'Linhas 0, 1 e 2 uma vez; 3, 4 e 5 a cada volta; mais o fim.'}];},sol:[nI],ans:()=>`3 + 3 × ${y} + 1 = ${nI}.`};}};
+const ORDEM=['lg','ar','fat','over','rg','bus','blt','laco'];
+const DES_INTRO='Oito tarefas por rodada: a unidade lógica, a aritmética, a fatia de 1 bit, o estouro da ULA, um registrador, um microprograma no barramento, um desvio com sinal e as instruções de um laço.';
+function limpaDes(){S.congela=false;}
+function novaRodada(){S.des={items:ORDEM.map(k=>TAREFAS[k]()),k:0,res:[],last:null,done:false};carregaTarefa();}
+function carregaTarefa(){const t=S.des.items[S.des.k];fecha();limpaDes();t.setup();S.cena=t.tab;atualiza();}
+function desHTML(){const D=S.des;if(!D)return `<p class="task">${DES_INTRO}</p><button class="bt" data-a="desNovo">começar a rodada</button>`;
+  const N_=D.items.length,ok=D.res.filter(Boolean).length;let h=`<div class="placar"><span>tarefa ${Math.min(D.k+1,N_)} de ${N_}</span><span>acertos: ${ok}</span></div>`;
+  if(D.done)return h+`<p class="task">Rodada concluída: ${ok} de ${N_}.</p><button class="bt" data-a="desNovo">nova rodada</button><button class="bt" data-a="desSai">sair do desafio</button>`;
+  const t=D.items[D.k];h+=`<h3>${t.title}</h3><p class="task">${t.text}</p>`;
+  if(!D.last)h+=t.fields.map((f,i)=>`<div class="fld"><span>${f.label}</span>${f.sel?`<select id="df-${i}"><option value="">escolha…</option>${f.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select>`:`<span><input id="df-${i}" inputmode="decimal" autocomplete="off"> <select id="du-${i}">${f.units.map(u=>`<option>${u}</option>`).join('')}</select></span>`}</div>`).join('')+'<button class="bt" data-a="desConf">conferir</button>';
+  else h+=D.last.map(c=>`<div class="crit ${c.ok?'ok':'no'}"><span class="ic">${c.ok?'✓':'✗'}</span><span><b>${c.name}</b>${c.ok?'':' · '+c.msg}</span></div>`).join('')+`<p class="nota">${t.ans()}</p><button class="bt" data-a="desProx">${D.k<N_-1?'próxima tarefa':'ver o resultado'}</button>`;
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="desSai">sair do desafio</button></p>';}
+function desenhaDes(){$('#des-c').innerHTML=ovH(desHTML());}
+
+/* ---------- laço principal ---------- */
+// o gráfico é percorrido em cerca de 6 s, qualquer que seja a constante de tempo; "tempo real" só em janelas de 1 s ou mais
+function janela(){const c=CENA();return c.janela?c.janela():1;}
+function subtabs(){const el=$('#subtabs'),c=CENA(),t=travado();let h='';
+  if(!t&&c.sub)h=c.sub().map(x=>x==='|'?'<span class="sep"></span>':`<button data-s="${x[0]}" data-v="${x[1]}" aria-pressed="${!!x[3]}">${x[2]}</button>`).join('');
+  el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
+function dicas(){const c=CENA(),t=travado();let hb='';
+  if(!t&&c.dicas)hb=c.dicas();
+  if(!c.estatico&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':'atalhos:'}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+function atualiza(){C=cores();subtabs();cena();grafico();textos();dicas();
+  document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
+  passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}
+let tAnt=performance.now(),acT=0;
+// só redesenha quando o tempo corre; nas cenas estáticas, quem redesenha são os eventos (clique, ajuste, hover)
+function quadro(now){dtR=Math.min(.05,Math.max(0,(now-tAnt)/1000));tAnt=now;const c=CENA();
+  const roda=!S.pausa&&!S.congela&&!c.estatico&&!!c.avanca;
+  if(roda){const W=janela(),rate=S.real&&W>=1?1:W/6;c.avanca(rate*dtR);}
+  const extra=c.anima&&c.anima(dtR);
+  if(roda||extra){C=cores();cena();grafico();acT+=dtR;if(acT>.15){acT=0;textos();dicas();passoTick();}}
+  requestAnimationFrame(quadro);}
+const cv=$('#cir');
+const sob=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-TR.ox)/TR.k,y=(e.clientY-r.top-TR.oy)/TR.k;return HIT.find(h=>x>=h.x-4&&x<=h.x+h.w+4&&y>=h.y-4&&y<=h.y+h.h+4)||null;};
+cv.addEventListener('mousemove',e=>{const h0=sob(e),c_=CENA(),dr=!!(h0&&c_.arrasta&&c_.arrasta(h0.k,null)),h=dr?null:h0,mud=(h&&h.k)!==(HOV&&HOV.k);HOV=h;cv.style.cursor=travado()?'default':dr?'grab':h?'pointer':'default';if(mud)cena();});
+cv.addEventListener('mouseleave',()=>{if(HOV){HOV=null;cena();}});
+cv.addEventListener('click',e=>{const h=sob(e);if(!h){fecha();cena();return;}if(SEL&&casa(SEL,h)){fecha();cena();return;}if(CENA().arrasta&&CENA().arrasta(h.k,null)){cena();return;}abre(h.k);cena();});
+$('#ctx').addEventListener('toggle',e=>{if(e.target.dataset.k==='tab')tabAberto=e.target.open;else ctxAberto=e.target.open;},true);
+$('#subtabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b||travado())return;const c=CENA();if(c.subAge)c.subAge(b.dataset.s,b.dataset.v);
+  fecha();$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#hint').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='pausa')S.pausa=!S.pausa;else if(a==='real')S.real=!S.real;
+  else if(!travado()){const c=CENA();if(c.acao)c.acao(a,b);fecha();}
+  $('#hint').dataset.h='';atualiza();redesenhaPop();});
+const pop=$('#pop');
+pop.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)age(b.dataset.a,b.dataset.v,b.dataset.d,b.dataset.k);});
+pop.addEventListener('change',e=>{const t=e.target;if(t.matches('select[data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+pop.addEventListener('input',e=>{const t=e.target;if(t.matches('input[type=range][data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+document.addEventListener('pointerdown',e=>{if(pop.hidden)return;if(pop.contains(e.target)||e.target===cv)return;fecha();cena();});
+$('#cenas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.des&&!S.des.done)return;fecha();S.cena=b.dataset.v;$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#desp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const D=S.des;
+  if(b.dataset.a==='desNovo')novaRodada();
+  else if(b.dataset.a==='desSai'){S.des=null;limpaDes();fecha();}
+  else if(b.dataset.a==='desConf'){const t=D.items[D.k],a=t.fields.map((f,i)=>f.sel?($('#df-'+i).value===''?-1:+$('#df-'+i).value):parseNum($('#df-'+i).value)*UM[$('#du-'+i).value]);
+    const cr=t.check(a);D.res[D.k]=cr.every(c=>c.ok);D.last=cr;}
+  else if(b.dataset.a==='desProx'){if(D.k<D.items.length-1){D.k++;D.last=null;carregaTarefa();}else{D.done=true;limpaDes();}}
+  $('#hint').dataset.h='';atualiza();desenhaDes();});
+$('#passp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ppNovo')passoInicia();else if(b.dataset.a==='ppConf')passoConfere();});
+$('#passp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,select')){e.preventDefault();passoConfere();}});
+const GAV={help:['#helpb','#help-x'],calcp:['#calcb','#calc-x'],desp:['#desb','#des-x'],passp:['#passb','#pass-x']};
+function gaveta(id,abrir){Object.keys(GAV).forEach(x=>{const on=x===id&&abrir;$('#'+x).hidden=!on;$(GAV[x][0]).setAttribute('aria-expanded',String(on));});
+  if(abrir){fecha();if(id==='calcp')calcula();if(id==='desp')desenhaDes();if(id==='passp')desenhaPasso();$(GAV[id][1]).focus();}}
+Object.entries(GAV).forEach(([id,[b,x]])=>{$(b).addEventListener('click',()=>gaveta(id,$('#'+id).hidden));$(x).addEventListener('click',()=>gaveta(id,false));});
+['#gtabs','#ztabs'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;S.g[S.cena]=b.dataset.v;grafico();dicas();}));
+$('#entrar').addEventListener('click',entra);$('#gr').addEventListener('click',entra);$('#zx').addEventListener('click',sai);
+const zg=$('#zg'),zpos=e=>{const r=zg.getBoundingClientRect();ZM.mx=(e.clientX-r.left-ZT.ox)/ZT.k;ZM.my=(e.clientY-r.top-ZT.oy)/ZT.k;};
+zg.addEventListener('pointermove',e=>{zpos(e);grafico();});
+zg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){ZM.mx=ZM.my=null;grafico();}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden){fecha();cena();}else if(Object.keys(GAV).some(x=>!$('#'+x).hidden))gaveta('',false);else if(ZM.on)sai();});
+$('#fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});});
+document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'sair da tela cheia':'tela cheia';setTimeout(atualiza,50);});
+$('#tema').addEventListener('click',()=>{const f=!tema();document.documentElement.className=f?'fosforo':'papel';try{localStorage.setItem(CHAVE_TEMA,f?'fosforo':'papel');}catch(e){}atualiza();});
+addEventListener('resize',()=>{atualiza();if(SEL)posiciona();});
+/* ---------- arrastar (opcional): CENA().arrasta(k,p) devolve true se o hit k se arrasta; p = ponto na cena, ou null só para perguntar ---------- */
+let arr=null;
+function arrasta(e){const r=cv.getBoundingClientRect();CENA().arrasta(arr,{x:(e.clientX-r.left-TR.ox)/TR.k,y:(e.clientY-r.top-TR.oy)/TR.k});fecha();atualiza();}
+cv.addEventListener('pointerdown',e=>{const h=sob(e),c=CENA();if(!h||!c.arrasta||!c.arrasta(h.k,null)||travado())return;arr=h.k;try{cv.setPointerCapture(e.pointerId);}catch(_){}arrasta(e);e.preventDefault();});
+cv.addEventListener('pointermove',e=>{if(arr)arrasta(e);});
+['pointerup','pointercancel'].forEach(v=>cv.addEventListener(v,()=>{arr=null;}));
+atualiza();requestAnimationFrame(quadro);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(atualiza);
+</script>
+</body>
+</html>

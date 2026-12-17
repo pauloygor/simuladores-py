@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de Karnaugh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Padrão dos simuladores: uma cena por circuito; cada componente abre os próprios ajustes ao ser clicado.
+   Temas papel e fósforo; coluna lateral com estado, avisos, contexto e gráfico; gavetas de ajuda, contas, passo a passo e desafio. */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#8c8c8c;--line:#e4e4e4;--hot:#ff3d00;
+  --ft:'Instrument Serif',Georgia,'Times New Roman',serif;--fm:'DM Mono',ui-monospace,Menlo,Consolas,monospace}
+html.fosforo{color-scheme:dark;--bg:#020a04;--ink:#2fdc62;--mute:#1c9447;--line:#0f5a28;--hot:#c9ffd8;--ft:VT323,ui-monospace,monospace;--fm:VT323,ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--fm);display:flex;flex-direction:column;overflow:hidden}
+html.fosforo body{text-shadow:0 0 7px rgba(60,255,120,.55)}
+button,input,select{font:inherit;color:inherit;background:none}
+select{background:var(--bg)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between;padding:14px 20px 6px}
+h1{font:400 1.75rem/1 var(--ft);margin:0;letter-spacing:-.01em}
+/* link de volta para a página inicial dos simuladores */
+.volta{display:block;font-size:.76rem;color:var(--mute);text-decoration:none;margin-bottom:5px}.volta:hover{color:var(--ink)}html.fosforo .volta{font-size:1.05rem}
+html.fosforo h1{font-size:2rem;letter-spacing:.04em}
+.ctl{display:flex;gap:10px;align-items:center}
+.rb{width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);cursor:pointer;font-size:1.05rem;line-height:1;padding:0}
+.rb:hover,.rb[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+html.fosforo .rb{border-radius:0;font-size:1.4rem}
+.lk{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.lk:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .ctl{font-size:1.3rem}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,440px);overflow:hidden;border-top:1px solid var(--line)}
+.stage{min-width:0;min-height:0;position:relative}
+#cir{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+html.fosforo .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+.hint{position:absolute;left:20px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:.82rem;color:var(--mute);z-index:2}
+.hint button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.hint button:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .hint{font-size:1.15rem}
+footer{display:flex;flex-direction:column;gap:14px;padding:12px 20px 18px;border-left:1px solid var(--line);overflow-y:auto;min-height:0}
+.ctx{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:.84rem;line-height:1.42;color:var(--mute)}
+.ctx summary{cursor:pointer;color:var(--ink);font-weight:500;list-style:none}.ctx summary::-webkit-details-marker{display:none}.ctx summary::before{content:'+ ';color:var(--mute)}.ctx details[open] summary::before{content:'− '}.ctx details[open] summary{margin-bottom:4px}
+html.fosforo .ctx{font-size:1.18rem;line-height:1.1}
+.ctx details+details{margin-top:8px}.ctx table{width:100%;border-collapse:collapse;margin-top:4px}.ctx td{padding:3px 0;border-bottom:1px dotted var(--line);vertical-align:top}.ctx td+td{text-align:right;color:var(--ink);padding-left:10px;white-space:nowrap}.ctx td.h{color:var(--hot)}
+.cap{min-width:0;padding-top:6px}
+.cap h2{font:400 2.1rem/1.05 var(--ft);margin:0;letter-spacing:-.015em}
+.cap p{font:400 .9rem/1.5 var(--fm);margin:8px 0 0;max-width:56ch;text-wrap:pretty}
+html.fosforo .cap h2{font-size:2.4rem;letter-spacing:.03em}html.fosforo .cap p{font-style:normal;font-size:1.4rem;line-height:1.05}
+#av{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;max-width:52ch;font-size:.85rem;line-height:1.35}
+#av li{padding-left:14px;position:relative;color:var(--mute)}
+#av li::before{content:"";position:absolute;left:0;top:.5em;width:6px;height:6px;background:currentColor}
+#av li.q{color:var(--hot)}
+html.fosforo #av{font-size:1.2rem;line-height:1.05}
+.gbox[hidden]{display:none}
+.gbox{min-width:0;border-top:1px solid var(--line);padding-top:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;font-size:.92rem}
+.tabs button{border:0;border-bottom:1px solid transparent;padding:2px 0;cursor:pointer;color:var(--mute)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+html.fosforo .tabs{font-size:1.3rem}
+#gleg{font:400 .8rem/1.45 var(--fm);color:var(--mute);margin:6px 0 2px;min-height:2.5em}
+html.fosforo #gleg{font-style:normal;font-size:1.2rem;line-height:1.05}
+#gr{display:block;width:100%;cursor:zoom-in}
+.gtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+html.fosforo .gtop .lk{font-size:1.3rem}
+#zoom{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:16px 22px 14px}
+#zoom[hidden]{display:none}
+.zh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#zoom .tabs{font-size:1.05rem}html.fosforo #zoom .tabs{font-size:1.45rem}
+#zleg{font:400 .95rem/1.45 var(--fm);color:var(--mute);margin:8px 0 4px;max-width:80ch}
+html.fosforo #zleg{font-style:normal;font-size:1.45rem;line-height:1.05}
+.zc{flex:1;min-height:0;position:relative}
+#zg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+html.fosforo #zoom .zc::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}
+/* ajustes do componente */
+.pop{position:fixed;z-index:8;background:var(--bg);border:1px solid var(--ink);padding:12px 16px 14px;width:310px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+html.fosforo .pop{border-radius:0;box-shadow:0 0 0 1px var(--line),0 0 24px rgba(47,220,98,.15)}
+.pop[hidden]{display:none}
+.pop .ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.pop h3{font:400 1.55rem/1.05 var(--ft);margin:0}
+html.fosforo .pop h3{font-size:1.8rem}
+.pop small{display:block;color:var(--mute);font-size:.78rem;margin-bottom:4px}
+html.fosforo .pop small{font-size:1.1rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.row>span:first-child{color:var(--mute);white-space:nowrap}
+html.fosforo .row{font-size:1.25rem}
+.seg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:flex-end}
+.seg button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.seg button:hover{color:var(--ink);border-color:var(--ink)}
+.seg button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+.row select{border:0;border-bottom:1px solid var(--ink);padding:2px 0;text-align:right;border-radius:0;max-width:190px}
+.stp{display:flex;align-items:center;gap:8px}
+.stp button{border:1px solid var(--line);width:26px;height:24px;padding:0;cursor:pointer;line-height:1}
+.stp button:hover:not(:disabled){border-color:var(--ink)}
+.stp button:disabled{opacity:.3;cursor:default}
+.stp b{font-weight:400;min-width:4.6em;text-align:center}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--hot)}
+.row .val{min-width:4.6em;text-align:right;white-space:nowrap}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.pre button{border:1px solid var(--line);padding:3px 9px;border-radius:999px;cursor:pointer;font-size:.82rem;color:var(--mute)}
+.pre button:hover{border-color:var(--ink);color:var(--ink)}
+.pre button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+html.fosforo .pre button{border-radius:0;font-size:1.15rem}
+.nota{color:var(--mute);font-size:.8rem;line-height:1.35;margin:8px 0 0}
+html.fosforo .nota{font-size:1.15rem;line-height:1.05}
+/* painéis laterais: ajuda e cálculo */
+.dw{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);z-index:9;background:var(--bg);border-left:1px solid var(--ink);padding:20px 24px 40px;overflow:auto}
+.dw[hidden]{display:none}
+.dw .hh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.dw small{color:var(--mute);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.dw h2{font:400 2rem/1.05 var(--ft);margin:2px 0 0}
+.dw h3{font:500 1.25rem/1.2 var(--ft);margin:18px 0 6px}
+.dw p{font:400 1.1rem/1.45 var(--ft);margin:0 0 12px}
+.dw p.s{color:var(--mute);font-size:.95rem}
+html.fosforo .dw p{font-size:1.32rem;line-height:1.12}html.fosforo .dw h3{font-size:1.5rem}
+.conta{white-space:pre-wrap;font-size:.95rem;line-height:1.55;margin:10px 0 16px}
+.conta .c{color:var(--mute)}
+.conta .h{color:var(--hot)}
+html.fosforo .conta{font-size:1.3rem;line-height:1.15}
+#alvo{width:4em;border:0;border-bottom:1px solid var(--ink);text-align:center;border-radius:0;padding:2px 0}
+#usar{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%}
+#usar:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+#usar:disabled{opacity:.3;cursor:default}
+@media (max-width:1080px){
+  body{overflow:auto;height:auto;min-height:100%}
+  .workspace{display:block;overflow:visible}
+  .stage{height:64vh;min-height:360px}
+  footer{border-left:0;border-top:1px solid var(--line);overflow:visible;display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,520px);gap:14px 28px}
+  .gbox{border-top:0;padding-top:0}
+}
+@media (max-width:760px){
+  footer{grid-template-columns:1fr}
+  .hint{bottom:2px}
+}
+
+.cenas{position:absolute;left:20px;top:6px;z-index:2;font-size:.92rem}
+html.fosforo .cenas{font-size:1.3rem}
+.subtabs{position:absolute;left:20px;top:36px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.subtabs[hidden]{display:none}
+.subtabs button{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;color:var(--mute);cursor:pointer;background:var(--bg)}
+.subtabs button:hover{border-color:var(--ink);color:var(--ink)}
+.subtabs button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+.subtabs .sep{width:1px;height:14px;background:var(--line);margin:0 2px}
+html.fosforo .subtabs{top:42px}
+html.fosforo .subtabs button{border-radius:0;font-size:1.12rem}
+#desb[aria-expanded="true"]{color:var(--hot);border-color:var(--hot)}
+.task{font:400 1.1rem/1.45 var(--ft);margin:6px 0 10px}
+html.fosforo .task{font-size:1.32rem;line-height:1.12}
+.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.fld>span{color:var(--mute)}
+.fld select,.fld input{border:0;border-bottom:1px solid var(--ink);padding:2px 0;border-radius:0;max-width:230px;text-align:right}
+.fld input{width:6em}
+html.fosforo .fld{font-size:1.25rem}
+.crit{display:flex;gap:8px;margin:6px 0;font-size:.88rem;line-height:1.35}
+.crit b{font-weight:500}
+.crit .ic{width:1em;flex:none}
+.crit.ok .ic{color:var(--ink)}.crit.no .ic,.crit.no b{color:var(--hot)}
+html.fosforo .crit{font-size:1.2rem;line-height:1.05}
+.dw .bt{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%;margin-top:10px}
+.dw .bt:hover{background:var(--ink);color:var(--bg)}
+.placar{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem;margin:6px 0}
+html.fosforo .placar{font-size:1.2rem}
+#gt{font:600 .78rem/1 var(--fm);color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin:4px 0 0}
+html.fosforo #gt{font-size:1.1rem}
+
+.passos{margin:8px 0 12px;padding-left:1.4em;font-size:.84rem;color:var(--mute);line-height:1.5}
+.passos li.feito{color:var(--ink)}.passos li.feito::marker{content:'✓ '}
+.passos li.agora{color:var(--hot)}
+html.fosforo .passos{font-size:1.15rem;line-height:1.1}
+.fb{font-size:.9rem;margin:6px 0;padding-left:10px;border-left:2px solid var(--ink)}
+.fb.no{color:var(--hot);border-color:var(--hot)}
+html.fosforo .fb{font-size:1.25rem}
+@media (max-width:760px){.stage{overflow-x:auto;overflow-y:hidden}#cir{right:auto}.cenas{position:sticky;left:0;top:0;padding:6px 20px 0;width:max-content;max-width:100vw}}
+.ov,.ovg{position:relative}.ov[data-ob]{text-decoration:none}.ovg[data-ob]{border-top:0;padding-top:0}.ov[data-ob]::before,.ovg[data-ob]::before{content:'';position:absolute;left:.07em;right:.07em;top:var(--ot);border-top:1px solid currentColor;pointer-events:none}.ovg[data-ob]::before{left:0;right:0}.ovg{border-top:1px solid currentColor;padding-top:3px}.ov{text-decoration:overline;text-decoration-thickness:1px;text-underline-offset:0;margin:0 .04em}
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl"><a class="volta" href="index.html">← simuladores</a><h1>Mapa de Karnaugh</h1></div>
+  <div class="ctl">
+    <button class="lk" id="passb" aria-expanded="false" aria-controls="passp">passo a passo</button>
+    <button class="lk" id="desb" aria-expanded="false" aria-controls="desp">desafio</button>
+    <button class="rb" id="calcb" aria-expanded="false" aria-controls="calcp" title="As contas">01</button>
+    <button class="rb" id="helpb" aria-expanded="false" aria-controls="help" title="Como funciona">?</button>
+    <button class="lk" id="fs">tela cheia</button>
+    <button class="lk" id="tema">fósforo</button>
+  </div>
+</header>
+<div class="workspace">
+<main class="stage" id="stage">
+  <nav class="tabs cenas" id="cenas" aria-label="circuito"><button data-v="mp">tabela e mapa</button><button data-v="gr">simplificação</button><button data-v="ci">circuito</button></nav>
+  <div class="subtabs" id="subtabs" hidden aria-label="modo do circuito"></div>
+  <canvas id="cir" role="img" aria-label="circuito"></canvas>
+  <div class="hint" id="hint"></div>
+</main>
+<footer>
+  <div class="cap"><h2 id="cap-h"></h2><p id="cap-p"></p><ul id="av"></ul><div class="ctx" id="ctx"></div></div>
+  <div class="gbox"><div class="gtop"><div class="tabs" id="gtabs"></div><button class="lk" id="entrar" title="Ver o gráfico em detalhe">entrar no gráfico ⤢</button></div><p id="gleg"></p><canvas id="gr" role="img" aria-label="gráfico"></canvas></div>
+</footer>
+</div>
+<section id="zoom" hidden aria-label="gráfico em detalhe">
+  <div class="zh"><div class="tabs" id="ztabs"></div><button class="rb" id="zx" title="Voltar ao circuito">−</button></div>
+  <p id="zleg"></p>
+  <div class="zc"><canvas id="zg" role="img" aria-label="gráfico em detalhe"></canvas></div>
+  <p class="nota" id="zdica"></p>
+</section>
+<div class="pop" id="pop" hidden role="dialog" aria-label="ajustes do componente"></div>
+<aside class="dw" id="calcp" hidden aria-label="As contas">
+  <div class="hh"><div><small>as contas</small><h2 id="calc-h">Carga</h2></div><button class="lk" id="calc-x">fechar</button></div>
+  <div id="calc-c"></div>
+</aside>
+<aside class="dw" id="passp" hidden aria-label="Passo a passo">
+  <div class="hh"><div><small>passo a passo</small><h2 id="pass-h">Uma conta de cada vez</h2></div><button class="lk" id="pass-x">fechar</button></div>
+  <div id="pass-c"></div>
+</aside>
+<aside class="dw" id="desp" hidden aria-label="Desafio">
+  <div class="hh"><div><small>desafio</small><h2>Seis tarefas</h2></div><button class="lk" id="des-x">fechar</button></div>
+  <div id="des-c"></div>
+</aside>
+<aside class="dw" id="help" hidden aria-label="Como funciona">
+  <div class="hh"><div><small>como funciona</small><h2>Mapa de Karnaugh</h2></div><button class="lk" id="help-x">fechar</button></div>
+  <h3>Como usar</h3>
+  <p>Escolha um exemplo ou o número de variáveis e clique nas saídas da tabela ou nas células do mapa: cada clique troca entre 0, 1 e X (irrelevante). Na simplificação, os grupos aparecem coloridos; “próximo grupo” mostra um de cada vez, e clicar num grupo da lista o destaca. No circuito, ligue as chaves das entradas: a célula correspondente acende no mapa pequeno. O botão 01 mostra as contas; o passo a passo guia um exemplo por aba; o desafio traz seis tarefas.</p>
+  <h3>Tabela e mapa</h3>
+  <p>O mapa de Karnaugh é a tabela-verdade rearrumada: 2 variáveis dão 4 células, 3 dão 8 e 4 dão 16. As linhas e colunas seguem o código Gray (00, 01, 11, 10), para que células vizinhas, inclusive as das bordas opostas, difiram em uma só variável. O número pequeno em cada célula é o mintermo (a linha da tabela, com A como bit mais significativo). A função se escreve como soma de mintermos: a maioria é S = Σm(3, 5, 6, 7).</p>
+  <h3>Simplificação</h3>
+  <p>Agrupe os 1 vizinhos em retângulos de 1, 2, 4 ou 8 células, os maiores possíveis; os grupos podem se sobrepor e atravessar as bordas. Cada grupo vira um produto com as variáveis que não mudam dentro dele: um grupo de 2^k células elimina k variáveis. Use o menor número de grupos que cubra todos os 1. Os X entram nos grupos só quando ajudam. Exemplo: a maioria tem três grupos de 2 e dá S = AB + AC + BC. Agrupando os 0, obtém-se o produto de somas.</p>
+  <h3>Circuito</h3>
+  <p>A soma de produtos vira portas AND (uma por termo com mais de uma variável) ligadas a um OR. As variáveis invertidas vêm de inversores. O alarme S = AB + C precisa de uma AND e uma OR, contra cinco AND de três entradas na forma canônica.</p>
+  <h3>Simplificações</h3>
+  <p class="s">A expressão mínima é calculada por busca completa dos implicantes primos; quando há mais de uma solução mínima, o simulador mostra uma delas. No circuito e no diagrama de tempo, os X valem 0.</p>
+  <h3>Vocabulário</h3>
+  <p class="s">mapa de Karnaugh · tabela-verdade · mintermo · maxtermo · forma canônica · soma de produtos · produto de somas · código Gray · adjacência · grupo · implicante primo · implicante essencial · literal · irrelevante (don't care)</p>
+</aside>
+<script>
+
+'use strict';
+/* ===== MODELO: troque o nome da chave do tema por simulador (ex.: 'tr-tema', 'ci-tema') ===== */
+// mesma chave da página inicial (index.html): o tema escolhido vale para todos os simuladores do site
+const CHAVE_TEMA='sim-tema';
+const $=s=>document.querySelector(s);
+const tema=()=>document.documentElement.classList.contains('fosforo');
+try{if(localStorage.getItem(CHAVE_TEMA)==='fosforo')document.documentElement.className='fosforo';}catch(e){}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const vir=s=>String(s).replace('.',',');
+const sig3=(x,n)=>vir(+x.toPrecision(n||3));
+function si(v,u,n){if(!isFinite(v))return '—';if(Math.abs(v)<1e-13)v=0;const a=Math.abs(v);const P=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+  let m=[1,''];if(a>0)m=P.find(p=>a>=p[0]*.99995)||P[P.length-1];return sig3(v/m[0],n||3)+' '+m[1]+u;}
+const fV=v=>!isFinite(v)?'—':Math.abs(v)<1e-4?'0,00 V':Math.abs(v)<.1?si(v,'V'):vir(Math.abs(v)<10?v.toFixed(2):Math.abs(v)<100?v.toFixed(1):v.toFixed(0))+' V';
+const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v,'H'),fQ=v=>si(v,'C'),fW=v=>si(v,'J'),fHz=v=>si(v,'Hz');
+const fR=r=>r===Infinity?'sem':si(r,'Ω');
+const fE=v=>vir(+v.toFixed(1))+' V';
+const pct=x=>vir(Math.round(x*100))+'%';
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'mΩ':1e-3,'MΩ':1e6,'(número)':1,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
+  'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3,'°C':1,'LSB':1,'dB':1,'código':1,'níveis':1,'%':.01};
+const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
+const nice=x=>{const e=10**Math.floor(Math.log10(x)),m=x/e;return (m<=1?1:m<=2?2:m<=5?5:10)*e;};
+
+/* ---------- listas de valores ---------- */
+const E12=[10,12,15,18,22,27,33,39,47,56,68,82];
+const RLIST=[10,100,1000,10000,100000].flatMap(d=>E12.map(m=>m*d)).filter(r=>r>=100).concat([1e6]);
+const CLIST=[1e-9,1e-8,1e-7,1e-6,1e-5,1e-4,1e-3].flatMap(d=>[1,2.2,4.7].map(m=>+(m*d).toPrecision(3)));
+const ELIST=[];for(let v=1;v<=30.001;v+=.5)ELIST.push(+v.toFixed(1));
+const FLIST=[.1,1,10,100,1000].flatMap(d=>[1,2,5].map(m=>+(m*d).toPrecision(3))).concat([10000]);
+const PWMF=[50,100,245,490,980,2000,5000,10000,20000,50000];
+const LLIST=[.01,.022,.047,.1,.22,.47,1];
+const RLR=[10,22,47,70,100,120,220,400,470,1000];
+const CPLIST=[1e-10,4.7e-10,1e-9,4.7e-9];
+const ACLIST=[1e-8,2.2e-8,4.7e-8,1e-7,2.2e-7,4.7e-7,1e-6,2e-6,2.2e-6,4.7e-6,1e-5,2.2e-5,4.7e-5,1e-4,2.2e-4,4.7e-4,1e-3];
+const ALLIST=[.001,.0022,.0047,.01,.015,.022,.047,.1,.22,.47];
+const VTLIST=[6.3,10,16,25,35,50,63,100];
+const ix=(L,v)=>{let b=0,bd=1e99;L.forEach((x,i)=>{const d=x>0&&v>0?Math.abs(Math.log(x/v)):Math.abs(x-v)*1e3;if(d<bd){bd=d;b=i;}});return b;};
+
+/* ---------- linha do tempo de um capacitor ---------- */
+// Cada manobra abre um trecho: vC tende a vf com constante tau a partir de v0. A corrente sai da fonte do trecho (vs) pelo R do trecho.
+const linha=()=>({t:0,segs:[],win:null,tEv:null});
+const vSeg=(s,t)=>s.tau===Infinity?s.v0:s.tau<=0?s.vf:s.vf+(s.v0-s.vf)*Math.exp(-(t-s.t0)/s.tau);
+const iSeg=(s,t)=>s.ifix!==undefined?s.ifix:s.R===Infinity?0:(s.vs-vSeg(s,t))/s.R;
+function segEm(o,t){const S_=o.segs;if(!S_.length)return null;let lo=0,hi=S_.length-1;if(t<S_[0].t0)return null;while(lo<hi){const m=(lo+hi+1)>>1;if(S_[m].t0<=t)lo=m;else hi=m-1;}return S_[lo];}
+const vEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?vSeg(s,Math.max(t,s.t0)):0;};
+const iEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?iSeg(s,Math.max(t,s.t0)):0;};
+function trecho(o,p,v0){const v=v0!==undefined?v0:vEm(o,o.t);const s=Object.assign({t0:o.t,v0:v},p);if(s.tau===Infinity)s.vf=v;
+  const L=o.segs;if(L.length&&L[L.length-1].t0>=o.t)L.pop();L.push(s);
+  if(L.length>6000){const lim=o.t-(o.win?o.win.W:0)*1.6;let n=0;while(n<L.length-2&&L[n+1].t0<lim)n++;if(n)L.splice(0,n);}}
+// manobra: nova janela se a anterior acabou ou se a escala mudou muito
+function manobra(o,W){if(!o.win||o.t>=o.win.t0+o.win.W)o.win={t0:o.t,W};o.tEv=o.t;}
+const desde=o=>o.tEv==null?0:o.t-o.tEv;
+
+/* ---------- desenho: base ---------- */
+function cores(){const f=tema();return {ink:f?'#2fdc62':'#111',mute:f?'#1c9447':'#8c8c8c',dim:f?'#0f5a28':'#d6d6d6',band:f?'#062312':'#f4f4f4',hot:f?'#c9ffd8':'#ff3d00',bg:f?'#020a04':'#fff',
+  carga:f?'rgba(201,255,216,':'rgba(255,61,0,',lamp:f?'#c9ffd8':'#ffc400',mono:f?'VT323,monospace':'"DM Mono",ui-monospace,monospace',text:f?'VT323,monospace':'"Instrument Serif",Georgia,serif',fs:f?1.28:1,f};}
+let C=cores();
+
+/* barra de negação: A̅ e (A · B)̅ viram barra desenhada (canvas) ou span com overline (HTML) */
+function ovPartes(s){const b=[],m=[],gr=[];for(const c of s){if(c==='\u0305'){const n=b.length;if(!n)continue;if(b[n-1]==='}'){const i=b.lastIndexOf('{');if(i>=0){b.splice(n-1,1);b.splice(i,1);m.splice(n-1,1);m.splice(i,1);gr.push([i,n-3]);}}else if(b[n-1]===')'){let d=0,i=n-1;for(;i>=0;i--){if(b[i]===')')d++;else if(b[i]==='('){d--;if(!d)break;}}if(i>=0)gr.push([i+1,n-2]);}else m[n-1]=1;}else b.push(c);}return {b,m,gr};}
+function ovTxt(g,s,x,y,maxw){const {b,m,gr}=ovPartes(s),t=b.join(''),W=g.measureText(t).width,al=g.textAlign,sc=maxw&&W>maxw?maxw/W:1;
+  const x0=al==='center'?x-W*sc/2:al==='right'||al==='end'?x-W*sc:x,hz=parseFloat(g.font)||12;g.save();g.translate(x0,y);g.scale(sc,1);g.textAlign='left';g.fillText(t,0,0);
+  g.strokeStyle=g.fillStyle;g.lineWidth=Math.max(1,hz/14);g.setLineDash([]);const yb=-hz*.56,gap=hz*.08,X=i=>g.measureText(t.slice(0,i)).width;
+  const traco=(i,j,yy)=>{g.beginPath();g.moveTo(X(i)+gap,yy);g.lineTo(X(j+1)-gap,yy);g.stroke();};
+  m.forEach((v,i)=>{if(v)traco(i,i,yb);});gr.forEach(([i,j])=>{const tem=m.slice(i,j+1).some(Boolean);traco(i,j,tem?yb-hz*.16:yb);});g.restore();}
+const ovEsc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function ovH(h){h=String(h);if(h.indexOf('\u0305')<0)return h;
+  h=h.replace(/(<option[^>]*>)([^<]*)(<\/option>)/g,(q,a,t,c)=>a+t.replace(/\{([^{}]*)\}\u0305/g,"$1'").replace(/\(([^()]*)\)\u0305/g,"($1)'").replace(/(\S)\u0305/g,"$1'")+c);
+  h=h.replace(/\{([^{}<>]*)\}\u0305/g,'<span class="ov">$1</span>');h=h.replace(/\(([^()<>]*)\)\u0305/g,(q,a)=>'(<span class="'+(a.indexOf('\u0305')>=0?'ovg':'ov')+'">'+a+'</span>)');return h.replace(/([^\s<>;])\u0305/g,'<span class="ov">$1</span>');}
+const ovT=t=>ovH(ovEsc(t));
+// barra no HTML presa à linha de base (não depende da altura da fonte nem do espaçamento entre linhas)
+const ovCx=document.createElement('canvas').getContext('2d');
+function ovFix(){document.querySelectorAll('.ov,.ovg').forEach(e=>{if(!e.getClientRects().length)return;const z=document.createElement('i');z.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline';e.appendChild(z);
+  const d=z.getBoundingClientRect().top-e.getClientRects()[0].top;z.remove();const cs=getComputedStyle(e),fz=parseFloat(cs.fontSize)||14;ovCx.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const cap=ovCx.measureText('H').actualBoundingBoxAscent||fz*.7,gap=Math.max(1.5,fz*.09),extra=e.classList.contains('ovg')?Math.max(3,fz*.16):0;
+  e.style.setProperty('--ot',(d-cap-gap-extra)+'px');e.dataset.ob='1';});}
+{let pend=0;const ob=new MutationObserver(()=>agenda()),liga=()=>ob.observe(document.body,{childList:true,subtree:true,characterData:true}),
+  agenda=()=>{if(pend)return;pend=1;requestAnimationFrame(()=>{pend=0;ob.disconnect();ovFix();ob.takeRecords();liga();});};
+  liga();document.addEventListener('toggle',agenda,true);document.addEventListener('click',()=>setTimeout(agenda,30),true);addEventListener('resize',agenda);if(document.fonts){document.fonts.addEventListener('loadingdone',agenda);document.fonts.ready.then(agenda);}agenda();}
+function mk(g){return {
+  T:(s,x,y,sz,col,al,f,maxw)=>{g.font=`${sz*C.fs}px ${f||C.mono}`;g.fillStyle=col||C.ink;g.textAlign=al||'center';g.textBaseline='middle';if(String(s).indexOf('\u0305')>=0){ovTxt(g,String(s),x,y,maxw);return;}if(maxw){const w=g.measureText(s).width;if(w>maxw){g.save();g.translate(x,y);g.scale(maxw/w,1);g.fillText(s,0,0);g.restore();return;}}g.fillText(s,x,y);},
+  L:(p,col,lw,dash)=>{g.strokeStyle=col;g.lineWidth=lw||1.6;g.setLineDash(dash||[]);g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([]);},
+  P:(x,y,r,col)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=col;g.fill();},
+  B:(x,y,w,h)=>{g.fillStyle=C.bg;g.fillRect(x,y,w,h);}};}
+function prep(cv,vw,vh){const w=cv.getBoundingClientRect().width||600,k=Math.min(1.2,w/vw),h=Math.round(vh*k),d=Math.min(2,devicePixelRatio||1);cv.style.height=h+'px';
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  const g=cv.getContext('2d');g.setTransform(d*k,0,0,d*k,(w-vw*k)/2*d,0);g.fillStyle=C.bg;g.fillRect(-2000,-10,6000,4000);return g;}
+let HIT=[],TR={k:1,ox:0,oy:0},HOV=null,SEL=null;
+function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas').offsetHeight||24)+(sub&&!sub.hidden?(sub.offsetHeight||28)+16:10);
+  // no celular a cena fica larga e rola de lado, para o texto do esquema continuar legível
+  if(matchMedia('(max-width:760px)').matches){const w=Math.max(st.clientWidth,860),h=Math.round(tp+w/vw*vh+64);cv.style.width=w+'px';if(Math.abs(st.offsetHeight-h)>2)st.style.height=h+'px';}
+  else{if(st.style.height)st.style.height='';cv.style.width='';cv.style.height='';}
+  const r=cv.getBoundingClientRect(),W=r.width||800,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
+const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+const casa=(a,r)=>a&&a.k===r.k;
+function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
+  g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
+
+/* ---------- componentes ---------- */
+function resZ(g,x0,y0,x1,y1,col){const n=6,dx=(x1-x0)/n,dy=(y1-y0)/n,len=Math.hypot(x1-x0,y1-y0),nx=-(y1-y0)/len*7,ny=(x1-x0)/len*7;
+  g.strokeStyle=col||C.ink;g.lineWidth=1.6;g.beginPath();g.moveTo(x0,y0);for(let i=0;i<n;i++){g.lineTo(x0+dx*(i+.25)+nx,y0+dy*(i+.25)+ny);g.lineTo(x0+dx*(i+.75)-nx,y0+dy*(i+.75)-ny);}g.lineTo(x1,y1);g.stroke();}
+// calor no resistor: fundo laranja proporcional a P ÷ Pnominal
+function resH(g,u,x,y,calor){u.B(x-40,y-11,80,22);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-38,y-10,76,20);g.globalAlpha=1;}resZ(g,x-36,y,x+36,y);u.L([[x-40,y],[x-36,y]],C.ink);u.L([[x+36,y],[x+40,y]],C.ink);}
+function resV(g,u,x,y,calor){u.B(x-11,y-40,22,80);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-10,y-38,20,76);g.globalAlpha=1;}resZ(g,x,y-36,x,y+36);u.L([[x,y-40],[x,y-36]],C.ink);u.L([[x,y+36],[x,y+40]],C.ink);}
+// bateria vertical: placa longa (positivo) em cima
+function fonteV(g,u,x,y,txt,sub){u.B(x-24,y-18,48,36);u.L([[x-20,y-6],[x+20,y-6]],C.ink,2);u.L([[x-10,y+6],[x+10,y+6]],C.ink,5);u.T('+',x+26,y-14,13,C.mute);
+  u.T(txt,x-30,y-6,15,C.ink,'right');if(sub)u.T(sub,x-30,y+12,12,C.mute,'right');}
+function chaveH(g,u,x1,x2,y,fech,lab,sub){u.B(x1-3,y-30,x2-x1+6,36);u.P(x1,y,3.6,C.ink);u.P(x2,y,3.6,C.ink);
+  if(fech)u.L([[x1,y],[x2,y]],C.ink,2.6);else u.L([[x1,y],[x2-6,y-24]],C.ink,2.6);u.T(lab,(x1+x2)/2,y+18,14,C.ink);if(sub)u.T(sub,(x1+x2)/2,y+34,11.5,fech?C.hot:C.mute);}
+// capacitor com as placas horizontais, num fio vertical; frac é a carga relativa, para pintar entre as placas
+function capV(g,u,x,y,frac,pol){const w=44,gp=7;u.B(x-w/2-4,y-gp-4,w+8,2*gp+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-w/2+3,y-gp+2,w-6,2*gp-4);}
+  u.L([[x-w/2,y-gp],[x+w/2,y-gp]],C.ink,3);if(pol){g.beginPath();g.moveTo(x-w/2,y+gp+3);g.quadraticCurveTo(x,y+gp-5,x+w/2,y+gp+3);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-w/2-8,y-gp-6,13,C.ink);}
+  else u.L([[x-w/2,y+gp],[x+w/2,y+gp]],C.ink,3);
+  const n=Math.round(5*a);for(let k=0;k<n;k++){const xx=x-w/2+6+k*(w-12)/4;u.T(frac>0?'+':'−',xx,y-gp-8,10,C.hot);u.T(frac>0?'−':'+',xx,y+gp+9,10,C.hot);}}
+function capH(g,u,x,y,frac,pol){const h=44,gp=7;u.B(x-gp-4,y-h/2-4,2*gp+8,h+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-gp+2,y-h/2+3,2*gp-4,h-6);}
+  u.L([[x-gp,y-h/2],[x-gp,y+h/2]],C.ink,3);if(pol){g.beginPath();g.moveTo(x+gp+3,y-h/2);g.quadraticCurveTo(x+gp-5,y,x+gp+3,y+h/2);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-gp-8,y-h/2-6,13,C.ink);}
+  else u.L([[x+gp,y-h/2],[x+gp,y+h/2]],C.ink,3);}
+function bobV(g,u,x,y0,y1){u.B(x-12,y0,24,y1-y0);const n=4,h=(y1-y0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x,y0);for(let k=0;k<n;k++)g.arc(x,y0+h*k+h/2,h/2,-Math.PI/2,Math.PI/2,false);g.stroke();}
+function bobH(g,u,x0,x1,y){u.B(x0,y-14,x1-x0,16);const n=4,w=(x1-x0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x0,y);for(let k=0;k<n;k++)g.arc(x0+w*k+w/2,y,w/2,Math.PI,0,false);g.stroke();}
+// diodo vertical com o catodo para cima; zener com o catodo para baixo
+function diodoV(g,u,x,y){u.B(x-12,y-12,24,24);g.beginPath();g.moveTo(x-10,y+9);g.lineTo(x+10,y+9);g.lineTo(x,y-8);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-10,y-8],[x+10,y-8]],C.ink,1.8);}
+function zenerV(g,u,x,y){u.B(x-14,y-12,28,24);g.beginPath();g.moveTo(x-10,y-8);g.lineTo(x+10,y-8);g.lineTo(x,y+9);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-14,y+5],[x-10,y+9],[x+10,y+9],[x+14,y+13]],C.ink,1.8);}
+function tbj(g,u,x,y,morto){g.beginPath();g.arc(x,y,24,0,7);g.fillStyle=morto?C.band:C.bg;g.fill();g.strokeStyle=morto?C.hot:C.ink;g.lineWidth=1.6;g.stroke();
+  u.L([[x-8,y-13],[x-8,y+13]],C.ink,3);u.L([[x-30,y],[x-8,y]],C.ink,1.6);u.L([[x-8,y-6],[x+10,y-20],[x+10,y-30]],C.ink,1.6);u.L([[x-8,y+6],[x+10,y+20],[x+10,y+30]],C.ink,1.6);
+  const a=Math.atan2(10,14),bx=x+8,by=y+18;g.beginPath();g.moveTo(bx,by);g.lineTo(bx-8*Math.cos(a-.45),by-8*Math.sin(a-.45));g.lineTo(bx-8*Math.cos(a+.45),by-8*Math.sin(a+.45));g.closePath();g.fillStyle=C.ink;g.fill();}
+function lampada(g,u,x,y,on){if(on){const gr=g.createRadialGradient(x,y,4,x,y,46);gr.addColorStop(0,C.lamp);gr.addColorStop(1,C.f?'rgba(201,255,216,0)':'rgba(255,196,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,46,0,7);g.fill();}
+  g.beginPath();g.arc(x,y,16,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-11,y-11],[x+11,y+11]],on?C.lamp:C.ink,1.6);u.L([[x-11,y+11],[x+11,y-11]],on?C.lamp:C.ink,1.6);}
+function vazio(g,u,x,y,w,h,t){g.setLineDash([4,4]);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();g.setLineDash([]);u.T(t,x+w/2,y+h/2,10.5,C.mute,'center',C.mono,w-6);}
+// caixa de um gerador: ícone da onda conforme o ciclo ativo
+function caixaG(g,u,x,y,w,h,tit,D,on,linhas){g.strokeStyle=C.ink;g.lineWidth=1.6;u.B(x,y,w,h);g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();u.T(tit,x+w/2,y+16,15,C.mute,'center',C.text);
+  const x0=x+14,x1=x+w-14,yb=y+50,yt=y+32,n=3,p=(x1-x0)/n,pts=[[x0,yb]];if(D>=1)pts.push([x0,yt],[x1,yt]);else if(D<=0)pts.push([x1,yb]);else for(let k=0;k<n;k++){const a=x0+k*p;pts.push([a,yb],[a,yt],[a+p*D,yt],[a+p*D,yb]);}pts.push([x1,yb]);
+  u.L(pts,on?C.hot:C.mute,1.8);(linhas||[]).forEach((l,i)=>u.T(l,x+w/2,y+70+i*17,i?12:14,i?C.mute:C.ink,'center',C.mono,w-8));}
+// rótulos: nome em cima, valores embaixo; corrente nos fios em laranja
+const F1=14,F2=12.5;
+function lab(u,x,y,linhas,al,mw){linhas.filter(Boolean).forEach((l,i)=>{const [t,k]=Array.isArray(l)?l:[l,i?'v':'n'];u.T(t,x,y+i*17,i===0?F1:F2,k==='h'?C.hot:k==='n'?C.ink:C.mute,al||'left',C.mono,mw||190);});}
+function cur(u,x,y,i,seta,al){if(!(Math.abs(i)>1e-9))return;u.T(`${seta} ${fI(Math.abs(i))}`,x,y,F2,C.hot,al||'left');}
+function leituras(u,x,y,w,linhas){linhas.filter(Boolean).forEach(([a,b,q],i)=>{const yy=y+i*21;u.T(a,x,yy,12.5,C.mute,'left',C.mono,w*.52);u.T(b,x+w,yy,13,q?C.hot:C.ink,'right',C.mono,w*.44);});}
+// pontos de corrente: andam pelo fio com velocidade proporcional à corrente relativa
+const FX={};let dtR=0;
+function fluxo(g,key,pts,rel){if(!isFinite(rel)||Math.abs(rel)<.004)return;const sp=24;FX[key]=((FX[key]||0)+Math.sign(rel)*Math.min(1,Math.sqrt(Math.abs(rel)))*80*dtR)%sp;
+  let L=0;const seg=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(l);L+=l;}
+  g.fillStyle=C.hot;g.globalAlpha=.85;for(let s=((FX[key]%sp)+sp)%sp;s<L;s+=sp){let r=s,i=0;while(i<seg.length-1&&r>seg[i]){r-=seg[i];i++;}const f=r/seg[i],a=pts[i],b=pts[i+1];g.beginPath();g.arc(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,2.4,0,7);g.fill();}g.globalAlpha=1;}
+
+/* ---------- gráficos ---------- */
+// GB é a área do gráfico. No rodapé ele é pequeno; em "entrar no gráfico" o mesmo gráfico abre grande, com grade e leitura sob o mouse.
+let GB={},ZM={on:false,mx:null,my:null},ZT={k:1,ox:0,oy:0};
+function prepZoom(cv){const r=cv.getBoundingClientRect(),W=r.width||900,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const vw=980,vh=Math.max(380,Math.min(640,vw*H/W)),k=Math.min(W/vw,H/vh),ox=(W-vw*k)/2,oy=(H-vh*k)/2;ZT={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return {g,vh};}
+function quadroG(){if(ZM.on){const {g,vh}=prepZoom($('#zg'));GB={x0:96,x1:950,yT:40,yB:vh-62,det:true,mx:ZM.mx,my:ZM.my};return g;}
+  GB={x0:62,x1:470,yT:24,yB:226,det:false,mx:null,my:null};return prep($('#gr'),480,262);}
+const leg=t=>{$(ZM.on?'#zleg':'#gleg').innerHTML=ovT(t);};
+const fs=()=>GB.det?12.5:10;
+const dentroX=()=>GB.det&&GB.mx!=null&&GB.mx>=GB.x0&&GB.mx<=GB.x1&&GB.my>=GB.yT-10&&GB.my<=GB.yB;
+function caixa(g,u,linhas,x,y){linhas=linhas.filter(Boolean);g.font=`${13*C.fs}px ${C.mono}`;const w=Math.max(...linhas.map(l=>g.measureText(l.t||l).width))+20,h=linhas.length*20+12;
+  let bx=x+18,by=y-h-12;if(bx+w>GB.x1)bx=x-18-w;if(by<GB.yT-6)by=y+14;if(by+h>GB.yB)by=GB.yB-h;
+  g.fillStyle=C.bg;g.fillRect(bx,by,w,h);g.strokeStyle=C.ink;g.lineWidth=1;g.strokeRect(bx,by,w,h);linhas.forEach((l,n)=>u.T(l.t||l,bx+10,by+16+n*20,13,l.c||C.ink,'left'));}
+function etiqueta(g,u,t,x,y,al,col){const z=GB.det?13:11;g.font=`${z*C.fs}px ${C.mono}`;const w=g.measureText(t).width,x0=al==='right'?x-w:al==='center'?x-w/2:x;g.fillStyle=C.bg;g.globalAlpha=.88;g.fillRect(x0-3,y-9,w+6,18);g.globalAlpha=1;u.T(t,x,y,z,col||C.hot,al||'left');}
+// interpolação numa série ordenada pelo tempo
+function valEm(pts,t){if(!pts.length)return NaN;let lo=0,hi=pts.length-1;if(t<pts[0][0]||t>pts[hi][0])return NaN;while(hi-lo>1){const m=(lo+hi)>>1;if(pts[m][0]<=t)lo=m;else hi=m;}const a=pts[lo],b=pts[hi];return b[0]===a[0]?b[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}
+// amostra uma função no tempo, com pontos extras nas manobras (para os degraus ficarem retos)
+function amostra(ta,tb,n,fn,quebras,ini){if(ini!==undefined)ta=Math.max(ta,ini);if(!(tb>ta))return [];const ts=[];for(let k=0;k<=n;k++)ts.push(ta+(tb-ta)*k/n);const e=(tb-ta)*1e-7;
+  (quebras||[]).forEach(t=>{if(t>ta&&t<tb){ts.push(t-e,t);}});ts.sort((a,b)=>a-b);return ts.map(t=>[t,fn(t)]);}
+const quebrasDe=(o,ta,tb)=>o.segs.filter(s=>s.t0>ta&&s.t0<tb).map(s=>s.t0);
+const ini=o=>o.segs.length?o.segs[0].t0:Infinity;
+/* gráfico no tempo, com um ou dois painéis empilhados que dividem o eixo do tempo
+   p: {lab,un,min,max,ser:[{n,c,d,pts}],refs:[{y,t}]} · o.mk: marcas de τ a partir de um instante */
+function plotT(o){const g=quadroG(),u=mk(g),np=o.panels.length,gap=GB.det?40:26,H=(GB.yB-GB.yT-gap*(np-1))/np,X=t=>GB.x0+(t-o.t0)/o.W*(GB.x1-GB.x0);
+  const dt=nice(o.W/(GB.det?10:5)),off=o.zero===undefined?o.t0:o.zero;
+  o.panels.forEach((p,k)=>{const yT=GB.yT+k*(H+gap),yB=yT+H,Y=v=>yB-(v-p.min)/(p.max-p.min)*H;p.Y=Y;p.yT=yT;p.yB=yB;
+    if(GB.det){g.strokeStyle=C.f?'#0a3a1a':'#ececec';g.lineWidth=1;g.beginPath();for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);g.moveTo(x,yT);g.lineTo(x,yB);}for(let q=1;q<4;q++){const y=yT+q*H/4;g.moveTo(GB.x0,y);g.lineTo(GB.x1,y);}g.stroke();}
+    u.L([[GB.x0,yT],[GB.x0,yB],[GB.x1,yB]],C.mute,1);if(p.min<0&&p.max>0)u.L([[GB.x0,Y(0)],[GB.x1,Y(0)]],C.dim,1);
+    const nt=GB.det||np===1?4:2;for(let q=0;q<=nt;q++){const v=p.min+q*(p.max-p.min)/nt;u.T(p.fy?p.fy(v):si(v,p.un,2),GB.x0-6,Y(v),fs(),C.mute,'right');}
+    u.T(p.lab,GB.x0+6,yT-(GB.det?14:9),GB.det?13:10.5,C.mute,'left',C.text);
+    g.save();g.beginPath();g.rect(GB.x0,yT-4,GB.x1-GB.x0,H+8);g.clip();
+    (p.refs||[]).forEach(r=>{const y=Y(r.y);u.L([[GB.x0,y],[GB.x1,y]],r.c||C.mute,1,[4,4]);if(r.t&&GB.det)etiqueta(g,u,r.t,GB.x1-4,y-9,'right',r.c||C.mute);});
+    p.ser.forEach(s=>{if(s.pts.length<2)return;u.L(s.pts.map(q=>[X(q[0]),Y(q[1])]),s.c,s.w||(GB.det?2:1.7),s.d);});
+    p.ser.forEach(s=>{const q=s.pts[s.pts.length-1];if(q&&o.ponto)u.P(X(q[0]),Y(q[1]),GB.det?4.5:3.4,s.c);});
+    g.restore();
+    let lx=GB.x1;[...p.ser].reverse().forEach(s=>{if(!s.n)return;g.font=`${(GB.det?13:10.5)*C.fs}px ${C.mono}`;const w=g.measureText(s.n).width;lx-=w+(GB.det?30:22);u.L([[lx,yT-(GB.det?14:9)],[lx+(GB.det?16:12),yT-(GB.det?14:9)]],s.c,2,s.d);u.T(s.n,lx+(GB.det?20:15),yT-(GB.det?14:9),GB.det?13:10.5,s.c,'left');});});
+  for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);if(x<GB.x0-1)continue;u.T((o.fx||fT)(Math.abs(t)<dt*1e-6?0:t),x,GB.yB+(GB.det?16:12),fs(),C.mute);}
+  u.T(o.xlab||'t',GB.x1,GB.yB+(GB.det?36:26),GB.det?13:10.5,C.mute,'right',C.text);
+  if(o.mk){const m=o.mk;for(let k=1;k<=5;k++){const x=X(m.t+k*m.tau);if(x>GB.x1)break;u.L([[x,GB.yT],[x,GB.yB]],C.dim,1,[3,4]);u.T(k+'τ',x+3,GB.yT+6,fs(),C.mute,'left');}
+    if(m.y!=null){const p=o.panels[0],y=p.Y(m.y);u.L([[X(m.t),y],[GB.x1,y]],C.dim,1,[6,4]);etiqueta(g,u,m.yt,GB.x1-4,y-9,'right',C.mute);}}
+  (o.notas||[]).forEach(nt=>{const p=o.panels[nt.p||0];etiqueta(g,u,nt.t,Math.min(GB.x1-4,Math.max(GB.x0+4,X(nt.x)+(nt.dx||0))),Math.max(p.yT+8,p.Y(nt.y)+(nt.dy||0)),nt.al||'left',nt.c||C.hot);});
+  if(o.vazio)u.T(o.vazio,(GB.x0+GB.x1)/2,o.panels[0].yT+(o.panels[0].yB-o.panels[0].yT)/2,GB.det?16:12,C.mute,'center',C.text);
+  if(dentroX()){const t=o.t0+(GB.mx-GB.x0)/(GB.x1-GB.x0)*o.W,x=GB.mx;u.L([[x,GB.yT],[x,GB.yB]],C.mute,1);
+    const lin=[{t:(o.xlab||'t')+' = '+(o.fx||fT)(t-off)}];o.panels.forEach(p=>p.ser.forEach(s=>{const v=valEm(s.pts,t);if(isFinite(v))lin.push({t:`${s.n||p.lab} = ${p.fy?p.fy(v):si(v,p.un,4)}`,c:s.c});}));if(lin.length>1)caixa(g,u,lin,x,GB.my);}
+  return g;}
+
+const serV=(n,c,pts,d)=>({n,c,pts,d});
+/* ---------- ajustes do componente ---------- */
+const bt=(a,v,t,on,extra)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}"${extra||''}>${t}</button>`;
+const seg=(a,ops,cur)=>`<div class="seg">${ops.map(([v,t])=>bt(a,v,t,String(v)===String(cur))).join('')}</div>`;
+const sel=(a,ops,cur,k)=>`<select data-a="${a}"${k!==undefined?` data-k="${k}"`:''}>${ops.map(([v,t])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`).join('')}</select>`;
+const row=(l,h)=>`<div class="row"><span>${l}</span>${h}</div>`;
+const topo=(sm,t)=>`<div class="ph"><div><small>${sm}</small><h3>${t}</h3></div><button class="lk" data-a="fecha">fechar</button></div>`;
+const nota=t=>`<p class="nota">${t}</p>`;
+function lst(k,l){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);return row(l,`<div class="stp"><button data-a="ld" data-k="${k}" data-d="-1" aria-label="menos"${i<=0?' disabled':''}>−</button><b>${fm(o[f])}</b><button data-a="ld" data-k="${k}" data-d="1" aria-label="mais"${i>=L.length-1?' disabled':''}>+</button></div>`)
+  +row('',`<input type="range" data-a="lv" data-k="${k}" min="0" max="${L.length-1}" value="${i}" aria-label="${l}">`);}
+const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v=>bt('set',v,fm(v),near(o[f],v),` data-k="${k}"`)).join('')}</div>`;};
+/* ---------- controles visíveis na cena (Paulo: tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
+   btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
+   btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
+function btn(g,u,k,x,y,w,h,txt,on,dis){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
+  u.T(txt,x+w/2,y+h/2,13,dis?C.dim:on?C.hot:C.ink,'center',C.mono,w-14);if(!dis)hit('b:'+k,x,y,w,h);}
+function pills(g,u,k,x,y,w,ops,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');const n=ops.length,bw=(w-(n-1)*6)/n;ops.forEach(([v,t,on,dis],i)=>btn(g,u,k+'-'+v,x+i*(bw+6),y,bw,28,t,on,dis));}
+function stpDes(g,u,x,y,w,lab,val,k1,k2,d1,d2){u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,30);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,30,15);g.stroke();
+  u.T('−',x+17,y+15,18,d1?C.dim:C.ink);u.T('+',x+w-17,y+15,18,d2?C.dim:C.ink);u.T(val,x+w/2,y+15,14,C.ink,'center',C.mono,w-76);if(!d1)hit(k1,x,y,34,30);if(!d2)hit(k2,x+w-34,y,34,30);}
+const stp=(g,u,k,x,y,w,lab,val)=>stpDes(g,u,x,y,w,lab,val,'b:'+k+'-','b:'+k+'+');
+function stpPK(g,u,k,x,y,w,lab){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);stpDes(g,u,x,y,w,lab,fm(o[f]),'pk:'+k+':-1','pk:'+k+':1',i<=0,i>=L.length-1);}
+function btnPop(g,u,k,x,y,w,txt,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,28);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,28,6);g.stroke();
+  u.T(txt,x+12,y+14,13,C.ink,'left',C.mono,w-36);u.T('▾',x+w-14,y+14,13,C.mute);hit(k,x,y,w,28);}
+
+const agora=()=>performance.now()/1000;
+const SL={};
+function slider(g,u,k,x,y,w,val,min,max,passo,col,lab,set){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');
+  btn(g,u,k+'-',x,y,30,28,'−',false,val<=min);btn(g,u,k+'+',x+w-30,y,30,28,'+',false,val>=max);
+  const a=x+46,b=x+w-46,xx=a+(b-a)*(val-min)/(max-min),yy=y+14;u.L([[a,yy],[b,yy]],C.dim,4);if(val>min)u.L([[a,yy],[xx,yy]],col,4);
+  g.beginPath();g.arc(xx,yy,9,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=col;g.lineWidth=2;g.stroke();hit('arr:'+k,a-10,y,b-a+20,28);SL['arr:'+k]={a,b,min,max,passo,set};}
+function arrastaSL(k,p){const s=SL[k];if(!s||!k.startsWith('arr:'))return false;if(p){const f=Math.max(0,Math.min(1,(p.x-s.a)/(s.b-s.a)));s.set(+(Math.round((s.min+f*(s.max-s.min))/s.passo)*s.passo).toFixed(3));}return true;}
+const passoSL=(v,d,min,max,passo)=>Math.max(min,Math.min(max,+(v+d*passo).toFixed(3)));
+const CAMPO={};
+const PFX={p:1e-12,n:1e-9,u:1e-6,'µ':1e-6,m:1e-3,k:1e3,K:1e3,M:1e6,G:1e9,T:1e12};
+function parseSI(s,pref){s=String(s).trim().replace(/\s+/g,'').replace(/−/g,'-');if(pref!==false){const c=s.match(/^(\d+)([RrkKMm])(\d+)/);if(c){const mult={R:1,r:1,k:1e3,K:1e3,M:1e6,m:1e-3}[c[2]];return parseFloat(c[1]+'.'+c[3])*mult;}}
+  const m=s.match(/^([+-]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][+-]?\d+)?)(.*)$/);if(!m)return NaN;const v=parseFloat(m[1].replace(',','.'));const p=m[2].charAt(0);
+  if(pref!==false&&p&&PFX[p]!==undefined)return v*PFX[p];return v;}
+function campo(g,u,k,x,y,w,h,txt,ativo,set,pref){g.fillStyle=C.bg;g.beginPath();g.roundRect(x,y,w,h,7);g.fill();g.strokeStyle=ativo?C.hot:C.ink;g.lineWidth=ativo?2:1.2;g.stroke();
+  u.T(txt,x+w-10,y+h/2,Math.min(18,h*.5),ativo?C.hot:C.ink,'right',C.mono,w-34);u.T('✎',x+12,y+h/2,12,C.mute,'left');hit('b:ed-'+k,x,y,w,h);CAMPO[k]={x,y,w,h,set,pref};}
+function editar(k){const f=CAMPO[k];if(!f)return;document.querySelectorAll('input.campo-ed').forEach(e=>{e._fim=true;e.remove();});const cv=$('#cir').getBoundingClientRect(),inp=document.createElement('input');inp.className='campo-ed';inp.inputMode='decimal';inp.placeholder='digite e tecle Enter';
+  Object.assign(inp.style,{position:'fixed',left:(cv.left+TR.ox+f.x*TR.k)+'px',top:(cv.top+TR.oy+f.y*TR.k)+'px',width:(f.w*TR.k)+'px',height:(f.h*TR.k)+'px',font:`${Math.max(13,15*TR.k)}px 'DM Mono',monospace`,textAlign:'right',zIndex:60,border:'2px solid '+C.hot,background:C.bg,color:C.ink,borderRadius:'7px',padding:'0 10px',boxSizing:'border-box'});
+  document.body.appendChild(inp);inp.focus();
+  const fim=ok=>{if(inp._fim)return;inp._fim=true;const v=inp.value;if(inp.isConnected)inp.remove();if(ok&&v.trim()){if(f.pref==='txt')f.set(NaN,v);else{const n=parseSI(v,f.pref);if(isFinite(n))f.set(n,v);}}atualiza();};
+  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')fim(true);else if(e.key==='Escape')fim(false);});inp.addEventListener('blur',()=>fim(true));}
+
+/* ---------- lógica ---------- */
+const TIPOS=['NOT','AND','OR','NAND','NOR','XOR','XNOR'];
+function porta(t,v){const a=v.reduce((s,x)=>s&x,1),o=v.reduce((s,x)=>s|x,0),x=v.reduce((s,y)=>s^y,0);return {NOT:1-v[0],BUF:v[0],AND:a,OR:o,NAND:1-a,NOR:1-o,XOR:x,XNOR:1-x}[t];}
+const EXPR={NOT:n=>'S = A̅',AND:n=>n===3?'S = A · B · C':'S = A · B',OR:n=>n===3?'S = A + B + C':'S = A + B',NAND:n=>n===3?'S = (A · B · C)̅':'S = (A · B)̅',NOR:n=>n===3?'S = (A + B + C)̅':'S = (A + B)̅',XOR:n=>n===3?'S = A ⊕ B ⊕ C':'S = A ⊕ B',XNOR:n=>n===3?'S = (A ⊕ B ⊕ C)̅':'S = (A ⊕ B)̅'};
+const NOMEP={NOT:'inversor',AND:'E',OR:'OU',NAND:'NÃO-E',NOR:'NÃO-OU',XOR:'OU exclusivo',XNOR:'NÃO-OU exclusivo'};
+const CIP={NOT:'74HC04 (6 inversores)',AND:'74HC08 (4 AND de 2 entradas)',OR:'74HC32 (4 OR de 2 entradas)',NAND:'74HC00 (4 NAND de 2 entradas)',NOR:'74HC02 (4 NOR de 2 entradas)',XOR:'74HC86 (4 XOR de 2 entradas)',XNOR:'74HC266 (4 XNOR de 2 entradas)'};
+const CIP3={AND:'74HC11 (3 AND de 3 entradas)',OR:'74HC4075 (3 OR de 3 entradas)',NAND:'74HC10 (3 NAND de 3 entradas)',NOR:'74HC27 (3 NOR de 3 entradas)'};
+const bitsDe=(k,n)=>Array.from({length:n},(_,i)=>(k>>(n-1-i))&1);
+
+/* ---------- símbolos ---------- */
+const nega=t=>['NOT','NAND','NOR','XNOR'].includes(t);
+const base=t=>({NOT:'BUF',NAND:'AND',NOR:'OR',XNOR:'XOR'}[t]||t);
+// porta com a borda esquerda em x, centro em y, altura h; devolve as entradas e a saída
+function portaSim(g,u,t,x,y,h,n,iec,cor,txt){const w=h*1.15,b=base(t),bol=nega(t)?h*.09:0,ins=[],c=cor||C.ink;g.lineWidth=Math.max(1.4,h/40);g.strokeStyle=c;g.fillStyle=C.bg;n=b==='BUF'?1:n;
+  for(let i=0;i<n;i++)ins.push([x,n===1?y:y-h*.3+i*(h*.6/(n-1))]);
+  if(iec){g.beginPath();g.rect(x,y-h/2,w*.8,h);g.fill();g.stroke();u.T({AND:'&',OR:'≥1',XOR:'=1',BUF:'1'}[b],x+w*.4,y-h*.18,h*.3,c);if(bol){g.beginPath();g.moveTo(x+w*.8,y-bol*1.4);g.lineTo(x+w*.8+bol*2,y);g.lineTo(x+w*.8,y);g.stroke();}
+    const xo=x+w*.8+bol*2;ins.forEach(p=>u.L([[p[0]-8,p[1]],[p[0],p[1]]],c,g.lineWidth));return {ins:ins.map(p=>[p[0]-8,p[1]]),out:[xo,y],w:xo-x};}
+  g.beginPath();
+  if(b==='AND'){g.moveTo(x,y-h/2);g.lineTo(x+w*.5,y-h/2);g.arc(x+w*.5,y,h/2,-Math.PI/2,Math.PI/2);g.lineTo(x,y+h/2);g.closePath();}
+  else if(b==='BUF'){g.moveTo(x,y-h/2);g.lineTo(x+w*.85,y);g.lineTo(x,y+h/2);g.closePath();}
+  else{const x0=b==='XOR'?x+h*.12:x;g.moveTo(x0,y-h/2);g.quadraticCurveTo(x0+w*.55,y-h/2,x0+w*.95,y);g.quadraticCurveTo(x0+w*.55,y+h/2,x0,y+h/2);g.quadraticCurveTo(x0+w*.25,y,x0,y-h/2);g.closePath();}
+  g.fill();g.stroke();if(b==='XOR'){g.beginPath();g.moveTo(x,y-h/2);g.quadraticCurveTo(x+w*.25,y,x,y+h/2);g.stroke();}
+  const xr=b==='AND'?x+w*.5+h/2:b==='BUF'?x+w*.85:(b==='XOR'?x+h*.12:x)+w*.95;
+  if(bol){g.beginPath();g.arc(xr+bol,y,bol,0,7);g.fill();g.stroke();}
+  // entradas encostam na curva do OR
+  const ent=ins.map(([px,py])=>{if(b==='OR'||b==='XOR'){const tt=(py-(y-h/2))/h,dx=2*tt*(1-tt)*w*.25*2*.5;return [px+dx+(b==='XOR'?h*.12:0),py];}return [px,py];});
+  ent.forEach((p,i)=>{if(p[0]!==ins[i][0])u.L([[ins[i][0]-8,p[1]],[p[0],p[1]]],c,g.lineWidth);else u.L([[p[0]-8,p[1]],[p[0],p[1]]],c,g.lineWidth);});
+  if(txt)u.T(txt,x+w*.35,y,h*.18,C.mute);
+  return {ins:ins.map(p=>[p[0]-8,p[1]]),out:[xr+bol*2,y],w:xr+bol*2-x};}
+const corV=v=>v?C.hot:C.ink;
+// texto com barra de negação: '(A · B)̅' vira A · B com a barra desenhada por cima
+function exprT(g,u,txt,x,y,z,cor,al){u.T(txt,x,y,z,cor,al==='left'?'left':'center',C.mono);}
+function chave(g,u,k,x,y,nome,v,dis){g.strokeStyle=C.ink;g.lineWidth=1.4;g.beginPath();g.roundRect(x-22,y-14,44,28,14);g.fillStyle=v?(C.f?'#0f5a28':'#ffd9cc'):C.bg;g.fill();g.stroke();g.beginPath();g.arc(v?x+8:x-8,y,9,0,7);g.fillStyle=v?C.hot:C.mute;g.fill();
+  u.T(nome,x-32,y,15,C.ink,'right');u.T(String(v),x,y+26,12,v?C.hot:C.mute);if(!dis)hit('b:'+k,x-24,y-16,48,32);}
+function led(g,u,x,y,on,r){r=r||13;if(on){g.save();g.globalAlpha=.35;g.fillStyle=C.f?C.hot:'#ff3b3b';g.beginPath();g.arc(x,y,r+8,0,7);g.fill();g.restore();}g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=on?(C.f?C.hot:'#ff3b3b'):C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.4;g.stroke();}
+function tabela(g,u,x,y,cols,linhas,atual,esc,cw){cw=cw||36;cols.forEach((c,j)=>u.T(c,x+j*cw+cw/2,y,12.5,j===cols.length-1?C.hot:C.mute));u.L([[x,y+11],[x+cols.length*cw,y+11]],C.dim,1);
+  linhas.forEach((l,i)=>{const yy=y+30+i*22,on=i===atual;if(on){g.fillStyle=C.f?'#0f5a28':'#ffe1d6';g.fillRect(x-4,yy-11,cols.length*cw+8,22);}l.forEach((v,j)=>u.T(esc&&j===l.length-1?'?':String(v),x+j*cw+cw/2,yy,14,j===l.length-1?C.hot:on?C.ink:C.mute));});}
+// diagrama de tempo genérico: linhas [nome, função(k)] sobre as combinações k
+function gTempo(n,linhas,atual,legT){const g=quadroG(),u=mk(g),N=2**n,R=linhas.length,h=(GB.yB-GB.yT)/R,wu=(GB.x1-GB.x0)/N;
+  linhas.forEach(([nome,f],r)=>{const y0=GB.yT+r*h,hi=y0+h*.2,lo=y0+h*.8;u.T(nome,GB.x0-6,(hi+lo)/2,fs(),C.mute,'right');u.L([[GB.x0,y0+h],[GB.x1,y0+h]],C.dim,.6);
+    const pts=[];for(let k=0;k<N;k++){const v=f(k);pts.push([GB.x0+k*wu,v?hi:lo],[GB.x0+(k+1)*wu,v?hi:lo]);}u.L(pts,r===R-1?C.hot:C.ink,GB.det?2:1.4);});
+  if(atual>=0){g.fillStyle=C.f?'rgba(201,255,216,.12)':'rgba(255,61,0,.08)';g.fillRect(GB.x0+atual*wu,GB.yT,wu,GB.yB-GB.yT);}
+  for(let k=0;k<N;k++)u.T(bitsDe(k,n).join(''),GB.x0+(k+.5)*wu,GB.yB+(GB.det?14:10),fs(),k===atual?C.hot:C.mute);leg(legT);}
+
+/* ===================== MAPA DE KARNAUGH =====================
+   Abas: tabela e mapa (2 a 4 variáveis, saídas 0, 1 e X) · simplificação (grupos, soma de produtos e produto de somas) · circuito (a expressão mínima montada com portas). */
+const S={cena:'mp',sub:{},g:{},real:false,pausa:false,des:null,congela:false};
+const oc=()=>!!(S.des&&!S.des.done&&!S.des.last),q=s=>oc()?'?':s;
+const esc_=()=>oc()&&!!(S.des.items[S.des.k]||{}).esconde;
+const VW=900;
+const VARS=['A','B','C','D'];
+/* ---------- função ---------- */
+// out[m] = 0, 1 ou 2 (X, irrelevante); m com A como bit mais significativo
+const KF={n:3,out:[0,0,0,1,0,1,1,1],modo:'sop',ver:99,sel:-1,preset:'mai',in:[0,0,0,0]};
+const nM=()=>2**KF.n;
+const PRESETS={
+  mai:{nome:'maioria',n:3,on:[3,5,6,7],dc:[],tx:'S = 1 quando pelo menos duas das três entradas estão em 1.'},
+  ala:{nome:'alarme',n:3,on:[1,3,5,6,7],dc:[],tx:'S = A · B + C: dispara com A e B juntos ou com C.'},
+  par:{nome:'paridade',n:3,on:[1,2,4,7],dc:[],tx:'S = 1 com número ímpar de entradas em 1: nenhum grupo se forma.'},
+  sega:{nome:'segmento a (BCD)',n:4,on:[0,2,3,5,6,7,8,9],dc:[10,11,12,13,14,15],tx:'Segmento a de um display, para os dígitos BCD 0 a 9; as combinações 10 a 15 nunca ocorrem (X).'},
+  maior:{nome:'AB > CD',n:4,on:[],dc:[],tx:'Comparador de dois números de 2 bits: AB > CD.'},
+  liv:{nome:'livre',n:3,on:[],dc:[],tx:'Clique nas saídas da tabela ou nas células do mapa.'}};
+for(let m=0;m<16;m++){if(((m>>2)&3)>(m&3))PRESETS.maior.on.push(m);}
+function poePreset(k){const p=PRESETS[k];KF.preset=k;KF.n=p.n;KF.out=Array(2**p.n).fill(0);p.on.forEach(m=>KF.out[m]=1);p.dc.forEach(m=>KF.out[m]=2);KF.ver=99;KF.sel=-1;}
+const minterms=()=>KF.out.map((v,i)=>v===1?i:-1).filter(i=>i>=0),dontc=()=>KF.out.map((v,i)=>v===2?i:-1).filter(i=>i>=0),zeros=()=>KF.out.map((v,i)=>v===0?i:-1).filter(i=>i>=0);
+const bitsM=(m,n)=>Array.from({length:n},(_,k)=>(m>>(n-1-k))&1);
+/* ---------- simplificação (para até 4 variáveis, por enumeração) ---------- */
+const cobre=(c,x)=>(x&c.m)===(c.v&c.m);
+const nLit=(c,n)=>{let k=0;for(let i=0;i<n;i++)if((c.m>>i)&1)k++;return k;};
+function minimiza(out,n,pos){const alvo=pos?0:1,N=2**n,ok=x=>out[x]===alvo||out[x]===2,req=[];for(let x=0;x<N;x++)if(out[x]===alvo)req.push(x);
+  if(!req.length)return {termos:[],const:pos?1:0};if(req.length+out.filter(v=>v===2).length===N)return {termos:[],const:pos?0:1};
+  const imp=[];for(let m=0;m<N;m++)for(let v=0;v<N;v++){if((v&~m)!==0)continue;const c={m,v};let tudo=true,algum=false;for(let x=0;x<N;x++)if(cobre(c,x)){if(!ok(x)){tudo=false;break;}if(out[x]===alvo)algum=true;}if(tudo&&algum)imp.push(c);}
+  const primos=imp.filter(c=>!imp.some(d=>d!==c&&(d.m&c.m)===d.m&&d.m!==c.m&&(c.v&d.m)===(d.v&d.m)));
+  const ess=[];req.forEach(x=>{const cs=primos.filter(c=>cobre(c,x));if(cs.length===1&&!ess.includes(cs[0]))ess.push(cs[0]);});
+  const falta=req.filter(x=>!ess.some(c=>cobre(c,x))),resto=primos.filter(c=>!ess.includes(c));let melhor=null;
+  if(falta.length){const P=resto.length;for(let k=1;k<=Math.min(P,6)&&!melhor;k++){const idx=Array.from({length:k},(_,i)=>i);while(true){const sel=idx.map(i=>resto[i]);if(falta.every(x=>sel.some(c=>cobre(c,x)))){const cst=sel.reduce((s,c)=>s+nLit(c,n),0);if(!melhor||cst<melhor.cst)melhor={sel,cst};}
+      let i=k-1;while(i>=0&&idx[i]===P-k+i)i--;if(i<0)break;idx[i]++;for(let j=i+1;j<k;j++)idx[j]=idx[j-1]+1;}}}
+  const termos=ess.concat(melhor?melhor.sel:[]);termos.sort((a,b)=>nLit(a,n)-nLit(b,n)||b.v-a.v);termos.forEach(c=>c.ess=ess.includes(c));return {termos,primos,const:null};}
+const OV='\u0305';
+function termo(c,n,pos){const L=[];for(let k=0;k<n;k++){const b=n-1-k;if((c.m>>b)&1){const um=(c.v>>b)&1;L.push(pos?(um?VARS[k]+OV:VARS[k]):(um?VARS[k]:VARS[k]+OV));}}if(!L.length)return pos?'0':'1';return pos?(L.length>1?'('+L.join(' + ')+')':L[0]):L.join('');}
+function exprMin(r,n,pos){if(r.const!==null)return `S = ${r.const}`;const t=r.termos.map(c=>termo(c,n,pos));return 'S = '+(pos?t.join(' · '):t.join(' + '));}
+function canonica(n){const m=minterms();if(!m.length)return 'S = 0';return 'S = '+m.map(x=>termo({m:2**n-1,v:x},n,false)).join(' + ');}
+const sol=()=>minimiza(KF.out,KF.n,KF.modo==='pos');
+/* ---------- geometria do mapa ---------- */
+const GRAY={1:[0,1],2:[0,1,3,2]};
+function eixos(n){const nr=n===4?2:1,nc=n-nr;return {nr,nc,rows:GRAY[nr],cols:GRAY[nc],rv:VARS.slice(0,nr).join(''),cv:VARS.slice(nr,n).join('')};}
+const mDe=(e,r,c)=>(e.rows[r]<<e.nc)|e.cols[c];
+const binS=(v,b)=>v.toString(2).padStart(b,'0');
+const CORG=['#ff3d00','#1f6fd1','#12a03a','#8a2be2','#c98a00','#d1127a'],CORGF=['#c9ff8a','#7fd7ff','#2fdc62','#e0a6ff','#ffd27f','#ff8ac9'];
+const corG=i=>(C.f?CORGF:CORG)[i%6];
+function mapa(g,u,x0,y0,cw,opt){opt=opt||{};const n=KF.n,e=eixos(n),R=e.rows.length,Cc=e.cols.length;
+  u.T(`${e.rv} \\ ${e.cv}`,x0-8,y0-14,Math.max(10,cw*.2),C.mute,'right');
+  e.cols.forEach((c,j)=>u.T(binS(c,e.nc),x0+j*cw+cw/2,y0-14,Math.max(10,cw*.22),C.ink));e.rows.forEach((r,i)=>u.T(binS(r,e.nr),x0-14,y0+i*cw+cw/2,Math.max(10,cw*.22),C.ink,'right'));
+  for(let i=0;i<R;i++)for(let j=0;j<Cc;j++){const m=mDe(e,i,j),v=KF.out[m],x=x0+j*cw,y=y0+i*cw,hl=opt.atual===m;
+    g.fillStyle=hl?(C.f?'#0f5a28':'#ffe1d6'):C.bg;g.fillRect(x,y,cw,cw);g.strokeStyle=C.ink;g.lineWidth=1.2;g.strokeRect(x,y,cw,cw);
+    u.T(opt.esc?'?':v===2?'X':String(v),x+cw/2,y+cw/2+2,cw*.38,v===1?C.hot:v===2?C.mute:C.ink);if(cw>=40)u.T(String(m),x+cw-6,y+cw-9,Math.max(9,cw*.16),C.mute,'right');
+    if(opt.clic)hit('b:cel-'+m,x,y,cw,cw);}
+  if(opt.grupos)opt.grupos.forEach((c,gi)=>grupo(g,x0,y0,cw,e,c,gi,opt.sel===gi));
+  return e;}
+// um grupo pode atravessar as bordas: desenha cada pedaço contínuo
+function corridas(idx,L){const s=idx.slice().sort((a,b)=>a-b),run=[];let cur=[s[0]];for(let k=1;k<s.length;k++){if(s[k]===s[k-1]+1)cur.push(s[k]);else{run.push(cur);cur=[s[k]];}}run.push(cur);
+  if(run.length>1&&run[0][0]===0&&run[run.length-1].slice(-1)[0]===L-1)return run.map(r=>({a:r[0],b:r[r.length-1],abreE:r[0]===0,abreD:r[r.length-1]===L-1}));return run.map(r=>({a:r[0],b:r[r.length-1]}));}
+function grupo(g,x0,y0,cw,e,c,gi,sel){const R=e.rows.length,Cc=e.cols.length,ri=[],ci=[];for(let i=0;i<R;i++)if(e.rows.some(()=>true)&&[...Array(Cc).keys()].some(j=>cobre(c,mDe(e,i,j))))ri.push(i);for(let j=0;j<Cc;j++)if([...Array(R).keys()].some(i=>cobre(c,mDe(e,i,j))))ci.push(j);
+  const ins=4+gi*4,cor=corG(gi);g.save();g.strokeStyle=cor;g.lineWidth=sel?4:2.6;g.fillStyle=cor;
+  corridas(ri,R).forEach(rr=>corridas(ci,Cc).forEach(cc=>{const x=x0+cc.a*cw+ins,y=y0+rr.a*cw+ins,w=(cc.b-cc.a+1)*cw-2*ins,h=(rr.b-rr.a+1)*cw-2*ins;g.globalAlpha=sel?.18:.08;g.beginPath();g.roundRect(x,y,w,h,cw*.3);g.fill();g.globalAlpha=1;g.beginPath();g.roundRect(x,y,w,h,cw*.3);g.stroke();}));
+  g.restore();}
+
+/* ===================== ABA 1: TABELA E MAPA ===================== */
+const cicla=m=>{KF.out[m]=(KF.out[m]+1)%3;KF.preset='liv';KF.sel=-1;};
+function presetsUI(g,u,y){pills(g,u,'pr',20,y,820,Object.keys(PRESETS).map(k=>[k,PRESETS[k].nome,KF.preset===k]),'exemplos');}
+function cenaMp(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),n=KF.n,N=nM(),at=KF.in.slice(0,n).reduce((s,b)=>s*2+b,0);HIT=[];
+  if(!esc){pills(g,u,'n',20,14,300,[[2,'2 variáveis',n===2],[3,'3 variáveis',n===3],[4,'4 variáveis',n===4]],'');btn(g,u,'zera',340,14,140,28,'zerar',false);presetsUI(g,u,68);}
+  // tabela-verdade
+  const tx=20,ty=128,rh=n===4?22:28,cw=34;VARS.slice(0,n).concat(['S','m']).forEach((c,j)=>u.T(c,tx+j*cw+cw/2,ty,12.5,c==='S'?C.hot:C.mute));u.L([[tx,ty+11],[tx+(n+2)*cw,ty+11]],C.dim,1);
+  for(let m=0;m<N;m++){const y=ty+26+m*rh,b=bitsM(m,n),v=KF.out[m];if(m===at){g.fillStyle=C.f?'#0f5a28':'#ffe1d6';g.fillRect(tx-4,y-rh/2,(n+2)*cw+8,rh);}
+    b.forEach((x,j)=>u.T(String(x),tx+j*cw+cw/2,y,13,C.ink));u.T(esc?'?':v===2?'X':String(v),tx+n*cw+cw/2,y,14,v===1?C.hot:C.mute);u.T(String(m),tx+(n+1)*cw+cw/2,y,11,C.mute);if(!esc)hit('b:cel-'+m,tx,y-rh/2,(n+2)*cw,rh);}
+  // mapa
+  const cwm=n===4?66:78,x0=n===2?520:470,y0=150;mapa(g,u,x0,y0,cwm,{clic:!esc,esc,atual:at});
+  const e=eixos(n);u.T('linhas e colunas em código Gray: de uma para a vizinha, só um bit muda',x0-40,y0+e.rows.length*cwm+28,11.5,C.mute,'left',C.mono,440);
+  if(!esc){u.T(`S = Σm(${minterms().join(', ')})${dontc().length?` + X(${dontc().join(', ')})`:''}`,x0-40,y0+e.rows.length*cwm+56,13,C.ink,'left',C.mono,440);
+    exprT(g,u,canonica(n).length>70?canonica(n).slice(0,68)+'…':canonica(n),x0-40,y0+e.rows.length*cwm+84,12,C.mute,'left');}
+  desenhaSel(g);}
+function botaoMp(k){if(k.startsWith('n-')){KF.n=+k.slice(2);KF.out=Array(nM()).fill(0);KF.preset='liv';KF.sel=-1;}else if(k==='zera'){KF.out=Array(nM()).fill(0);KF.preset='liv';}else if(k.startsWith('pr-'))poePreset(k.slice(3));else if(k.startsWith('cel-'))cicla(+k.slice(4));}
+
+/* ===================== ABA 2: SIMPLIFICAÇÃO ===================== */
+function cenaGr(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),n=KF.n,r=sol(),pos=KF.modo==='pos',T=r.termos,nv=Math.min(KF.ver,T.length);HIT=[];
+  if(!esc){pills(g,u,'md',20,14,420,[['sop','soma de produtos (grupos de 1)',!pos],['pos','produto de somas (grupos de 0)',pos]],'');presetsUI(g,u,68);}
+  const cwm=n===4?70:84,x0=90,y0=150;mapa(g,u,x0,y0,cwm,{clic:!esc,esc:false,grupos:esc?[]:T.slice(0,nv),sel:KF.sel});
+  // lista dos grupos
+  const lx=470;u.T(pos?'grupos de zeros → somas':'grupos de uns → produtos',lx,140,12.5,C.mute,'left');
+  if(esc)u.T('?',lx,170,16,C.ink,'left');
+  else if(r.const!==null)u.T(`sem grupos: S = ${r.const}`,lx,170,15,C.ink,'left');
+  else T.forEach((c,i)=>{const y=170+i*34,vis=i<nv,cel=2**(n-nLit(c,n));g.fillStyle=vis?corG(i):C.dim;g.fillRect(lx,y-8,16,16);exprT(g,u,termo(c,n,pos),lx+28,y,15,vis?C.ink:C.mute,'left');
+    u.T(`${cel} célula${cel>1?'s':''} · ${n-nLit(c,n)} variáve${n-nLit(c,n)===1?'l':'is'} eliminada${n-nLit(c,n)===1?'':'s'}${c.ess?'':' · opcional'}`,lx+150,y,11,C.mute,'left',C.mono,260);hit('b:g-'+i,lx-4,y-15,420,30);});
+  if(!esc&&r.const===null){const y=170+T.length*34+20;exprT(g,u,exprMin(r,n,pos),lx,y,18,C.hot,'left');u.T(`${T.length} termo${T.length>1?'s':''}, ${T.reduce((s,c)=>s+nLit(c,n),0)} literais (a forma canônica tem ${pos?zeros().length:minterms().length} termos de ${n})`,lx,y+28,11.5,C.mute,'left',C.mono,420);}
+  if(!esc){btn(g,u,'prox',20,470,200,30,KF.ver>=T.length?'recomeçar os grupos':'próximo grupo',false);btn(g,u,'todos',236,470,200,30,'mostrar todos',KF.ver>=T.length);}
+  desenhaSel(g);}
+function botaoGr(k){const T=sol().termos;if(k.startsWith('md-')){KF.modo=k.slice(3);KF.ver=99;KF.sel=-1;}else if(k.startsWith('pr-'))poePreset(k.slice(3));else if(k.startsWith('cel-'))cicla(+k.slice(4));
+  else if(k==='prox'){KF.ver=KF.ver>=T.length?0:KF.ver+1;KF.sel=KF.ver-1;}else if(k==='todos'){KF.ver=99;KF.sel=-1;}else if(k.startsWith('g-')){const i=+k.slice(2);KF.sel=KF.sel===i?-1:i;KF.ver=Math.max(KF.ver,i+1);}}
+function gCusto(){const g=quadroG(),u=mk(g),n=KF.n,r=minimiza(KF.out,n,false),can=minterms().length,ant=can*n,dep=r.termos.reduce((s,c)=>s+nLit(c,n),0),it=[['canônica: termos',can],['mínima: termos',r.termos.length],['canônica: literais',ant],['mínima: literais',dep]],mx=Math.max(1,...it.map(x=>x[1])),bw=(GB.x1-GB.x0)/4;
+  it.forEach(([l,v],i)=>{const h=(GB.yB-GB.yT-24)*v/mx,x=GB.x0+i*bw+bw*.2;g.fillStyle=i%2?C.hot:C.mute;g.fillRect(x,GB.yB-h,bw*.6,h);u.T(String(v),x+bw*.3,GB.yB-h-10,fs(),C.ink);u.T(l,x+bw*.3,GB.yB+(GB.det?16:11),GB.det?12:9,C.mute,'center',C.mono,bw*.95);});
+  leg(`Cada literal é uma entrada de porta. A simplificação passou de ${can} termos com ${ant} literais para ${r.termos.length} termo${r.termos.length===1?'':'s'} com ${dep}: menos portas, menos fios, menos custo.`);}
+
+/* ===================== ABA 3: CIRCUITO ===================== */
+function cenaCi(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),n=KF.n,r=minimiza(KF.out,n,false),T=r.termos,inp=KF.in.slice(0,n),at=inp.reduce((s,b)=>s*2+b,0),val=c=>cobre(c,at)?1:0,S=r.const!==null?r.const:T.some(c=>cobre(c,at))?1:0;HIT=[];
+  if(!esc)presetsUI(g,u,14);
+  // entradas e trilhos (variável e complemento)
+  const bx=k=>110+k*70,xc=[],yTop=126,yBot=470;
+  VARS.slice(0,n).forEach((v,k)=>{const x=bx(k),b=inp[k];chave(g,u,'in-'+k,x,76,v,b,esc);u.L([[x,104],[x,yBot]],corV(b),1.4);u.P(x,yTop,3,corV(b));
+    const ri=portaSim(g,u,'NOT',x+12,yTop,18,1,false,corV(1-b));u.L([[x,yTop],[ri.ins[0][0],yTop]],corV(b),1.2);xc[k]=ri.out[0]+6;u.L([[ri.out[0],yTop],[xc[k],yTop],[xc[k],yBot]],corV(1-b),1.4);
+    u.T(v,x,yBot+12,11,C.mute);exprT(g,u,v+OV,xc[k],yBot+12,11,C.mute,'center');});
+  const xa=400,xo=600;
+  if(r.const!==null){u.T(`S = ${r.const}: a saída não depende das entradas`,520,260,14,C.ink);}
+  else{const nT=T.length,yy=i=>nT===1?300:190+i*(250/(nT-1||1)),outs=[];
+    T.forEach((c,i)=>{const lits=[];for(let k=0;k<n;k++){const bb=n-1-k;if((c.m>>bb)&1)lits.push([k,(c.v>>bb)&1]);}const y=yy(i),v=val(c);
+      if(lits.length===1){const [k,um]=lits[0],x=um?bx(k):xc[k];u.L([[x,y],[xa+60,y]],corV(v),1.4);u.P(x,y,3,corV(v));outs.push([xa+60,y,v]);}
+      else{const rG=portaSim(g,u,'AND',xa,y,Math.max(36,lits.length*16),lits.length,false,corV(v));lits.forEach(([k,um],j)=>{const x=um?bx(k):xc[k],[px,py]=rG.ins[j],bv=um?inp[k]:1-inp[k];u.L([[x,py],[px,py]],corV(bv),1.2);u.P(x,py,3,corV(bv));});outs.push([rG.out[0],y,v]);}
+      exprT(g,u,termo(c,n,false),xa+30,y-Math.max(36,lits.length*16)/2-8,11,C.mute,'center');});
+    if(nT>1){const rO=portaSim(g,u,'OR',xo,300,Math.max(50,nT*18),nT,false,corV(S));outs.forEach(([x,y,v],i)=>{const [px,py]=rO.ins[i],xm=x+(px-x)*.5;u.L([[x,y],[xm,y],[xm,py],[px,py]],corV(v),1.3);});u.L([[rO.out[0],300],[740,300]],corV(S),1.8);}
+    else u.L([[outs[0][0],outs[0][1]],[740,outs[0][1]]],corV(S),1.8);}
+  const yl=nTy(r);led(g,u,760,yl,esc?0:S);u.T(`S = ${esc?'?':S}`,790,yl,15,S&&!esc?C.hot:C.ink,'left');
+  if(!esc)exprT(g,u,exprMin(r,n,false),450,500,15,C.ink,'center');
+  mapa(g,u,760-(n===4?0:0)+(n===2?40:n===3?0:0),360,n===4?24:28,{atual:at,esc});
+  desenhaSel(g);}
+const nTy=r=>300;
+function botaoCi(k){if(k.startsWith('pr-'))poePreset(k.slice(3));else if(k.startsWith('in-'))KF.in[+k.slice(3)]^=1;}
+const escG=()=>{const g=quadroG(),u=mk(g);u.T('valores escondidos durante a tarefa',(GB.x0+GB.x1)/2,(GB.yT+GB.yB)/2,GB.det?16:12,C.mute,'center',C.text);leg('Responda pelo mapa.');};
+
+/* ===================== REGISTRO DAS CENAS ===================== */
+const CENAS={
+  mp:{desenha:cenaMp,estatico:true,botao:botaoMp,popHTML:()=>'',
+    textos(){if(esc_())return ['leia o mapa','Cada célula é uma linha da tabela-verdade.'];const p=PRESETS[KF.preset];
+      return [`${KF.n} variáveis · ${nM()} células`,`${p.tx} O mapa é a tabela-verdade rearrumada: cada célula é uma linha (o número pequeno é o mintermo), e as linhas e colunas seguem o código Gray (00, 01, 11, 10), para que células vizinhas, inclusive as das bordas, difiram em uma só variável. Clique para trocar entre 0, 1 e X (irrelevante: a combinação nunca ocorre).`];},
+    tabela(){const e=eixos(KF.n);return {t:'Ordem do mapa',L:[['linhas',`${e.rv}: ${e.rows.map(r=>binS(r,e.nr)).join(', ')}`],['colunas',`${e.cv}: ${e.cols.map(c=>binS(c,e.nc)).join(', ')}`],['mintermos em 1',minterms().join(', ')||'nenhum'],['irrelevantes (X)',dontc().join(', ')||'nenhum']]};},
+    ctx:['Por que código Gray?','Na ordem binária comum (00, 01, 10, 11), de 01 para 10 mudam os dois bits. No Gray (00, 01, 11, 10) só um bit muda de uma célula para a vizinha. Assim, dois 1 vizinhos no mapa diferem numa só variável, que some quando eles são agrupados: A · B + A · B̅ = A.'],
+    dicas:()=>'',acao(){},
+    calc(){return {t:'Da tabela ao mapa',L:[ln('soma de mintermos',`Σm(${minterms().join(', ')})`),ln('forma canônica',canonica(KF.n)),ln('células',`2^${KF.n} = ${nM()}`)],p:'Mintermo: o produto que vale 1 numa só linha, com barra nas variáveis em 0.'};},
+    roteiro(){return {nome:'Da tabela ao mapa',inicio:()=>{KF.n=3;KF.out=Array(8).fill(0);KF.preset='liv';},passos:[
+      {t:'Células do mapa',tx:'Quantas células tem um mapa de 3 variáveis?',num:8,un:['(número)'],ex:'2³ = 8, uma para cada linha da tabela.'},
+      {t:'Mintermo 3',tx:'Na tabela, ponha S = 1 na linha 011 (mintermo 3).',ok:()=>KF.out[3]===1,ex:'A célula A = 0, BC = 11 acendeu no mapa.'},
+      {t:'Posição',tx:'Em que coluna do mapa ficou o mintermo 3?',sel:['3ª coluna (BC = 11)','4ª coluna (BC = 10)'],ans:0,ex:'As colunas vão 00, 01, 11, 10.'},
+      {t:'Maioria',tx:'Complete a função maioria: S = 1 nos mintermos 3, 5, 6 e 7.',ok:()=>[3,5,6,7].every(m=>KF.out[m]===1)&&KF.out.filter(v=>v===1).length===4,ex:'Quatro células em 1.'},
+      {t:'Vizinhas',tx:'Por que as colunas seguem a ordem 00, 01, 11, 10?',sel:['entre vizinhas, só um bit muda','é a ordem crescente','para caber no mapa'],ans:0,ex:'É o código Gray.'}]};}},
+  gr:{desenha:cenaGr,estatico:true,grafs:[['c','custo']],gdraw:{c:()=>esc_()?escG():gCusto()},botao:botaoGr,popHTML:()=>'',
+    textos(){if(esc_())return ['simplifique','Agrupe os 1 vizinhos em retângulos de 1, 2, 4 ou 8 células.'];const r=sol(),pos=KF.modo==='pos';
+      if(dontc().length)av(0,'Os X podem entrar nos grupos quando ajudam a aumentar um grupo, e podem ficar de fora.');
+      return [exprMin(r,KF.n,pos),`${pos?'Agrupando os 0, cada grupo vira uma soma (com as variáveis invertidas) e o resultado é o produto das somas.':'Cada grupo de 1 vira um produto: ficam só as variáveis que não mudam dentro do grupo.'} Os grupos têm 1, 2, 4 ou 8 células, formam retângulos (as bordas se tocam) e devem ser os maiores possíveis; um grupo de 2^k células elimina k variáveis. Use o menor número de grupos que cubra todos os ${pos?'0':'1'}.`];},
+    tabela(){const r=sol(),pos=KF.modo==='pos';return {t:'Implicantes primos',L:(r.primos||[]).map(c=>[termo(c,KF.n,pos).replace(/\u0305/g,"'"),`${2**(KF.n-nLit(c,KF.n))} células${r.termos.includes(c)?(c.ess?' · essencial':' · escolhido'):' · não usado'}`,r.termos.includes(c)])};},
+    ctx:['Soma de produtos ou produto de somas?','As duas dão o mesmo circuito lógico. A soma de produtos (grupos de 1) vira portas AND seguidas de um OR; o produto de somas (grupos de 0) vira OR seguidas de um AND. Escolha a que der menos termos: se a tabela tem poucos 0, agrupar os 0 costuma ser mais curto.'],
+    dicas:()=>'',acao(){},
+    calc(){const r=sol(),n=KF.n,pos=KF.modo==='pos';return {t:'Simplificação',L:[ln('expressão mínima',exprMin(r,n,pos))].concat(r.termos.map(c=>ln(termo(c,n,pos),`${2**(n-nLit(c,n))} células, ${nLit(c,n)} literal${nLit(c,n)===1?'':'is'}`))),p:'Grupo de 2 elimina 1 variável; de 4, 2; de 8, 3.'};},
+    roteiro(){return {nome:'Simplificar a maioria',inicio:()=>{poePreset('mai');KF.modo='sop';},passos:[
+      {t:'Quantos grupos',tx:'Quantos grupos de 1 cobrem a função maioria?',num:3,un:['(número)'],ex:'Três grupos de duas células, todos passando pelo 111.'},
+      {t:'Tamanho',tx:'Quantas células tem cada grupo?',num:2,un:['(número)'],ex:'2 células: cada grupo elimina uma variável.'},
+      {t:'Expressão',tx:'Qual é a expressão mínima?',sel:['S = AB + AC + BC','S = ABC','S = A + B + C'],ans:0,ex:'Cada grupo deixa dois literais.'},
+      {t:'Segmento a',tx:'Escolha o exemplo “segmento a (BCD)”.',ok:()=>KF.preset==='sega',ex:'Os X (10 a 15) ajudam a formar grupos maiores.'},
+      {t:'Termos com X',tx:'Quantos termos tem a expressão mínima do segmento a?',num:minimiza((()=>{const o=Array(16).fill(0);PRESETS.sega.on.forEach(m=>o[m]=1);PRESETS.sega.dc.forEach(m=>o[m]=2);return o;})(),4,false).termos.length,un:['(número)'],ex:'S = A + C + BD + B̅D̅.'}]};}},
+  ci:{desenha:cenaCi,estatico:true,grafs:[['t','diagrama de tempo']],gdraw:{t:()=>{if(esc_())return escG();const n=KF.n;gTempo(n,VARS.slice(0,n).map((v,i)=>[v,k=>bitsDe(k,n)[i]]).concat([['S',k=>KF.out[k]===1?1:0]]),KF.in.slice(0,n).reduce((s,b)=>s*2+b,0),'Todas as combinações das entradas, em ordem; S segue o mapa (os X aparecem como 0).');}},botao:botaoCi,popHTML:()=>'',
+    textos(){if(esc_())return ['qual é a saída?','Use a expressão mínima.'];const n=KF.n,r=minimiza(KF.out,n,false),na=r.termos.filter(c=>nLit(c,n)>1).length;
+      return [`${na} AND${na===1?'':'s'}${r.termos.length>1?' + 1 OR':''}`,`A expressão mínima vira o circuito: cada termo é uma porta AND (um termo de uma só variável vai direto), e os termos se juntam num OR. Os trilhos verticais levam cada variável e o seu complemento (pelo inversor). Mude as chaves: a célula correspondente acende no mapa pequeno.`];},
+    tabela(){const n=KF.n,r=minimiza(KF.out,n,false);return {t:'Material',L:[['portas AND',String(r.termos.filter(c=>nLit(c,n)>1).length)],['porta OR',r.termos.length>1?'1':'0'],['inversores',String(n)],['forma canônica (sem simplificar)',`${minterms().length} AND de ${n} entradas`]]};},
+    ctx:['Por que simplificar?','Menos portas significam menos CIs, menos ligações, menos consumo e menos atraso. Num CLP, a mesma ideia reduz contatos em série e em paralelo no ladder.'],
+    dicas:()=>'',acao(){},
+    calc(){const n=KF.n,r=minimiza(KF.out,n,false),at=KF.in.slice(0,n).reduce((s,b)=>s*2+b,0);return {t:'Circuito',L:[ln('expressão',exprMin(r,n,false))].concat(r.termos.map(c=>ln(termo(c,n,false),cobre(c,at)?'1':'0'))),p:'S = 1 se algum termo vale 1.'};},
+    roteiro(){return {nome:'Montar o alarme',inicio:()=>{poePreset('ala');KF.in=[0,0,0,0];},passos:[
+      {t:'Portas AND',tx:'Quantas portas AND o circuito mínimo do alarme usa?',num:1,un:['(número)'],ex:'S = C + AB: só o termo AB precisa de AND.'},
+      {t:'Disparar',tx:'Ligue as chaves para disparar o alarme sem usar C.',ok:()=>KF.preset==='ala'&&KF.in[0]&&KF.in[1]&&!KF.in[2],ex:'A = B = 1.'},
+      {t:'Pânico',tx:'Agora só com C. Desligue A e B e ligue C.',ok:()=>KF.preset==='ala'&&!KF.in[0]&&!KF.in[1]&&KF.in[2],ex:'C vai direto ao OR.'}]};}}
+};
+const CENA=()=>CENAS[S.cena];
+const cenaPP=()=>S.cena+(S.sub[S.cena]?'_'+S.sub[S.cena]:'');
+function cena(){CENA().desenha();}
+
+/* ---------- gráfico: abas e despacho ---------- */
+function grafico(){const c=CENA();$('.gbox').hidden=!c.grafs;if(!c.grafs)return;const L=c.grafs,cur=S.g[S.cena]||L[0][0],tk=cenaPP()+'|'+cur;
+  ['#gtabs','#ztabs'].forEach(id=>{const el=$(id);if(el.dataset.k!==tk){el.dataset.k=tk;el.innerHTML=L.map(([v,t])=>`<button data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('');}});
+  c.gdraw[cur]();
+  if(ZM.on)$('#zdica').textContent=c.estatico?'O gráfico muda com os valores do circuito.':'Passe o mouse sobre o gráfico para ler cada ponto, como com os cursores do osciloscópio.';}
+function entra(){fecha();ZM.on=true;ZM.mx=ZM.my=null;$('#zoom').hidden=false;grafico();$('#zx').focus();}
+function sai(){ZM.on=false;$('#zoom').hidden=true;grafico();}
+
+/* ---------- textos ---------- */
+const avisos=[];const av=(q,t)=>avisos.push([q?'q':'',t]);
+let ctxAberto=false,tabAberto=false;
+function textos(){avisos.length=0;let h,p;const c=CENA();
+  if(oc()){h='tarefa do desafio';p=S.congela?'O gráfico mostra o circuito com um valor escondido. Entre no gráfico e leia com o cursor o que a tarefa pede.':'Responda no painel do desafio. Os valores calculados ficam escondidos até você conferir; as medidas da cena e do gráfico continuam valendo.';}
+  else [h,p]=c.textos();
+  // tabela (opcional): c.tabela() devolve {t:título, L:[[rótulo, valor, destaque]]}; aparece fechada, como a pergunta de contexto
+  const tb=c.tabela?c.tabela():null,tt=tb?`<details data-k="tab"${tabAberto?' open':''}><summary>${tb.t}</summary><table>${tb.L.filter(Boolean).map(r=>`<tr><td>${r[0]}</td><td${r[2]?' class="h"':''}>${r[1]}</td></tr>`).join('')}</table></details>`:'';
+  const ch=tt+`<details data-k="ctx"${ctxAberto?' open':''}><summary>${c.ctx[0]}</summary>${c.ctx[1]}</details>`;
+  {const hh=ovT(h),pp=ovT(p);if($('#cap-h').innerHTML!==hh)$('#cap-h').innerHTML=hh;if($('#cap-p').dataset.h!==pp){$('#cap-p').innerHTML=pp;$('#cap-p').dataset.h=pp;}}
+  const ah=ovH((oc()?[]:avisos).map(([q,t])=>`<li class="${q}">${t}</li>`).join(''));if($('#av').innerHTML!==ah)$('#av').innerHTML=ah;
+  if($('#ctx').dataset.h!==ch){$('#ctx').innerHTML=ovH(ch);$('#ctx').dataset.h=ch;}}
+
+/* ---------- ajustes do componente ---------- */
+// valores ajustáveis: 'OBJ.campo': [objeto, campo, lista, formato]; depois de mudar, refaz(objeto) recomeça o trecho atual com os valores novos
+const PK={};
+function refaz(o){}
+function popHTML(k){return CENA().popHTML(k)||topo('','');}
+const travado=()=>!!(S.des&&!S.des.done&&!S.des.last&&!(S.des.items[S.des.k]||{}).livre);
+function abre(k){if(travado()){const sp=$('#hint span');if(sp)sp.textContent='durante a tarefa, responda no painel do desafio';return;}
+  if(k.startsWith('pk:')){const p=k.split(':'),[o,f,L]=PK[p[1]];o[f]=L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+p[2])))];refaz(o);fecha();atualiza();return;}
+  if(k.startsWith('b:')&&CENA().botao){fecha();CENA().botao(k.slice(2));atualiza();return;}
+  if((CENA().troca||[]).includes(k)){alterna(k);return;}
+  const pop=$('#pop');SEL={k};pop.innerHTML=ovH(popHTML(k));pop.hidden=false;posiciona();}
+function fecha(){$('#pop').hidden=true;SEL=null;}
+function posiciona(){const pop=$('#pop'),rs=HIT.filter(r=>casa(SEL,r));if(!rs.length){fecha();return;}const cv=$('#cir').getBoundingClientRect(),r=rs[0];
+  const rx=cv.left+TR.ox+r.x*TR.k,ry=cv.top+TR.oy+r.y*TR.k,rw=r.w*TR.k,rh=r.h*TR.k,pw=pop.offsetWidth,ph=pop.offsetHeight;
+  let left=rx+rw+14,top=ry+rh/2-ph/2;if(left+pw>innerWidth-8){left=rx-pw-14;if(left<8){left=rx+rw/2-pw/2;top=ry+rh+12;if(top+ph>innerHeight-8)top=ry-ph-12;}}
+  pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,left))+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,top))+'px';}
+function redesenhaPop(){if(SEL)$('#pop').innerHTML=ovH(popHTML(SEL.k));}
+// o range continua vivo durante o arrasto: troca só os outros blocos do popover
+function remendaPop(){const pop=$('#pop'),t=document.createElement('div');t.innerHTML=ovH(popHTML(SEL.k));const a=[...pop.children],b=[...t.children];if(a.length!==b.length){redesenhaPop();return;}
+  a.forEach((el,k)=>{if(!el.querySelector('input[type=range]'))el.replaceWith(b[k]);});}
+function alterna(k){if(travado())return;CENA().alterna(k);atualiza();redesenhaPop();}
+function age(a,v,d,k){
+  if(a==='fecha'){fecha();cena();return;}
+  if(a==='ld'||a==='lv'){const [o,f,L]=PK[k];o[f]=a==='lv'?L[+v]:L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+d)))];refaz(o);}
+  else if(a==='set'){const [o,f]=PK[k];o[f]=+v;refaz(o);}
+  else if(CENA().age)CENA().age(a,v,d,k);
+  atualiza();if(a==='lv'){remendaPop();return;}redesenhaPop();}
+
+/* ---------- as contas (botão τ) ---------- */
+const ln=(a,b)=>`${a}${b?`  <span class="c">${b}</span>`:''}`,H=t=>`<span class="h">${t}</span>`;
+function calcula(){if(oc()){$('#calc-h').textContent='Durante o desafio';$('#calc-c').innerHTML='<p>As contas ficam escondidas até você conferir a resposta da tarefa.</p>';return;}
+  const c=CENA().calc();$('#calc-h').textContent=c.t;$('#calc-c').innerHTML=ovH(`<div class="conta">${c.L.join('\n')}</div><p class="s">${c.p}</p>`);}
+
+/* ---------- passo a passo ---------- */
+// cada cena (e cada subaba) tem um roteiro; os números ficam congelados no início
+let PP=null;
+function roteiro(){return CENA().roteiro();}
+function passoInicia(){const R=roteiro();if(R.inicio)R.inicio();PP={cena:cenaPP(),nome:R.nome,passos:R.passos,i:0,errs:0,fb:null,done:false};fecha();atualiza();desenhaPasso();}
+const passoAtual=()=>PP&&!PP.done?PP.passos[PP.i]:null;
+function passoAvanca(ex){PP.fb={ok:true,t:ex||'Certo.'};PP.i++;if(PP.i>=PP.passos.length)PP.done=true;}
+function passoTick(){const p=passoAtual();if(!p||PP.cena!==cenaPP())return;if(p.ok&&p.ok()){passoAvanca(p.ex);if(!$('#passp').hidden)desenhaPasso();}}
+function passoConfere(){const p=passoAtual();if(!p)return;
+  if(p.num!==undefined){const v=parseNum($('#pp-v').value)*UM[$('#pp-u').value];if(isFinite(v)&&Math.abs(v-p.num)<=Math.abs(p.num)*.03)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Confira a conta, as unidades e os prefixos.'};}}
+  else if(p.sel){const v=$('#pp-s').value;if(v!==''&&+v===p.ans)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Não é essa. Releia o passo.'};}}
+  desenhaPasso();}
+function passoHTML(){if(!PP||PP.cena!==cenaPP())return `<p class="task">O passo a passo resolve o circuito que está aberto, uma conta de cada vez, e pede as manobras na cena. Ele começa com valores próprios. Para outro circuito, escolha-o na cena antes de começar.</p><button class="bt" data-a="ppNovo">começar com este circuito</button>`;
+  let h=`<p class="nota">${PP.nome} · erros: ${PP.errs}</p><ol class="passos">${PP.passos.map((p,i)=>`<li class="${PP.done||i<PP.i?'feito':i===PP.i?'agora':''}">${p.t}</li>`).join('')}</ol>`;
+  if(PP.fb)h+=`<p class="fb ${PP.fb.ok?'ok':'no'}">${PP.fb.t}</p>`;
+  if(PP.done)return h+`<p class="task">Roteiro concluído com ${PP.errs} erro${PP.errs===1?'':'s'}.</p><button class="bt" data-a="ppNovo">recomeçar</button>`;
+  const p=PP.passos[PP.i];h+=`<h3>${PP.i+1}. ${p.t}</h3><p class="task">${p.tx}</p>`;
+  if(p.num!==undefined)h+=`<div class="fld"><span>valor</span><span><input id="pp-v" inputmode="decimal" autocomplete="off"> <select id="pp-u">${p.un.map(u=>`<option>${u}</option>`).join('')}</select></span></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else if(p.sel)h+=`<div class="fld"><span>resposta</span><select id="pp-s"><option value="">escolha…</option>${p.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else h+='<p class="nota">Faça isso na cena; o passo avança sozinho.</p>';
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="ppNovo">recomeçar</button></p>';}
+function desenhaPasso(){const a=document.activeElement,keep=a&&a.id==='pp-v'?a.value:null;$('#pass-c').innerHTML=ovH(passoHTML());const i=$('#pp-v');if(i){if(keep!==null)i.value=keep;i.focus();}}
+
+
+/* ---------- desafio ---------- */
+// tarefa: {title, tab, setup(), text, fields:[{label,units}|{label,sel}], check(a)→[{name,ok,msg}], ans()}
+const dentro_=(a,b,tol)=>isFinite(a)&&Math.abs(a-b)<=Math.max(Math.abs(b)*tol,1e-9);
+function funcAleat(n,comX){let out;do{out=Array.from({length:2**n},()=>Math.random()<.45?1:Math.random()<(comX?.2:0)?2:0);}while(!out.includes(1)||!out.includes(0)||minimiza(out,n,false).termos.length<1);return out;}
+const exprDe=(out,n)=>exprMin(minimiza(out,n,false),n,false);
+// cada tarefa traz sol: as respostas certas (números, ou o índice da opção em sel)
+const TAREFAS={
+  expr(){const n=3,out=funcAleat(n,false),cert=exprDe(out,n),ops=[cert];let t=0;while(ops.length<4&&t++<200){const o=exprDe(funcAleat(n,false),n);if(!ops.includes(o))ops.push(o);}ops.sort(()=>Math.random()-.5);const ok=ops.indexOf(cert);
+    return {title:'Expressão mínima',tab:'gr',esconde:true,setup:()=>{KF.n=n;KF.out=out.slice();KF.preset='liv';KF.modo='sop';},
+      text:'Simplifique a função do mapa da cena (soma de produtos). Qual é a expressão mínima?',fields:[{label:'expressão',sel:ops.map(x=>x.replace(/\u0305/g,"'"))}],
+      check(a){return [{name:'expressão',ok:a[0]===ok,msg:'Agrupe os 1 em retângulos de 1, 2, 4 ou 8 células, os maiores possíveis, e escreva um produto por grupo.'}];},sol:[ok],ans:()=>cert.replace(/\u0305/g,"'")+' (o apóstrofo indica a barra).'};},
+  ntermos(){const n=4,out=funcAleat(n,true),r=minimiza(out,n,false);
+    return {title:'Quantos grupos',tab:'gr',esconde:true,setup:()=>{KF.n=n;KF.out=out.slice();KF.preset='liv';KF.modo='sop';},
+      text:'No mapa de 4 variáveis da cena (X = irrelevante), quantos termos tem a soma de produtos mínima?',fields:[{label:'termos',units:['(número)']}],
+      check(a){return [{name:'termos',ok:dentro_(a[0],r.termos.length,0),msg:'Use os X só quando aumentam um grupo; cada 1 precisa estar em pelo menos um grupo.'}];},sol:[r.termos.length],ans:()=>exprMin(r,n,false).replace(/\u0305/g,"'")+'.'};},
+  cel(){const n=pick([3,4]),e=eixos(n),i=Math.floor(Math.random()*e.rows.length),j=Math.floor(Math.random()*e.cols.length),m=mDe(e,i,j);
+    return {title:'Célula e mintermo',tab:'mp',esconde:true,setup:()=>{KF.n=n;KF.out=Array(2**n).fill(0);KF.preset='liv';},
+      text:`Num mapa de ${n} variáveis, qual é o número do mintermo da célula na linha ${e.rv} = ${binS(e.rows[i],e.nr)} e na coluna ${e.cv} = ${binS(e.cols[j],e.nc)}?`,fields:[{label:'mintermo',units:['(número)']}],
+      check(a){return [{name:'mintermo',ok:dentro_(a[0],m,0),msg:`Junte os bits na ordem ${VARS.slice(0,n).join('')} e converta para decimal.`}];},sol:[m],ans:()=>`${binS(m,n)} = ${m}.`};},
+  elim(){const n=4,k=pick([1,2,3]),cel=2**k;
+    return {title:'Variáveis eliminadas',tab:'gr',esconde:true,setup:()=>poePreset('sega'),
+      text:`Num mapa de 4 variáveis, um grupo de ${cel} células gera um termo com quantos literais?`,fields:[{label:'literais',units:['(número)']}],
+      check(a){return [{name:'literais',ok:dentro_(a[0],n-k,0),msg:'Um grupo de 2^k células elimina k variáveis.'}];},sol:[n-k],ans:()=>`${cel} = 2^${k}: elimina ${k}, sobram ${n-k}.`};},
+  val(){const n=3,out=funcAleat(n,false),r=minimiza(out,n,false),inp=bitsM(Math.floor(Math.random()*8),3),m=inp.reduce((s,b)=>s*2+b,0);
+    return {title:'Valor da saída',tab:'ci',esconde:true,setup:()=>{KF.n=n;KF.out=out.slice();KF.preset='liv';KF.in=inp.concat([0]);},
+      text:`Para ${exprMin(r,n,false).replace(/\u0305/g,"'")}, com A = ${inp[0]}, B = ${inp[1]} e C = ${inp[2]}, quanto vale S? (o apóstrofo indica a barra)`,fields:[{label:'S',sel:['0','1']}],
+      check(a){return [{name:'saída',ok:a[0]===out[m],msg:'S = 1 se algum termo vale 1; um termo vale 1 quando todos os seus literais valem 1.'}];},sol:[out[m]],ans:()=>`S = ${out[m]}.`};},
+  gray(){const ops=['00, 01, 11, 10','00, 01, 10, 11','00, 10, 01, 11'];
+    return {title:'Ordem das colunas',tab:'mp',esconde:true,setup:()=>{KF.n=4;KF.out=Array(16).fill(0);KF.preset='liv';},
+      text:'Em que ordem ficam as colunas CD de um mapa de 4 variáveis?',fields:[{label:'ordem',sel:ops}],
+      check(a){return [{name:'ordem',ok:a[0]===0,msg:'Código Gray: de uma coluna para a vizinha, só um bit muda.'}];},sol:[0],ans:()=>'00, 01, 11, 10 (código Gray).'};}};
+const ORDEM=['expr','ntermos','cel','elim','val','gray'];
+const DES_INTRO='Seis tarefas por rodada: achar a expressão mínima, contar os termos com irrelevantes, localizar um mintermo no mapa, contar os literais de um grupo, calcular a saída e lembrar a ordem do código Gray.';
+function limpaDes(){S.congela=false;}
+function novaRodada(){S.des={items:ORDEM.map(k=>TAREFAS[k]()),k:0,res:[],last:null,done:false};carregaTarefa();}
+function carregaTarefa(){const t=S.des.items[S.des.k];fecha();limpaDes();t.setup();S.cena=t.tab;atualiza();}
+function desHTML(){const D=S.des;if(!D)return `<p class="task">${DES_INTRO}</p><button class="bt" data-a="desNovo">começar a rodada</button>`;
+  const N_=D.items.length,ok=D.res.filter(Boolean).length;let h=`<div class="placar"><span>tarefa ${Math.min(D.k+1,N_)} de ${N_}</span><span>acertos: ${ok}</span></div>`;
+  if(D.done)return h+`<p class="task">Rodada concluída: ${ok} de ${N_}.</p><button class="bt" data-a="desNovo">nova rodada</button><button class="bt" data-a="desSai">sair do desafio</button>`;
+  const t=D.items[D.k];h+=`<h3>${t.title}</h3><p class="task">${t.text}</p>`;
+  if(!D.last)h+=t.fields.map((f,i)=>`<div class="fld"><span>${f.label}</span>${f.sel?`<select id="df-${i}"><option value="">escolha…</option>${f.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select>`:`<span><input id="df-${i}" inputmode="decimal" autocomplete="off"> <select id="du-${i}">${f.units.map(u=>`<option>${u}</option>`).join('')}</select></span>`}</div>`).join('')+'<button class="bt" data-a="desConf">conferir</button>';
+  else h+=D.last.map(c=>`<div class="crit ${c.ok?'ok':'no'}"><span class="ic">${c.ok?'✓':'✗'}</span><span><b>${c.name}</b>${c.ok?'':' · '+c.msg}</span></div>`).join('')+`<p class="nota">${t.ans()}</p><button class="bt" data-a="desProx">${D.k<N_-1?'próxima tarefa':'ver o resultado'}</button>`;
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="desSai">sair do desafio</button></p>';}
+function desenhaDes(){$('#des-c').innerHTML=ovH(desHTML());}
+
+/* ---------- laço principal ---------- */
+// o gráfico é percorrido em cerca de 6 s, qualquer que seja a constante de tempo; "tempo real" só em janelas de 1 s ou mais
+function janela(){const c=CENA();return c.janela?c.janela():1;}
+function subtabs(){const el=$('#subtabs'),c=CENA(),t=travado();let h='';
+  if(!t&&c.sub)h=c.sub().map(x=>x==='|'?'<span class="sep"></span>':`<button data-s="${x[0]}" data-v="${x[1]}" aria-pressed="${!!x[3]}">${x[2]}</button>`).join('');
+  el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
+function dicas(){const c=CENA(),t=travado();let hb='';
+  if(!t&&c.dicas)hb=c.dicas();
+  if(!c.estatico&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':'atalhos:'}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+function atualiza(){C=cores();subtabs();cena();grafico();textos();dicas();
+  document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
+  passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}
+let tAnt=performance.now(),acT=0;
+// só redesenha quando o tempo corre; nas cenas estáticas, quem redesenha são os eventos (clique, ajuste, hover)
+function quadro(now){dtR=Math.min(.05,Math.max(0,(now-tAnt)/1000));tAnt=now;const c=CENA();
+  const roda=!S.pausa&&!S.congela&&!c.estatico&&!!c.avanca;
+  if(roda){const W=janela(),rate=S.real&&W>=1?1:W/6;c.avanca(rate*dtR);}
+  const extra=c.anima&&c.anima(dtR);
+  if(roda||extra){C=cores();cena();grafico();acT+=dtR;if(acT>.15){acT=0;textos();dicas();passoTick();}}
+  requestAnimationFrame(quadro);}
+const cv=$('#cir');
+const sob=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-TR.ox)/TR.k,y=(e.clientY-r.top-TR.oy)/TR.k;return HIT.find(h=>x>=h.x-4&&x<=h.x+h.w+4&&y>=h.y-4&&y<=h.y+h.h+4)||null;};
+cv.addEventListener('mousemove',e=>{const h0=sob(e),c_=CENA(),dr=!!(h0&&c_.arrasta&&c_.arrasta(h0.k,null)),h=dr?null:h0,mud=(h&&h.k)!==(HOV&&HOV.k);HOV=h;cv.style.cursor=travado()?'default':dr?'grab':h?'pointer':'default';if(mud)cena();});
+cv.addEventListener('mouseleave',()=>{if(HOV){HOV=null;cena();}});
+cv.addEventListener('click',e=>{const h=sob(e);if(!h){fecha();cena();return;}if(SEL&&casa(SEL,h)){fecha();cena();return;}if(CENA().arrasta&&CENA().arrasta(h.k,null)){cena();return;}abre(h.k);cena();});
+$('#ctx').addEventListener('toggle',e=>{if(e.target.dataset.k==='tab')tabAberto=e.target.open;else ctxAberto=e.target.open;},true);
+$('#subtabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b||travado())return;const c=CENA();if(c.subAge)c.subAge(b.dataset.s,b.dataset.v);
+  fecha();$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#hint').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='pausa')S.pausa=!S.pausa;else if(a==='real')S.real=!S.real;
+  else if(!travado()){const c=CENA();if(c.acao)c.acao(a,b);fecha();}
+  $('#hint').dataset.h='';atualiza();redesenhaPop();});
+const pop=$('#pop');
+pop.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)age(b.dataset.a,b.dataset.v,b.dataset.d,b.dataset.k);});
+pop.addEventListener('change',e=>{const t=e.target;if(t.matches('select[data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+pop.addEventListener('input',e=>{const t=e.target;if(t.matches('input[type=range][data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+document.addEventListener('pointerdown',e=>{if(pop.hidden)return;if(pop.contains(e.target)||e.target===cv)return;fecha();cena();});
+$('#cenas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.des&&!S.des.done)return;fecha();S.cena=b.dataset.v;$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#desp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const D=S.des;
+  if(b.dataset.a==='desNovo')novaRodada();
+  else if(b.dataset.a==='desSai'){S.des=null;limpaDes();fecha();}
+  else if(b.dataset.a==='desConf'){const t=D.items[D.k],a=t.fields.map((f,i)=>f.sel?($('#df-'+i).value===''?-1:+$('#df-'+i).value):parseNum($('#df-'+i).value)*UM[$('#du-'+i).value]);
+    const cr=t.check(a);D.res[D.k]=cr.every(c=>c.ok);D.last=cr;}
+  else if(b.dataset.a==='desProx'){if(D.k<D.items.length-1){D.k++;D.last=null;carregaTarefa();}else{D.done=true;limpaDes();}}
+  $('#hint').dataset.h='';atualiza();desenhaDes();});
+$('#passp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ppNovo')passoInicia();else if(b.dataset.a==='ppConf')passoConfere();});
+$('#passp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,select')){e.preventDefault();passoConfere();}});
+const GAV={help:['#helpb','#help-x'],calcp:['#calcb','#calc-x'],desp:['#desb','#des-x'],passp:['#passb','#pass-x']};
+function gaveta(id,abrir){Object.keys(GAV).forEach(x=>{const on=x===id&&abrir;$('#'+x).hidden=!on;$(GAV[x][0]).setAttribute('aria-expanded',String(on));});
+  if(abrir){fecha();if(id==='calcp')calcula();if(id==='desp')desenhaDes();if(id==='passp')desenhaPasso();$(GAV[id][1]).focus();}}
+Object.entries(GAV).forEach(([id,[b,x]])=>{$(b).addEventListener('click',()=>gaveta(id,$('#'+id).hidden));$(x).addEventListener('click',()=>gaveta(id,false));});
+['#gtabs','#ztabs'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;S.g[S.cena]=b.dataset.v;grafico();dicas();}));
+$('#entrar').addEventListener('click',entra);$('#gr').addEventListener('click',entra);$('#zx').addEventListener('click',sai);
+const zg=$('#zg'),zpos=e=>{const r=zg.getBoundingClientRect();ZM.mx=(e.clientX-r.left-ZT.ox)/ZT.k;ZM.my=(e.clientY-r.top-ZT.oy)/ZT.k;};
+zg.addEventListener('pointermove',e=>{zpos(e);grafico();});
+zg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){ZM.mx=ZM.my=null;grafico();}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden){fecha();cena();}else if(Object.keys(GAV).some(x=>!$('#'+x).hidden))gaveta('',false);else if(ZM.on)sai();});
+$('#fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});});
+document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'sair da tela cheia':'tela cheia';setTimeout(atualiza,50);});
+$('#tema').addEventListener('click',()=>{const f=!tema();document.documentElement.className=f?'fosforo':'papel';try{localStorage.setItem(CHAVE_TEMA,f?'fosforo':'papel');}catch(e){}atualiza();});
+addEventListener('resize',()=>{atualiza();if(SEL)posiciona();});
+/* ---------- arrastar (opcional): CENA().arrasta(k,p) devolve true se o hit k se arrasta; p = ponto na cena, ou null só para perguntar ---------- */
+let arr=null;
+function arrasta(e){const r=cv.getBoundingClientRect();CENA().arrasta(arr,{x:(e.clientX-r.left-TR.ox)/TR.k,y:(e.clientY-r.top-TR.oy)/TR.k});fecha();atualiza();}
+cv.addEventListener('pointerdown',e=>{const h=sob(e),c=CENA();if(!h||!c.arrasta||!c.arrasta(h.k,null)||travado())return;arr=h.k;try{cv.setPointerCapture(e.pointerId);}catch(_){}arrasta(e);e.preventDefault();});
+cv.addEventListener('pointermove',e=>{if(arr)arrasta(e);});
+['pointerup','pointercancel'].forEach(v=>cv.addEventListener(v,()=>{arr=null;}));
+atualiza();requestAnimationFrame(quadro);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(atualiza);
+</script>
+</body>
+</html>
