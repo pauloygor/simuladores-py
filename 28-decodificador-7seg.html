@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decodificador BCD e display de 7 segmentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Padrão dos simuladores: uma cena por circuito; cada componente abre os próprios ajustes ao ser clicado.
+   Temas papel e fósforo; coluna lateral com estado, avisos, contexto e gráfico; gavetas de ajuda, contas, passo a passo e desafio. */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#8c8c8c;--line:#e4e4e4;--hot:#ff3d00;
+  --ft:'Instrument Serif',Georgia,'Times New Roman',serif;--fm:'DM Mono',ui-monospace,Menlo,Consolas,monospace}
+html.fosforo{color-scheme:dark;--bg:#020a04;--ink:#2fdc62;--mute:#1c9447;--line:#0f5a28;--hot:#c9ffd8;--ft:VT323,ui-monospace,monospace;--fm:VT323,ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--fm);display:flex;flex-direction:column;overflow:hidden}
+html.fosforo body{text-shadow:0 0 7px rgba(60,255,120,.55)}
+button,input,select{font:inherit;color:inherit;background:none}
+select{background:var(--bg)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between;padding:14px 20px 6px}
+h1{font:400 1.75rem/1 var(--ft);margin:0;letter-spacing:-.01em}
+/* link de volta para a página inicial dos simuladores */
+.volta{display:block;font-size:.76rem;color:var(--mute);text-decoration:none;margin-bottom:5px}.volta:hover{color:var(--ink)}html.fosforo .volta{font-size:1.05rem}
+html.fosforo h1{font-size:2rem;letter-spacing:.04em}
+.ctl{display:flex;gap:10px;align-items:center}
+.rb{width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);cursor:pointer;font-size:1.05rem;line-height:1;padding:0}
+.rb:hover,.rb[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+html.fosforo .rb{border-radius:0;font-size:1.4rem}
+.lk{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.lk:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .ctl{font-size:1.3rem}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,440px);overflow:hidden;border-top:1px solid var(--line)}
+.stage{min-width:0;min-height:0;position:relative}
+#cir{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+html.fosforo .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+.hint{position:absolute;left:20px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:.82rem;color:var(--mute);z-index:2}
+.hint button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.hint button:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .hint{font-size:1.15rem}
+footer{display:flex;flex-direction:column;gap:14px;padding:12px 20px 18px;border-left:1px solid var(--line);overflow-y:auto;min-height:0}
+.ctx{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:.84rem;line-height:1.42;color:var(--mute)}
+.ctx summary{cursor:pointer;color:var(--ink);font-weight:500;list-style:none}.ctx summary::-webkit-details-marker{display:none}.ctx summary::before{content:'+ ';color:var(--mute)}.ctx details[open] summary::before{content:'− '}.ctx details[open] summary{margin-bottom:4px}
+html.fosforo .ctx{font-size:1.18rem;line-height:1.1}
+.ctx details+details{margin-top:8px}.ctx table{width:100%;border-collapse:collapse;margin-top:4px}.ctx td{padding:3px 0;border-bottom:1px dotted var(--line);vertical-align:top}.ctx td+td{text-align:right;color:var(--ink);padding-left:10px;white-space:nowrap}.ctx td.h{color:var(--hot)}
+.cap{min-width:0;padding-top:6px}
+.cap h2{font:400 2.1rem/1.05 var(--ft);margin:0;letter-spacing:-.015em}
+.cap p{font:400 .9rem/1.5 var(--fm);margin:8px 0 0;max-width:56ch;text-wrap:pretty}
+html.fosforo .cap h2{font-size:2.4rem;letter-spacing:.03em}html.fosforo .cap p{font-style:normal;font-size:1.4rem;line-height:1.05}
+#av{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;max-width:52ch;font-size:.85rem;line-height:1.35}
+#av li{padding-left:14px;position:relative;color:var(--mute)}
+#av li::before{content:"";position:absolute;left:0;top:.5em;width:6px;height:6px;background:currentColor}
+#av li.q{color:var(--hot)}
+html.fosforo #av{font-size:1.2rem;line-height:1.05}
+.gbox[hidden]{display:none}
+.gbox{min-width:0;border-top:1px solid var(--line);padding-top:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;font-size:.92rem}
+.tabs button{border:0;border-bottom:1px solid transparent;padding:2px 0;cursor:pointer;color:var(--mute)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+html.fosforo .tabs{font-size:1.3rem}
+#gleg{font:400 .8rem/1.45 var(--fm);color:var(--mute);margin:6px 0 2px;min-height:2.5em}
+html.fosforo #gleg{font-style:normal;font-size:1.2rem;line-height:1.05}
+#gr{display:block;width:100%;cursor:zoom-in}
+.gtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+html.fosforo .gtop .lk{font-size:1.3rem}
+#zoom{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:16px 22px 14px}
+#zoom[hidden]{display:none}
+.zh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#zoom .tabs{font-size:1.05rem}html.fosforo #zoom .tabs{font-size:1.45rem}
+#zleg{font:400 .95rem/1.45 var(--fm);color:var(--mute);margin:8px 0 4px;max-width:80ch}
+html.fosforo #zleg{font-style:normal;font-size:1.45rem;line-height:1.05}
+.zc{flex:1;min-height:0;position:relative}
+#zg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+html.fosforo #zoom .zc::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}
+/* ajustes do componente */
+.pop{position:fixed;z-index:8;background:var(--bg);border:1px solid var(--ink);padding:12px 16px 14px;width:310px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+html.fosforo .pop{border-radius:0;box-shadow:0 0 0 1px var(--line),0 0 24px rgba(47,220,98,.15)}
+.pop[hidden]{display:none}
+.pop .ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.pop h3{font:400 1.55rem/1.05 var(--ft);margin:0}
+html.fosforo .pop h3{font-size:1.8rem}
+.pop small{display:block;color:var(--mute);font-size:.78rem;margin-bottom:4px}
+html.fosforo .pop small{font-size:1.1rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.row>span:first-child{color:var(--mute);white-space:nowrap}
+html.fosforo .row{font-size:1.25rem}
+.seg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:flex-end}
+.seg button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.seg button:hover{color:var(--ink);border-color:var(--ink)}
+.seg button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+.row select{border:0;border-bottom:1px solid var(--ink);padding:2px 0;text-align:right;border-radius:0;max-width:190px}
+.stp{display:flex;align-items:center;gap:8px}
+.stp button{border:1px solid var(--line);width:26px;height:24px;padding:0;cursor:pointer;line-height:1}
+.stp button:hover:not(:disabled){border-color:var(--ink)}
+.stp button:disabled{opacity:.3;cursor:default}
+.stp b{font-weight:400;min-width:4.6em;text-align:center}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--hot)}
+.row .val{min-width:4.6em;text-align:right;white-space:nowrap}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.pre button{border:1px solid var(--line);padding:3px 9px;border-radius:999px;cursor:pointer;font-size:.82rem;color:var(--mute)}
+.pre button:hover{border-color:var(--ink);color:var(--ink)}
+.pre button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+html.fosforo .pre button{border-radius:0;font-size:1.15rem}
+.nota{color:var(--mute);font-size:.8rem;line-height:1.35;margin:8px 0 0}
+html.fosforo .nota{font-size:1.15rem;line-height:1.05}
+/* painéis laterais: ajuda e cálculo */
+.dw{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);z-index:9;background:var(--bg);border-left:1px solid var(--ink);padding:20px 24px 40px;overflow:auto}
+.dw[hidden]{display:none}
+.dw .hh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.dw small{color:var(--mute);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.dw h2{font:400 2rem/1.05 var(--ft);margin:2px 0 0}
+.dw h3{font:500 1.25rem/1.2 var(--ft);margin:18px 0 6px}
+.dw p{font:400 1.1rem/1.45 var(--ft);margin:0 0 12px}
+.dw p.s{color:var(--mute);font-size:.95rem}
+html.fosforo .dw p{font-size:1.32rem;line-height:1.12}html.fosforo .dw h3{font-size:1.5rem}
+.conta{white-space:pre-wrap;font-size:.95rem;line-height:1.55;margin:10px 0 16px}
+.conta .c{color:var(--mute)}
+.conta .h{color:var(--hot)}
+html.fosforo .conta{font-size:1.3rem;line-height:1.15}
+#alvo{width:4em;border:0;border-bottom:1px solid var(--ink);text-align:center;border-radius:0;padding:2px 0}
+#usar{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%}
+#usar:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+#usar:disabled{opacity:.3;cursor:default}
+@media (max-width:1080px){
+  body{overflow:auto;height:auto;min-height:100%}
+  .workspace{display:block;overflow:visible}
+  .stage{height:64vh;min-height:360px}
+  footer{border-left:0;border-top:1px solid var(--line);overflow:visible;display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,520px);gap:14px 28px}
+  .gbox{border-top:0;padding-top:0}
+}
+@media (max-width:760px){
+  footer{grid-template-columns:1fr}
+  .hint{bottom:2px}
+}
+
+.cenas{position:absolute;left:20px;top:6px;z-index:2;font-size:.92rem}
+html.fosforo .cenas{font-size:1.3rem}
+.subtabs{position:absolute;left:20px;top:36px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.subtabs[hidden]{display:none}
+.subtabs button{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;color:var(--mute);cursor:pointer;background:var(--bg)}
+.subtabs button:hover{border-color:var(--ink);color:var(--ink)}
+.subtabs button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+.subtabs .sep{width:1px;height:14px;background:var(--line);margin:0 2px}
+html.fosforo .subtabs{top:42px}
+html.fosforo .subtabs button{border-radius:0;font-size:1.12rem}
+#desb[aria-expanded="true"]{color:var(--hot);border-color:var(--hot)}
+.task{font:400 1.1rem/1.45 var(--ft);margin:6px 0 10px}
+html.fosforo .task{font-size:1.32rem;line-height:1.12}
+.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.fld>span{color:var(--mute)}
+.fld select,.fld input{border:0;border-bottom:1px solid var(--ink);padding:2px 0;border-radius:0;max-width:230px;text-align:right}
+.fld input{width:6em}
+html.fosforo .fld{font-size:1.25rem}
+.crit{display:flex;gap:8px;margin:6px 0;font-size:.88rem;line-height:1.35}
+.crit b{font-weight:500}
+.crit .ic{width:1em;flex:none}
+.crit.ok .ic{color:var(--ink)}.crit.no .ic,.crit.no b{color:var(--hot)}
+html.fosforo .crit{font-size:1.2rem;line-height:1.05}
+.dw .bt{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%;margin-top:10px}
+.dw .bt:hover{background:var(--ink);color:var(--bg)}
+.placar{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem;margin:6px 0}
+html.fosforo .placar{font-size:1.2rem}
+#gt{font:600 .78rem/1 var(--fm);color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin:4px 0 0}
+html.fosforo #gt{font-size:1.1rem}
+
+.passos{margin:8px 0 12px;padding-left:1.4em;font-size:.84rem;color:var(--mute);line-height:1.5}
+.passos li.feito{color:var(--ink)}.passos li.feito::marker{content:'✓ '}
+.passos li.agora{color:var(--hot)}
+html.fosforo .passos{font-size:1.15rem;line-height:1.1}
+.fb{font-size:.9rem;margin:6px 0;padding-left:10px;border-left:2px solid var(--ink)}
+.fb.no{color:var(--hot);border-color:var(--hot)}
+html.fosforo .fb{font-size:1.25rem}
+@media (max-width:760px){.stage{overflow-x:auto;overflow-y:hidden}#cir{right:auto}.cenas{position:sticky;left:0;top:0;padding:6px 20px 0;width:max-content;max-width:100vw}}
+.ov,.ovg{position:relative}.ov[data-ob]{text-decoration:none}.ovg[data-ob]{border-top:0;padding-top:0}.ov[data-ob]::before,.ovg[data-ob]::before{content:'';position:absolute;left:.07em;right:.07em;top:var(--ot);border-top:1px solid currentColor;pointer-events:none}.ovg[data-ob]::before{left:0;right:0}.ovg{border-top:1px solid currentColor;padding-top:3px}.ov{text-decoration:overline;text-decoration-thickness:1px;text-underline-offset:0;margin:0 .04em}
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl"><a class="volta" href="index.html">← simuladores</a><h1>Decodificador BCD e display de 7 segmentos</h1></div>
+  <div class="ctl">
+    <button class="lk" id="passb" aria-expanded="false" aria-controls="passp">passo a passo</button>
+    <button class="lk" id="desb" aria-expanded="false" aria-controls="desp">desafio</button>
+    <button class="rb" id="calcb" aria-expanded="false" aria-controls="calcp" title="As contas">01</button>
+    <button class="rb" id="helpb" aria-expanded="false" aria-controls="help" title="Como funciona">?</button>
+    <button class="lk" id="fs">tela cheia</button>
+    <button class="lk" id="tema">fósforo</button>
+  </div>
+</header>
+<div class="workspace">
+<main class="stage" id="stage">
+  <nav class="tabs cenas" id="cenas" aria-label="circuito"><button data-v="dec">decodificador</button><button data-v="cas">vários dígitos</button><button data-v="res">resistores</button><button data-v="km">projetar um segmento</button><button data-v="var">varredura</button></nav>
+  <div class="subtabs" id="subtabs" hidden aria-label="modo do circuito"></div>
+  <canvas id="cir" role="img" aria-label="circuito"></canvas>
+  <div class="hint" id="hint"></div>
+</main>
+<footer>
+  <div class="cap"><h2 id="cap-h"></h2><p id="cap-p"></p><ul id="av"></ul><div class="ctx" id="ctx"></div></div>
+  <div class="gbox"><div class="gtop"><div class="tabs" id="gtabs"></div><button class="lk" id="entrar" title="Ver o gráfico em detalhe">entrar no gráfico ⤢</button></div><p id="gleg"></p><canvas id="gr" role="img" aria-label="gráfico"></canvas></div>
+</footer>
+</div>
+<section id="zoom" hidden aria-label="gráfico em detalhe">
+  <div class="zh"><div class="tabs" id="ztabs"></div><button class="rb" id="zx" title="Voltar ao circuito">−</button></div>
+  <p id="zleg"></p>
+  <div class="zc"><canvas id="zg" role="img" aria-label="gráfico em detalhe"></canvas></div>
+  <p class="nota" id="zdica"></p>
+</section>
+<div class="pop" id="pop" hidden role="dialog" aria-label="ajustes do componente"></div>
+<aside class="dw" id="calcp" hidden aria-label="As contas">
+  <div class="hh"><div><small>as contas</small><h2 id="calc-h">Carga</h2></div><button class="lk" id="calc-x">fechar</button></div>
+  <div id="calc-c"></div>
+</aside>
+<aside class="dw" id="passp" hidden aria-label="Passo a passo">
+  <div class="hh"><div><small>passo a passo</small><h2 id="pass-h">Uma conta de cada vez</h2></div><button class="lk" id="pass-x">fechar</button></div>
+  <div id="pass-c"></div>
+</aside>
+<aside class="dw" id="desp" hidden aria-label="Desafio">
+  <div class="hh"><div><small>desafio</small><h2>Sete tarefas</h2></div><button class="lk" id="des-x">fechar</button></div>
+  <div id="des-c"></div>
+</aside>
+<aside class="dw" id="help" hidden aria-label="Como funciona">
+  <div class="hh"><div><small>como funciona</small><h2>Decodificador BCD e display de 7 segmentos</h2></div><button class="lk" id="help-x">fechar</button></div>
+  <h3>Como usar</h3>
+  <p>Clique nos bits de entrada (D C B A) e nas entradas de controle; − e + mudam os números. “Contar de 0 a 15” passa por todos os códigos. O botão 01 mostra as contas.</p>
+  <h3>Decodificador</h3>
+  <p>BCD: cada algarismo em quatro bits, pesos 8, 4, 2 e 1, de 0000 a 1001. O 7448 tem saídas ativas em 1, para display de catodo comum; o 7447, saídas ativas em 0 em coletor aberto, para anodo comum. Exemplo: 0101 acende a, c, d, f e g (o 5). No 7447 e no 7448, o 6 sai sem o a e o 9 sem o d; o 74247 e o 74248 acendem esses segmentos. De 10 a 15, símbolos próprios; o 15 apaga tudo. L<span class="ov">T</span> = 0 acende tudo (teste), B<span class="ov">I</span> = 0 apaga, RB<span class="ov">I</span> = 0 apaga o zero.</p>
+  <h3>Vários dígitos</h3>
+  <p>O RB<span class="ov">O</span> de um dígito vai ao RB<span class="ov">I</span> do seguinte: os zeros à esquerda apagam em cadeia até o primeiro algarismo diferente de zero. Exemplo: 0042 aparece como 42, e 2006 continua 2006.</p>
+  <h3>Resistores</h3>
+  <p>I = (5 − VLED − 0,4) ÷ R. Exemplo: LED vermelho (2 V) e 330 Ω: 2,6 V ÷ 330 Ω = 7,9 mA. Um resistor só no comum divide a corrente entre os segmentos acesos: o 1 brilha mais que o 8.</p>
+  <h3>Projetar um segmento</h3>
+  <p>Cada segmento é uma função de D, C, B e A. Com 10 a 15 como X, os grupos do mapa de Karnaugh crescem e a expressão fica menor.</p>
+  <h3>Varredura</h3>
+  <p>Vários dígitos dividem os fios a a g, e um transistor liga um dígito de cada vez. Exemplo: 4 dígitos a 60 quadros por segundo: cada um fica aceso 1 ÷ 240 = 4,17 ms por vez, e o olho vê todos acesos.</p>
+  <h3>Simplificações</h3>
+  <p class="s">Saída do 7447 em 0 com 0,4 V; quedas típicas dos LEDs por cor; brilho proporcional à corrente. No desafio, contas exatas e 2% de tolerância nos valores calculados.</p>
+  <h3>Vocabulário</h3>
+  <p class="s">BCD · display de 7 segmentos · catodo comum · anodo comum · coletor aberto · L<span class="ov">T</span> (lamp test) · B<span class="ov">I</span> (blanking input) · RB<span class="ov">I</span> e RB<span class="ov">O</span> (ripple blanking) · irrelevante (X) · varredura (multiplexação)</p>
+</aside>
+<script>
+
+'use strict';
+/* ===== MODELO: troque o nome da chave do tema por simulador (ex.: 'tr-tema', 'ci-tema') ===== */
+// mesma chave da página inicial (index.html): o tema escolhido vale para todos os simuladores do site
+const CHAVE_TEMA='sim-tema';
+const $=s=>document.querySelector(s);
+const tema=()=>document.documentElement.classList.contains('fosforo');
+try{if(localStorage.getItem(CHAVE_TEMA)==='fosforo')document.documentElement.className='fosforo';}catch(e){}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const vir=s=>String(s).replace('.',',');
+const sig3=(x,n)=>vir(+x.toPrecision(n||3));
+function si(v,u,n){if(!isFinite(v))return '—';if(Math.abs(v)<1e-13)v=0;const a=Math.abs(v);const P=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+  let m=[1,''];if(a>0)m=P.find(p=>a>=p[0]*.99995)||P[P.length-1];return sig3(v/m[0],n||3)+' '+m[1]+u;}
+const fV=v=>!isFinite(v)?'—':Math.abs(v)<1e-4?'0,00 V':Math.abs(v)<.1?si(v,'V'):vir(Math.abs(v)<10?v.toFixed(2):Math.abs(v)<100?v.toFixed(1):v.toFixed(0))+' V';
+const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v,'H'),fQ=v=>si(v,'C'),fW=v=>si(v,'J'),fHz=v=>si(v,'Hz');
+const fR=r=>r===Infinity?'sem':si(r,'Ω');
+const fE=v=>vir(+v.toFixed(1))+' V';
+const pct=x=>vir(Math.round(x*100))+'%';
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'mΩ':1e-3,'MΩ':1e6,'(número)':1,'ns':1e-9,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
+  'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3,'°C':1,'LSB':1,'dB':1,'código':1,'níveis':1,'%':.01};
+const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
+const nice=x=>{const e=10**Math.floor(Math.log10(x)),m=x/e;return (m<=1?1:m<=2?2:m<=5?5:10)*e;};
+
+/* ---------- listas de valores ---------- */
+const E12=[10,12,15,18,22,27,33,39,47,56,68,82];
+const RLIST=[10,100,1000,10000,100000].flatMap(d=>E12.map(m=>m*d)).filter(r=>r>=100).concat([1e6]);
+const CLIST=[1e-9,1e-8,1e-7,1e-6,1e-5,1e-4,1e-3].flatMap(d=>[1,2.2,4.7].map(m=>+(m*d).toPrecision(3)));
+const ELIST=[];for(let v=1;v<=30.001;v+=.5)ELIST.push(+v.toFixed(1));
+const FLIST=[.1,1,10,100,1000].flatMap(d=>[1,2,5].map(m=>+(m*d).toPrecision(3))).concat([10000]);
+const PWMF=[50,100,245,490,980,2000,5000,10000,20000,50000];
+const LLIST=[.01,.022,.047,.1,.22,.47,1];
+const RLR=[10,22,47,70,100,120,220,400,470,1000];
+const CPLIST=[1e-10,4.7e-10,1e-9,4.7e-9];
+const ACLIST=[1e-8,2.2e-8,4.7e-8,1e-7,2.2e-7,4.7e-7,1e-6,2e-6,2.2e-6,4.7e-6,1e-5,2.2e-5,4.7e-5,1e-4,2.2e-4,4.7e-4,1e-3];
+const ALLIST=[.001,.0022,.0047,.01,.015,.022,.047,.1,.22,.47];
+const VTLIST=[6.3,10,16,25,35,50,63,100];
+const ix=(L,v)=>{let b=0,bd=1e99;L.forEach((x,i)=>{const d=x>0&&v>0?Math.abs(Math.log(x/v)):Math.abs(x-v)*1e3;if(d<bd){bd=d;b=i;}});return b;};
+
+/* ---------- linha do tempo de um capacitor ---------- */
+// Cada manobra abre um trecho: vC tende a vf com constante tau a partir de v0. A corrente sai da fonte do trecho (vs) pelo R do trecho.
+const linha=()=>({t:0,segs:[],win:null,tEv:null});
+const vSeg=(s,t)=>s.tau===Infinity?s.v0:s.tau<=0?s.vf:s.vf+(s.v0-s.vf)*Math.exp(-(t-s.t0)/s.tau);
+const iSeg=(s,t)=>s.ifix!==undefined?s.ifix:s.R===Infinity?0:(s.vs-vSeg(s,t))/s.R;
+function segEm(o,t){const S_=o.segs;if(!S_.length)return null;let lo=0,hi=S_.length-1;if(t<S_[0].t0)return null;while(lo<hi){const m=(lo+hi+1)>>1;if(S_[m].t0<=t)lo=m;else hi=m-1;}return S_[lo];}
+const vEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?vSeg(s,Math.max(t,s.t0)):0;};
+const iEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?iSeg(s,Math.max(t,s.t0)):0;};
+function trecho(o,p,v0){const v=v0!==undefined?v0:vEm(o,o.t);const s=Object.assign({t0:o.t,v0:v},p);if(s.tau===Infinity)s.vf=v;
+  const L=o.segs;if(L.length&&L[L.length-1].t0>=o.t)L.pop();L.push(s);
+  if(L.length>6000){const lim=o.t-(o.win?o.win.W:0)*1.6;let n=0;while(n<L.length-2&&L[n+1].t0<lim)n++;if(n)L.splice(0,n);}}
+// manobra: nova janela se a anterior acabou ou se a escala mudou muito
+function manobra(o,W){if(!o.win||o.t>=o.win.t0+o.win.W)o.win={t0:o.t,W};o.tEv=o.t;}
+const desde=o=>o.tEv==null?0:o.t-o.tEv;
+
+/* ---------- desenho: base ---------- */
+function cores(){const f=tema();return {ink:f?'#2fdc62':'#111',mute:f?'#1c9447':'#8c8c8c',dim:f?'#0f5a28':'#d6d6d6',band:f?'#062312':'#f4f4f4',hot:f?'#c9ffd8':'#ff3d00',bg:f?'#020a04':'#fff',
+  carga:f?'rgba(201,255,216,':'rgba(255,61,0,',lamp:f?'#c9ffd8':'#ffc400',mono:f?'VT323,monospace':'"DM Mono",ui-monospace,monospace',text:f?'VT323,monospace':'"Instrument Serif",Georgia,serif',fs:f?1.28:1,f};}
+let C=cores();
+
+/* barra de negação: A̅ e (A · B)̅ viram barra desenhada (canvas) ou span com overline (HTML) */
+function ovPartes(s){const b=[],m=[],gr=[];for(const c of s){if(c==='\u0305'){const n=b.length;if(!n)continue;if(b[n-1]==='}'){const i=b.lastIndexOf('{');if(i>=0){b.splice(n-1,1);b.splice(i,1);m.splice(n-1,1);m.splice(i,1);gr.push([i,n-3]);}}else if(b[n-1]===')'){let d=0,i=n-1;for(;i>=0;i--){if(b[i]===')')d++;else if(b[i]==='('){d--;if(!d)break;}}if(i>=0)gr.push([i+1,n-2]);}else m[n-1]=1;}else b.push(c);}return {b,m,gr};}
+function ovTxt(g,s,x,y,maxw){const {b,m,gr}=ovPartes(s),t=b.join(''),W=g.measureText(t).width,al=g.textAlign,sc=maxw&&W>maxw?maxw/W:1;
+  const x0=al==='center'?x-W*sc/2:al==='right'||al==='end'?x-W*sc:x,hz=parseFloat(g.font)||12;g.save();g.translate(x0,y);g.scale(sc,1);g.textAlign='left';g.fillText(t,0,0);
+  g.strokeStyle=g.fillStyle;g.lineWidth=Math.max(1,hz/14);g.setLineDash([]);const yb=-hz*.56,gap=hz*.08,X=i=>g.measureText(t.slice(0,i)).width;
+  const traco=(i,j,yy)=>{g.beginPath();g.moveTo(X(i)+gap,yy);g.lineTo(X(j+1)-gap,yy);g.stroke();};
+  m.forEach((v,i)=>{if(v)traco(i,i,yb);});gr.forEach(([i,j])=>{const tem=m.slice(i,j+1).some(Boolean);traco(i,j,tem?yb-hz*.16:yb);});g.restore();}
+const ovEsc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function ovH(h){h=String(h);if(h.indexOf('\u0305')<0)return h;
+  h=h.replace(/(<option[^>]*>)([^<]*)(<\/option>)/g,(q,a,t,c)=>a+t.replace(/\{([^{}]*)\}\u0305/g,"$1'").replace(/\(([^()]*)\)\u0305/g,"($1)'").replace(/(\S)\u0305/g,"$1'")+c);
+  h=h.replace(/\{([^{}<>]*)\}\u0305/g,'<span class="ov">$1</span>');h=h.replace(/\(([^()<>]*)\)\u0305/g,(q,a)=>'(<span class="'+(a.indexOf('\u0305')>=0?'ovg':'ov')+'">'+a+'</span>)');return h.replace(/([^\s<>;])\u0305/g,'<span class="ov">$1</span>');}
+const ovT=t=>ovH(ovEsc(t));
+// barra no HTML presa à linha de base (não depende da altura da fonte nem do espaçamento entre linhas)
+const ovCx=document.createElement('canvas').getContext('2d');
+function ovFix(){document.querySelectorAll('.ov,.ovg').forEach(e=>{if(!e.getClientRects().length)return;const z=document.createElement('i');z.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline';e.appendChild(z);
+  const d=z.getBoundingClientRect().top-e.getClientRects()[0].top;z.remove();const cs=getComputedStyle(e),fz=parseFloat(cs.fontSize)||14;ovCx.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const cap=ovCx.measureText('H').actualBoundingBoxAscent||fz*.7,gap=Math.max(1.5,fz*.09),extra=e.classList.contains('ovg')?Math.max(3,fz*.16):0;
+  e.style.setProperty('--ot',(d-cap-gap-extra)+'px');e.dataset.ob='1';});}
+{let pend=0;const ob=new MutationObserver(()=>agenda()),liga=()=>ob.observe(document.body,{childList:true,subtree:true,characterData:true}),
+  agenda=()=>{if(pend)return;pend=1;requestAnimationFrame(()=>{pend=0;ob.disconnect();ovFix();ob.takeRecords();liga();});};
+  liga();document.addEventListener('toggle',agenda,true);document.addEventListener('click',()=>setTimeout(agenda,30),true);addEventListener('resize',agenda);if(document.fonts){document.fonts.addEventListener('loadingdone',agenda);document.fonts.ready.then(agenda);}agenda();}
+function mk(g){return {
+  T:(s,x,y,sz,col,al,f,maxw)=>{g.font=`${sz*C.fs}px ${f||C.mono}`;g.fillStyle=col||C.ink;g.textAlign=al||'center';g.textBaseline='middle';if(String(s).indexOf('\u0305')>=0){ovTxt(g,String(s),x,y,maxw);return;}if(maxw){const w=g.measureText(s).width;if(w>maxw){g.save();g.translate(x,y);g.scale(maxw/w,1);g.fillText(s,0,0);g.restore();return;}}g.fillText(s,x,y);},
+  L:(p,col,lw,dash)=>{g.strokeStyle=col;g.lineWidth=lw||1.6;g.setLineDash(dash||[]);g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([]);},
+  P:(x,y,r,col)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=col;g.fill();},
+  B:(x,y,w,h)=>{g.fillStyle=C.bg;g.fillRect(x,y,w,h);}};}
+function prep(cv,vw,vh){const w=cv.getBoundingClientRect().width||600,k=Math.min(1.2,w/vw),h=Math.round(vh*k),d=Math.min(2,devicePixelRatio||1);cv.style.height=h+'px';
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  const g=cv.getContext('2d');g.setTransform(d*k,0,0,d*k,(w-vw*k)/2*d,0);g.fillStyle=C.bg;g.fillRect(-2000,-10,6000,4000);return g;}
+let HIT=[],TR={k:1,ox:0,oy:0},HOV=null,SEL=null;
+function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas').offsetHeight||24)+(sub&&!sub.hidden?(sub.offsetHeight||28)+16:10);
+  // no celular a cena fica larga e rola de lado, para o texto do esquema continuar legível
+  if(matchMedia('(max-width:760px)').matches){const w=Math.max(st.clientWidth,860),h=Math.round(tp+w/vw*vh+64);cv.style.width=w+'px';if(Math.abs(st.offsetHeight-h)>2)st.style.height=h+'px';}
+  else{if(st.style.height)st.style.height='';cv.style.width='';cv.style.height='';}
+  const r=cv.getBoundingClientRect(),W=r.width||800,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
+const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+const casa=(a,r)=>a&&a.k===r.k;
+function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
+  g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
+
+/* ---------- componentes ---------- */
+function resZ(g,x0,y0,x1,y1,col){const n=6,dx=(x1-x0)/n,dy=(y1-y0)/n,len=Math.hypot(x1-x0,y1-y0),nx=-(y1-y0)/len*7,ny=(x1-x0)/len*7;
+  g.strokeStyle=col||C.ink;g.lineWidth=1.6;g.beginPath();g.moveTo(x0,y0);for(let i=0;i<n;i++){g.lineTo(x0+dx*(i+.25)+nx,y0+dy*(i+.25)+ny);g.lineTo(x0+dx*(i+.75)-nx,y0+dy*(i+.75)-ny);}g.lineTo(x1,y1);g.stroke();}
+// calor no resistor: fundo laranja proporcional a P ÷ Pnominal
+function resH(g,u,x,y,calor){u.B(x-40,y-11,80,22);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-38,y-10,76,20);g.globalAlpha=1;}resZ(g,x-36,y,x+36,y);u.L([[x-40,y],[x-36,y]],C.ink);u.L([[x+36,y],[x+40,y]],C.ink);}
+function resV(g,u,x,y,calor){u.B(x-11,y-40,22,80);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-10,y-38,20,76);g.globalAlpha=1;}resZ(g,x,y-36,x,y+36);u.L([[x,y-40],[x,y-36]],C.ink);u.L([[x,y+36],[x,y+40]],C.ink);}
+// bateria vertical: placa longa (positivo) em cima
+function fonteV(g,u,x,y,txt,sub){u.B(x-24,y-18,48,36);u.L([[x-20,y-6],[x+20,y-6]],C.ink,2);u.L([[x-10,y+6],[x+10,y+6]],C.ink,5);u.T('+',x+26,y-14,13,C.mute);
+  u.T(txt,x-30,y-6,15,C.ink,'right');if(sub)u.T(sub,x-30,y+12,12,C.mute,'right');}
+function chaveH(g,u,x1,x2,y,fech,lab,sub){u.B(x1-3,y-30,x2-x1+6,36);u.P(x1,y,3.6,C.ink);u.P(x2,y,3.6,C.ink);
+  if(fech)u.L([[x1,y],[x2,y]],C.ink,2.6);else u.L([[x1,y],[x2-6,y-24]],C.ink,2.6);u.T(lab,(x1+x2)/2,y+18,14,C.ink);if(sub)u.T(sub,(x1+x2)/2,y+34,11.5,fech?C.hot:C.mute);}
+// capacitor com as placas horizontais, num fio vertical; frac é a carga relativa, para pintar entre as placas
+function capV(g,u,x,y,frac,pol){const w=44,gp=7;u.B(x-w/2-4,y-gp-4,w+8,2*gp+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-w/2+3,y-gp+2,w-6,2*gp-4);}
+  u.L([[x-w/2,y-gp],[x+w/2,y-gp]],C.ink,3);if(pol){g.beginPath();g.moveTo(x-w/2,y+gp+3);g.quadraticCurveTo(x,y+gp-5,x+w/2,y+gp+3);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-w/2-8,y-gp-6,13,C.ink);}
+  else u.L([[x-w/2,y+gp],[x+w/2,y+gp]],C.ink,3);
+  const n=Math.round(5*a);for(let k=0;k<n;k++){const xx=x-w/2+6+k*(w-12)/4;u.T(frac>0?'+':'−',xx,y-gp-8,10,C.hot);u.T(frac>0?'−':'+',xx,y+gp+9,10,C.hot);}}
+function capH(g,u,x,y,frac,pol){const h=44,gp=7;u.B(x-gp-4,y-h/2-4,2*gp+8,h+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-gp+2,y-h/2+3,2*gp-4,h-6);}
+  u.L([[x-gp,y-h/2],[x-gp,y+h/2]],C.ink,3);if(pol){g.beginPath();g.moveTo(x+gp+3,y-h/2);g.quadraticCurveTo(x+gp-5,y,x+gp+3,y+h/2);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-gp-8,y-h/2-6,13,C.ink);}
+  else u.L([[x+gp,y-h/2],[x+gp,y+h/2]],C.ink,3);}
+function bobV(g,u,x,y0,y1){u.B(x-12,y0,24,y1-y0);const n=4,h=(y1-y0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x,y0);for(let k=0;k<n;k++)g.arc(x,y0+h*k+h/2,h/2,-Math.PI/2,Math.PI/2,false);g.stroke();}
+function bobH(g,u,x0,x1,y){u.B(x0,y-14,x1-x0,16);const n=4,w=(x1-x0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x0,y);for(let k=0;k<n;k++)g.arc(x0+w*k+w/2,y,w/2,Math.PI,0,false);g.stroke();}
+// diodo vertical com o catodo para cima; zener com o catodo para baixo
+function diodoV(g,u,x,y){u.B(x-12,y-12,24,24);g.beginPath();g.moveTo(x-10,y+9);g.lineTo(x+10,y+9);g.lineTo(x,y-8);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-10,y-8],[x+10,y-8]],C.ink,1.8);}
+function zenerV(g,u,x,y){u.B(x-14,y-12,28,24);g.beginPath();g.moveTo(x-10,y-8);g.lineTo(x+10,y-8);g.lineTo(x,y+9);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-14,y+5],[x-10,y+9],[x+10,y+9],[x+14,y+13]],C.ink,1.8);}
+function tbj(g,u,x,y,morto){g.beginPath();g.arc(x,y,24,0,7);g.fillStyle=morto?C.band:C.bg;g.fill();g.strokeStyle=morto?C.hot:C.ink;g.lineWidth=1.6;g.stroke();
+  u.L([[x-8,y-13],[x-8,y+13]],C.ink,3);u.L([[x-30,y],[x-8,y]],C.ink,1.6);u.L([[x-8,y-6],[x+10,y-20],[x+10,y-30]],C.ink,1.6);u.L([[x-8,y+6],[x+10,y+20],[x+10,y+30]],C.ink,1.6);
+  const a=Math.atan2(10,14),bx=x+8,by=y+18;g.beginPath();g.moveTo(bx,by);g.lineTo(bx-8*Math.cos(a-.45),by-8*Math.sin(a-.45));g.lineTo(bx-8*Math.cos(a+.45),by-8*Math.sin(a+.45));g.closePath();g.fillStyle=C.ink;g.fill();}
+function lampada(g,u,x,y,on){if(on){const gr=g.createRadialGradient(x,y,4,x,y,46);gr.addColorStop(0,C.lamp);gr.addColorStop(1,C.f?'rgba(201,255,216,0)':'rgba(255,196,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,46,0,7);g.fill();}
+  g.beginPath();g.arc(x,y,16,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-11,y-11],[x+11,y+11]],on?C.lamp:C.ink,1.6);u.L([[x-11,y+11],[x+11,y-11]],on?C.lamp:C.ink,1.6);}
+function vazio(g,u,x,y,w,h,t){g.setLineDash([4,4]);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();g.setLineDash([]);u.T(t,x+w/2,y+h/2,10.5,C.mute,'center',C.mono,w-6);}
+// caixa de um gerador: ícone da onda conforme o ciclo ativo
+function caixaG(g,u,x,y,w,h,tit,D,on,linhas){g.strokeStyle=C.ink;g.lineWidth=1.6;u.B(x,y,w,h);g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();u.T(tit,x+w/2,y+16,15,C.mute,'center',C.text);
+  const x0=x+14,x1=x+w-14,yb=y+50,yt=y+32,n=3,p=(x1-x0)/n,pts=[[x0,yb]];if(D>=1)pts.push([x0,yt],[x1,yt]);else if(D<=0)pts.push([x1,yb]);else for(let k=0;k<n;k++){const a=x0+k*p;pts.push([a,yb],[a,yt],[a+p*D,yt],[a+p*D,yb]);}pts.push([x1,yb]);
+  u.L(pts,on?C.hot:C.mute,1.8);(linhas||[]).forEach((l,i)=>u.T(l,x+w/2,y+70+i*17,i?12:14,i?C.mute:C.ink,'center',C.mono,w-8));}
+// rótulos: nome em cima, valores embaixo; corrente nos fios em laranja
+const F1=14,F2=12.5;
+function lab(u,x,y,linhas,al,mw){linhas.filter(Boolean).forEach((l,i)=>{const [t,k]=Array.isArray(l)?l:[l,i?'v':'n'];u.T(t,x,y+i*17,i===0?F1:F2,k==='h'?C.hot:k==='n'?C.ink:C.mute,al||'left',C.mono,mw||190);});}
+function cur(u,x,y,i,seta,al){if(!(Math.abs(i)>1e-9))return;u.T(`${seta} ${fI(Math.abs(i))}`,x,y,F2,C.hot,al||'left');}
+function leituras(u,x,y,w,linhas){linhas.filter(Boolean).forEach(([a,b,q],i)=>{const yy=y+i*21;u.T(a,x,yy,12.5,C.mute,'left',C.mono,w*.52);u.T(b,x+w,yy,13,q?C.hot:C.ink,'right',C.mono,w*.44);});}
+// pontos de corrente: andam pelo fio com velocidade proporcional à corrente relativa
+const FX={};let dtR=0;
+function fluxo(g,key,pts,rel){if(!isFinite(rel)||Math.abs(rel)<.004)return;const sp=24;FX[key]=((FX[key]||0)+Math.sign(rel)*Math.min(1,Math.sqrt(Math.abs(rel)))*80*dtR)%sp;
+  let L=0;const seg=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(l);L+=l;}
+  g.fillStyle=C.hot;g.globalAlpha=.85;for(let s=((FX[key]%sp)+sp)%sp;s<L;s+=sp){let r=s,i=0;while(i<seg.length-1&&r>seg[i]){r-=seg[i];i++;}const f=r/seg[i],a=pts[i],b=pts[i+1];g.beginPath();g.arc(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,2.4,0,7);g.fill();}g.globalAlpha=1;}
+
+/* ---------- gráficos ---------- */
+// GB é a área do gráfico. No rodapé ele é pequeno; em "entrar no gráfico" o mesmo gráfico abre grande, com grade e leitura sob o mouse.
+let GB={},ZM={on:false,mx:null,my:null},ZT={k:1,ox:0,oy:0};
+function prepZoom(cv){const r=cv.getBoundingClientRect(),W=r.width||900,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const vw=980,vh=Math.max(380,Math.min(640,vw*H/W)),k=Math.min(W/vw,H/vh),ox=(W-vw*k)/2,oy=(H-vh*k)/2;ZT={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return {g,vh};}
+function quadroG(){if(ZM.on){const {g,vh}=prepZoom($('#zg'));GB={x0:96,x1:950,yT:40,yB:vh-62,det:true,mx:ZM.mx,my:ZM.my};return g;}
+  GB={x0:62,x1:470,yT:24,yB:226,det:false,mx:null,my:null};return prep($('#gr'),480,262);}
+const leg=t=>{$(ZM.on?'#zleg':'#gleg').innerHTML=ovT(t);};
+const fs=()=>GB.det?12.5:10;
+const dentroX=()=>GB.det&&GB.mx!=null&&GB.mx>=GB.x0&&GB.mx<=GB.x1&&GB.my>=GB.yT-10&&GB.my<=GB.yB;
+function caixa(g,u,linhas,x,y){linhas=linhas.filter(Boolean);g.font=`${13*C.fs}px ${C.mono}`;const w=Math.max(...linhas.map(l=>g.measureText(l.t||l).width))+20,h=linhas.length*20+12;
+  let bx=x+18,by=y-h-12;if(bx+w>GB.x1)bx=x-18-w;if(by<GB.yT-6)by=y+14;if(by+h>GB.yB)by=GB.yB-h;
+  g.fillStyle=C.bg;g.fillRect(bx,by,w,h);g.strokeStyle=C.ink;g.lineWidth=1;g.strokeRect(bx,by,w,h);linhas.forEach((l,n)=>u.T(l.t||l,bx+10,by+16+n*20,13,l.c||C.ink,'left'));}
+function etiqueta(g,u,t,x,y,al,col){const z=GB.det?13:11;g.font=`${z*C.fs}px ${C.mono}`;const w=g.measureText(t).width,x0=al==='right'?x-w:al==='center'?x-w/2:x;g.fillStyle=C.bg;g.globalAlpha=.88;g.fillRect(x0-3,y-9,w+6,18);g.globalAlpha=1;u.T(t,x,y,z,col||C.hot,al||'left');}
+// interpolação numa série ordenada pelo tempo
+function valEm(pts,t){if(!pts.length)return NaN;let lo=0,hi=pts.length-1;if(t<pts[0][0]||t>pts[hi][0])return NaN;while(hi-lo>1){const m=(lo+hi)>>1;if(pts[m][0]<=t)lo=m;else hi=m;}const a=pts[lo],b=pts[hi];return b[0]===a[0]?b[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}
+// amostra uma função no tempo, com pontos extras nas manobras (para os degraus ficarem retos)
+function amostra(ta,tb,n,fn,quebras,ini){if(ini!==undefined)ta=Math.max(ta,ini);if(!(tb>ta))return [];const ts=[];for(let k=0;k<=n;k++)ts.push(ta+(tb-ta)*k/n);const e=(tb-ta)*1e-7;
+  (quebras||[]).forEach(t=>{if(t>ta&&t<tb){ts.push(t-e,t);}});ts.sort((a,b)=>a-b);return ts.map(t=>[t,fn(t)]);}
+const quebrasDe=(o,ta,tb)=>o.segs.filter(s=>s.t0>ta&&s.t0<tb).map(s=>s.t0);
+const ini=o=>o.segs.length?o.segs[0].t0:Infinity;
+/* gráfico no tempo, com um ou dois painéis empilhados que dividem o eixo do tempo
+   p: {lab,un,min,max,ser:[{n,c,d,pts}],refs:[{y,t}]} · o.mk: marcas de τ a partir de um instante */
+function plotT(o){const g=quadroG(),u=mk(g),np=o.panels.length,gap=GB.det?40:26,H=(GB.yB-GB.yT-gap*(np-1))/np,X=t=>GB.x0+(t-o.t0)/o.W*(GB.x1-GB.x0);
+  const dt=nice(o.W/(GB.det?10:5)),off=o.zero===undefined?o.t0:o.zero;
+  o.panels.forEach((p,k)=>{const yT=GB.yT+k*(H+gap),yB=yT+H,Y=v=>yB-(v-p.min)/(p.max-p.min)*H;p.Y=Y;p.yT=yT;p.yB=yB;
+    if(GB.det){g.strokeStyle=C.f?'#0a3a1a':'#ececec';g.lineWidth=1;g.beginPath();for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);g.moveTo(x,yT);g.lineTo(x,yB);}for(let q=1;q<4;q++){const y=yT+q*H/4;g.moveTo(GB.x0,y);g.lineTo(GB.x1,y);}g.stroke();}
+    u.L([[GB.x0,yT],[GB.x0,yB],[GB.x1,yB]],C.mute,1);if(p.min<0&&p.max>0)u.L([[GB.x0,Y(0)],[GB.x1,Y(0)]],C.dim,1);
+    const nt=GB.det||np===1?4:2;for(let q=0;q<=nt;q++){const v=p.min+q*(p.max-p.min)/nt;u.T(p.fy?p.fy(v):si(v,p.un,2),GB.x0-6,Y(v),fs(),C.mute,'right');}
+    u.T(p.lab,GB.x0+6,yT-(GB.det?14:9),GB.det?13:10.5,C.mute,'left',C.text);
+    g.save();g.beginPath();g.rect(GB.x0,yT-4,GB.x1-GB.x0,H+8);g.clip();
+    (p.refs||[]).forEach(r=>{const y=Y(r.y);u.L([[GB.x0,y],[GB.x1,y]],r.c||C.mute,1,[4,4]);if(r.t&&GB.det)etiqueta(g,u,r.t,GB.x1-4,y-9,'right',r.c||C.mute);});
+    p.ser.forEach(s=>{if(s.pts.length<2)return;u.L(s.pts.map(q=>[X(q[0]),Y(q[1])]),s.c,s.w||(GB.det?2:1.7),s.d);});
+    p.ser.forEach(s=>{const q=s.pts[s.pts.length-1];if(q&&o.ponto)u.P(X(q[0]),Y(q[1]),GB.det?4.5:3.4,s.c);});
+    g.restore();
+    let lx=GB.x1;[...p.ser].reverse().forEach(s=>{if(!s.n)return;g.font=`${(GB.det?13:10.5)*C.fs}px ${C.mono}`;const w=g.measureText(s.n).width;lx-=w+(GB.det?30:22);u.L([[lx,yT-(GB.det?14:9)],[lx+(GB.det?16:12),yT-(GB.det?14:9)]],s.c,2,s.d);u.T(s.n,lx+(GB.det?20:15),yT-(GB.det?14:9),GB.det?13:10.5,s.c,'left');});});
+  for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);if(x<GB.x0-1)continue;u.T((o.fx||fT)(Math.abs(t)<dt*1e-6?0:t),x,GB.yB+(GB.det?16:12),fs(),C.mute);}
+  u.T(o.xlab||'t',GB.x1,GB.yB+(GB.det?36:26),GB.det?13:10.5,C.mute,'right',C.text);
+  if(o.mk){const m=o.mk;for(let k=1;k<=5;k++){const x=X(m.t+k*m.tau);if(x>GB.x1)break;u.L([[x,GB.yT],[x,GB.yB]],C.dim,1,[3,4]);u.T(k+'τ',x+3,GB.yT+6,fs(),C.mute,'left');}
+    if(m.y!=null){const p=o.panels[0],y=p.Y(m.y);u.L([[X(m.t),y],[GB.x1,y]],C.dim,1,[6,4]);etiqueta(g,u,m.yt,GB.x1-4,y-9,'right',C.mute);}}
+  (o.notas||[]).forEach(nt=>{const p=o.panels[nt.p||0];etiqueta(g,u,nt.t,Math.min(GB.x1-4,Math.max(GB.x0+4,X(nt.x)+(nt.dx||0))),Math.max(p.yT+8,p.Y(nt.y)+(nt.dy||0)),nt.al||'left',nt.c||C.hot);});
+  if(o.vazio)u.T(o.vazio,(GB.x0+GB.x1)/2,o.panels[0].yT+(o.panels[0].yB-o.panels[0].yT)/2,GB.det?16:12,C.mute,'center',C.text);
+  if(dentroX()){const t=o.t0+(GB.mx-GB.x0)/(GB.x1-GB.x0)*o.W,x=GB.mx;u.L([[x,GB.yT],[x,GB.yB]],C.mute,1);
+    const lin=[{t:(o.xlab||'t')+' = '+(o.fx||fT)(t-off)}];o.panels.forEach(p=>p.ser.forEach(s=>{const v=valEm(s.pts,t);if(isFinite(v))lin.push({t:`${s.n||p.lab} = ${p.fy?p.fy(v):si(v,p.un,4)}`,c:s.c});}));if(lin.length>1)caixa(g,u,lin,x,GB.my);}
+  return g;}
+
+const serV=(n,c,pts,d)=>({n,c,pts,d});
+/* ---------- ajustes do componente ---------- */
+const bt=(a,v,t,on,extra)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}"${extra||''}>${t}</button>`;
+const seg=(a,ops,cur)=>`<div class="seg">${ops.map(([v,t])=>bt(a,v,t,String(v)===String(cur))).join('')}</div>`;
+const sel=(a,ops,cur,k)=>`<select data-a="${a}"${k!==undefined?` data-k="${k}"`:''}>${ops.map(([v,t])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`).join('')}</select>`;
+const row=(l,h)=>`<div class="row"><span>${l}</span>${h}</div>`;
+const topo=(sm,t)=>`<div class="ph"><div><small>${sm}</small><h3>${t}</h3></div><button class="lk" data-a="fecha">fechar</button></div>`;
+const nota=t=>`<p class="nota">${t}</p>`;
+function lst(k,l){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);return row(l,`<div class="stp"><button data-a="ld" data-k="${k}" data-d="-1" aria-label="menos"${i<=0?' disabled':''}>−</button><b>${fm(o[f])}</b><button data-a="ld" data-k="${k}" data-d="1" aria-label="mais"${i>=L.length-1?' disabled':''}>+</button></div>`)
+  +row('',`<input type="range" data-a="lv" data-k="${k}" min="0" max="${L.length-1}" value="${i}" aria-label="${l}">`);}
+const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v=>bt('set',v,fm(v),near(o[f],v),` data-k="${k}"`)).join('')}</div>`;};
+/* ---------- controles visíveis na cena (Paulo: tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
+   btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
+   btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
+function btn(g,u,k,x,y,w,h,txt,on,dis){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
+  u.T(txt,x+w/2,y+h/2,13,dis?C.dim:on?C.hot:C.ink,'center',C.mono,w-14);if(!dis)hit('b:'+k,x,y,w,h);}
+function pills(g,u,k,x,y,w,ops,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');const n=ops.length,bw=(w-(n-1)*6)/n;ops.forEach(([v,t,on,dis],i)=>btn(g,u,k+'-'+v,x+i*(bw+6),y,bw,28,t,on,dis));}
+function stpDes(g,u,x,y,w,lab,val,k1,k2,d1,d2){u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,30);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,30,15);g.stroke();
+  u.T('−',x+17,y+15,18,d1?C.dim:C.ink);u.T('+',x+w-17,y+15,18,d2?C.dim:C.ink);u.T(val,x+w/2,y+15,14,C.ink,'center',C.mono,w-76);if(!d1)hit(k1,x,y,34,30);if(!d2)hit(k2,x+w-34,y,34,30);}
+const stp=(g,u,k,x,y,w,lab,val)=>stpDes(g,u,x,y,w,lab,val,'b:'+k+'-','b:'+k+'+');
+function stpPK(g,u,k,x,y,w,lab){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);stpDes(g,u,x,y,w,lab,fm(o[f]),'pk:'+k+':-1','pk:'+k+':1',i<=0,i>=L.length-1);}
+function btnPop(g,u,k,x,y,w,txt,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,28);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,28,6);g.stroke();
+  u.T(txt,x+12,y+14,13,C.ink,'left',C.mono,w-36);u.T('▾',x+w-14,y+14,13,C.mute);hit(k,x,y,w,28);}
+
+const agora=()=>performance.now()/1000;
+const SL={};
+function slider(g,u,k,x,y,w,val,min,max,passo,col,lab,set){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');
+  btn(g,u,k+'-',x,y,30,28,'−',false,val<=min);btn(g,u,k+'+',x+w-30,y,30,28,'+',false,val>=max);
+  const a=x+46,b=x+w-46,xx=a+(b-a)*(val-min)/(max-min),yy=y+14;u.L([[a,yy],[b,yy]],C.dim,4);if(val>min)u.L([[a,yy],[xx,yy]],col,4);
+  g.beginPath();g.arc(xx,yy,9,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=col;g.lineWidth=2;g.stroke();hit('arr:'+k,a-10,y,b-a+20,28);SL['arr:'+k]={a,b,min,max,passo,set};}
+function arrastaSL(k,p){const s=SL[k];if(!s||!k.startsWith('arr:'))return false;if(p){const f=Math.max(0,Math.min(1,(p.x-s.a)/(s.b-s.a)));s.set(+(Math.round((s.min+f*(s.max-s.min))/s.passo)*s.passo).toFixed(3));}return true;}
+const passoSL=(v,d,min,max,passo)=>Math.max(min,Math.min(max,+(v+d*passo).toFixed(3)));
+const CAMPO={};
+const PFX={p:1e-12,n:1e-9,u:1e-6,'µ':1e-6,m:1e-3,k:1e3,K:1e3,M:1e6,G:1e9,T:1e12};
+function parseSI(s,pref){s=String(s).trim().replace(/\s+/g,'').replace(/−/g,'-');if(pref!==false){const c=s.match(/^(\d+)([RrkKMm])(\d+)/);if(c){const mult={R:1,r:1,k:1e3,K:1e3,M:1e6,m:1e-3}[c[2]];return parseFloat(c[1]+'.'+c[3])*mult;}}
+  const m=s.match(/^([+-]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][+-]?\d+)?)(.*)$/);if(!m)return NaN;const v=parseFloat(m[1].replace(',','.'));const p=m[2].charAt(0);
+  if(pref!==false&&p&&PFX[p]!==undefined)return v*PFX[p];return v;}
+function campo(g,u,k,x,y,w,h,txt,ativo,set,pref){g.fillStyle=C.bg;g.beginPath();g.roundRect(x,y,w,h,7);g.fill();g.strokeStyle=ativo?C.hot:C.ink;g.lineWidth=ativo?2:1.2;g.stroke();
+  u.T(txt,x+w-10,y+h/2,Math.min(18,h*.5),ativo?C.hot:C.ink,'right',C.mono,w-34);u.T('✎',x+12,y+h/2,12,C.mute,'left');hit('b:ed-'+k,x,y,w,h);CAMPO[k]={x,y,w,h,set,pref};}
+function editar(k){const f=CAMPO[k];if(!f)return;document.querySelectorAll('input.campo-ed').forEach(e=>{e._fim=true;e.remove();});const cv=$('#cir').getBoundingClientRect(),inp=document.createElement('input');inp.className='campo-ed';inp.inputMode='decimal';inp.placeholder='digite e tecle Enter';
+  Object.assign(inp.style,{position:'fixed',left:(cv.left+TR.ox+f.x*TR.k)+'px',top:(cv.top+TR.oy+f.y*TR.k)+'px',width:(f.w*TR.k)+'px',height:(f.h*TR.k)+'px',font:`${Math.max(13,15*TR.k)}px 'DM Mono',monospace`,textAlign:'right',zIndex:60,border:'2px solid '+C.hot,background:C.bg,color:C.ink,borderRadius:'7px',padding:'0 10px',boxSizing:'border-box'});
+  document.body.appendChild(inp);inp.focus();
+  const fim=ok=>{if(inp._fim)return;inp._fim=true;const v=inp.value;if(inp.isConnected)inp.remove();if(ok&&v.trim()){if(f.pref==='txt')f.set(NaN,v);else{const n=parseSI(v,f.pref);if(isFinite(n))f.set(n,v);}}atualiza();};
+  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')fim(true);else if(e.key==='Escape')fim(false);});inp.addEventListener('blur',()=>fim(true));}
+
+function porta(t,v){const a=v.reduce((s,x)=>s&x,1),o=v.reduce((s,x)=>s|x,0),x=v.reduce((s,y)=>s^y,0);return {NOT:1-v[0],BUF:v[0],AND:a,OR:o,NAND:1-a,NOR:1-o,XOR:x,XNOR:1-x}[t];}
+const bitsDe=(k,n)=>Array.from({length:n},(_,i)=>(k>>(n-1-i))&1);
+const nega=t=>['NOT','NAND','NOR','XNOR'].includes(t);
+const base=t=>({NOT:'BUF',NAND:'AND',NOR:'OR',XNOR:'XOR'}[t]||t);
+function portaSim(g,u,t,x,y,h,n,iec,cor,txt){const w=h*1.15,b=base(t),bol=nega(t)?h*.09:0,ins=[],c=cor||C.ink;g.lineWidth=Math.max(1.4,h/40);g.strokeStyle=c;g.fillStyle=C.bg;n=b==='BUF'?1:n;
+  for(let i=0;i<n;i++)ins.push([x,n===1?y:y-h*.3+i*(h*.6/(n-1))]);
+  if(iec){g.beginPath();g.rect(x,y-h/2,w*.8,h);g.fill();g.stroke();u.T({AND:'&',OR:'≥1',XOR:'=1',BUF:'1'}[b],x+w*.4,y-h*.18,h*.3,c);if(bol){g.beginPath();g.moveTo(x+w*.8,y-bol*1.4);g.lineTo(x+w*.8+bol*2,y);g.lineTo(x+w*.8,y);g.stroke();}
+    const xo=x+w*.8+bol*2;ins.forEach(p=>u.L([[p[0]-8,p[1]],[p[0],p[1]]],c,g.lineWidth));return {ins:ins.map(p=>[p[0]-8,p[1]]),out:[xo,y],w:xo-x};}
+  g.beginPath();
+  if(b==='AND'){g.moveTo(x,y-h/2);g.lineTo(x+w*.5,y-h/2);g.arc(x+w*.5,y,h/2,-Math.PI/2,Math.PI/2);g.lineTo(x,y+h/2);g.closePath();}
+  else if(b==='BUF'){g.moveTo(x,y-h/2);g.lineTo(x+w*.85,y);g.lineTo(x,y+h/2);g.closePath();}
+  else{const x0=b==='XOR'?x+h*.12:x;g.moveTo(x0,y-h/2);g.quadraticCurveTo(x0+w*.55,y-h/2,x0+w*.95,y);g.quadraticCurveTo(x0+w*.55,y+h/2,x0,y+h/2);g.quadraticCurveTo(x0+w*.25,y,x0,y-h/2);g.closePath();}
+  g.fill();g.stroke();if(b==='XOR'){g.beginPath();g.moveTo(x,y-h/2);g.quadraticCurveTo(x+w*.25,y,x,y+h/2);g.stroke();}
+  const xr=b==='AND'?x+w*.5+h/2:b==='BUF'?x+w*.85:(b==='XOR'?x+h*.12:x)+w*.95;
+  if(bol){g.beginPath();g.arc(xr+bol,y,bol,0,7);g.fill();g.stroke();}
+  // entradas encostam na curva do OR
+  const ent=ins.map(([px,py])=>{if(b==='OR'||b==='XOR'){const tt=(py-(y-h/2))/h,dx=2*tt*(1-tt)*w*.25*2*.5;return [px+dx+(b==='XOR'?h*.12:0),py];}return [px,py];});
+  ent.forEach((p,i)=>{if(p[0]!==ins[i][0])u.L([[ins[i][0]-8,p[1]],[p[0],p[1]]],c,g.lineWidth);else u.L([[p[0]-8,p[1]],[p[0],p[1]]],c,g.lineWidth);});
+  if(txt)u.T(txt,x+w*.35,y,h*.18,C.mute);
+  return {ins:ins.map(p=>[p[0]-8,p[1]]),out:[xr+bol*2,y],w:xr+bol*2-x};}
+const corV=v=>v?C.hot:C.ink;
+function exprT(g,u,txt,x,y,z,cor,al){u.T(txt,x,y,z,cor,al==='left'?'left':'center',C.mono);}
+function chave(g,u,k,x,y,nome,v,dis){g.strokeStyle=C.ink;g.lineWidth=1.4;g.beginPath();g.roundRect(x-22,y-14,44,28,14);g.fillStyle=v?(C.f?'#0f5a28':'#ffd9cc'):C.bg;g.fill();g.stroke();g.beginPath();g.arc(v?x+8:x-8,y,9,0,7);g.fillStyle=v?C.hot:C.mute;g.fill();
+  u.T(nome,x-32,y,15,C.ink,'right');u.T(String(v),x,y+26,12,v?C.hot:C.mute);if(!dis)hit('b:'+k,x-24,y-16,48,32);}
+function led(g,u,x,y,on,r){r=r||13;if(on){g.save();g.globalAlpha=.35;g.fillStyle=C.f?C.hot:'#ff3b3b';g.beginPath();g.arc(x,y,r+8,0,7);g.fill();g.restore();}g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=on?(C.f?C.hot:'#ff3b3b'):C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.4;g.stroke();}
+function gTempo(n,linhas,atual,legT){const g=quadroG(),u=mk(g),N=2**n,R=linhas.length,h=(GB.yB-GB.yT)/R,wu=(GB.x1-GB.x0)/N;
+  linhas.forEach(([nome,f],r)=>{const y0=GB.yT+r*h,hi=y0+h*.2,lo=y0+h*.8;u.T(nome,GB.x0-6,(hi+lo)/2,fs(),C.mute,'right');u.L([[GB.x0,y0+h],[GB.x1,y0+h]],C.dim,.6);
+    const pts=[];for(let k=0;k<N;k++){const v=f(k);pts.push([GB.x0+k*wu,v?hi:lo],[GB.x0+(k+1)*wu,v?hi:lo]);}u.L(pts,r===R-1?C.hot:C.ink,GB.det?2:1.4);});
+  if(atual>=0){g.fillStyle=C.f?'rgba(201,255,216,.12)':'rgba(255,61,0,.08)';g.fillRect(GB.x0+atual*wu,GB.yT,wu,GB.yB-GB.yT);}
+  for(let k=0;k<N;k++)u.T(bitsDe(k,n).join(''),GB.x0+(k+.5)*wu,GB.yB+(GB.det?14:10),fs(),k===atual?C.hot:C.mute);leg(legT);}
+function avalia(c,inp){const val=Object.assign({},inp);c.p.forEach(p=>{val[p.id]=porta(p.t,p.ins.map(i=>val[i]));});return val;}
+function tabelaCirc(c){const n=c.ent.length,L=[];for(let k=0;k<2**n;k++){const b=bitsDe(k,n),inp={};c.ent.forEach((e,i)=>inp[e]=b[i]);const v=avalia(c,inp);L.push(b.concat(c.p.filter(p=>!c.out.includes(p.id)).map(p=>v[p.id]),c.out.map(o=>v[o])));}return L;}
+const colsCirc=c=>c.ent.concat(c.p.filter(p=>!c.out.includes(p.id)).map(p=>p.id),c.out);
+function desenhaCirc(g,u,c,inp,esc,chaveK){const v=avalia(c,inp),n=c.ent.length,ys=c.ent.map((e,i)=>n===1?210:90+i*(240/(n-1))),h=64,pos={},bus={};
+  const ext={};c.ent.forEach((e,i)=>ext[e]=[ys[i],ys[i]]);c.p.forEach(p=>{const nIn=p.t==='NOT'?1:p.ins.length;p.ins.forEach((s_,j)=>{if(ext[s_]){const yy=nIn===1?p.y:p.y-h*.3+j*(h*.6/(nIn-1));ext[s_][0]=Math.min(ext[s_][0],yy);ext[s_][1]=Math.max(ext[s_][1],yy);}});});
+  c.ent.forEach((e,i)=>{chave(g,u,chaveK+i,70,ys[i],e,inp[e],esc);bus[e]=120+i*28;u.L([[92,ys[i]],[bus[e],ys[i]]],corV(inp[e]),1.4);u.L([[bus[e],ext[e][0]],[bus[e],ext[e][1]]],corV(inp[e]),1.4);u.P(bus[e],ys[i],3,corV(inp[e]));pos[e]={x:bus[e]};});
+  const fios=[];c.p.forEach(p=>{const nIn=p.t==='NOT'?1:p.ins.length,r=portaSim(g,u,p.t,p.x,p.y,h,nIn,false,v[p.id]&&!esc?C.hot:C.ink);pos[p.id]={out:r.out};
+    const uniq=p.t==='NOT'?[p.ins[0]]:p.ins;uniq.forEach((s,j)=>{const [tx,ty]=r.ins[Math.min(j,r.ins.length-1)],col=corV(esc&&!c.ent.includes(s)?0:v[s]);
+      if(c.ent.includes(s)){u.L([[bus[s],ty],[tx,ty]],col,1.4);u.P(bus[s],ty,3,col);}
+      else{const o=pos[s].out,xm=(o[0]+tx)/2;u.L([[o[0],o[1]],[xm,o[1]],[xm,ty],[tx,ty]],col,1.4);if(p.ins.filter(z=>z===s).length>1)u.P(xm,ty,3,col);}
+      if(!c.ent.includes(s)&&!esc)u.T(`${s} = ${v[s]}`,(pos[s].out[0]+tx)/2+6,ty-10,10.5,C.mute,'left');});
+  });
+  c.out.forEach((o,i)=>{const p=pos[o].out,ly=c.out.length===1?p[1]:p[1];u.L([[p[0],p[1]],[730,p[1]]],corV(esc?0:v[o]),1.8);led(g,u,750,ly,esc?0:v[o]);u.T(`${o} = ${esc?'?':v[o]}`,790,ly,14,v[o]&&!esc?C.hot:C.ink,'left');});
+  return v;}
+function kDe(c,inp){return c.ent.reduce((s,e)=>s*2+inp[e],0);}
+function autoIn(st,c){if(!st.auto)return;const k=Math.floor(agora()-st.t0)%(2**c.ent.length);bitsDe(k,c.ent.length).forEach((b,i)=>st.in[c.ent[i]]=b);}
+const escG=()=>{const g=quadroG(),u=mk(g);u.T('valores escondidos durante a tarefa',(GB.x0+GB.x1)/2,(GB.yT+GB.yB)/2,GB.det?16:12,C.mute,'center',C.text);leg('Responda pela tabela-verdade.');};
+function tabelaG(g,u,cols,L,at,cw){const x=GB.x0-30,y=GB.yT,rh=Math.min(GB.det?34:22,(GB.yB-GB.yT)/(L.length+1)),z=GB.det?15:11.5;cols.forEach((c,j)=>u.T(c,x+j*cw+cw/2,y,z,C.mute));
+  L.forEach((l,i)=>{const yy=y+(i+1)*rh;if(i===at){g.fillStyle=C.f?'#0f5a28':'#ffe1d6';g.fillRect(x,yy-rh/2,cols.length*cw,rh);}l.forEach((v,j)=>u.T(String(v),x+j*cw+cw/2,yy,z,v===1?C.hot:C.ink));});}
+function bitBox(g,u,k,x,y,v,esc,lab,labL,txt){const on=v&&!esc;g.strokeStyle=on?C.hot:C.mute;g.lineWidth=1.2;g.fillStyle=on?(C.f?'#0f5a28':'#ffe1d6'):C.bg;g.beginPath();g.roundRect(x-13,y-13,26,26,4);g.fill();g.stroke();
+  u.T(esc?'?':(txt||String(v)),x,y+1,txt&&txt.length>1?12:15,on?C.hot:C.ink);if(lab)u.T(lab,x,y-22,10.5,C.mute);if(labL)u.T(labL,x-20,y,12,C.mute,'right');if(k&&!esc)hit('b:'+k,x-14,y-14,28,28);}
+// bloco em trapézio: lado largo à esquerda (mux) ou à direita (demux); devolve as posições dos pinos
+function trapezio(g,u,x,yc,w,H,largo,on){const y0=yc-H/2,ins=H*.2;g.strokeStyle=on===false?C.dim:C.ink;g.lineWidth=1.8;g.fillStyle=C.bg;g.beginPath();
+  if(largo==='e'){g.moveTo(x,y0);g.lineTo(x+w,y0+ins);g.lineTo(x+w,y0+H-ins);g.lineTo(x,y0+H);}else{g.moveTo(x,y0+ins);g.lineTo(x+w,y0);g.lineTo(x+w,y0+H);g.lineTo(x,y0+H-ins);}
+  g.closePath();g.fill();g.stroke();
+  const baixo=xx=>largo==='e'?y0+H-ins*(xx-x)/w:y0+H-ins+ins*(xx-x)/w,cima=xx=>largo==='e'?y0+ins*(xx-x)/w:y0+ins-ins*(xx-x)/w;return {y0,baixo,cima};}
+/* ---------- mapa de Karnaugh (do simulador 24) ---------- */
+const VARS=['D','C','B','A'];
+/* ---------- função ---------- */
+// out[m] = 0, 1 ou 2 (X, irrelevante); m com A como bit mais significativo
+const KF={n:4,out:Array(16).fill(0),modo:'sop',ver:99,sel:-1};
+const nM=()=>2**KF.n;
+const minterms=()=>KF.out.map((v,i)=>v===1?i:-1).filter(i=>i>=0),dontc=()=>KF.out.map((v,i)=>v===2?i:-1).filter(i=>i>=0),zeros=()=>KF.out.map((v,i)=>v===0?i:-1).filter(i=>i>=0);
+const bitsM=(m,n)=>Array.from({length:n},(_,k)=>(m>>(n-1-k))&1);
+/* ---------- simplificação (para até 4 variáveis, por enumeração) ---------- */
+const cobre=(c,x)=>(x&c.m)===(c.v&c.m);
+const nLit=(c,n)=>{let k=0;for(let i=0;i<n;i++)if((c.m>>i)&1)k++;return k;};
+function minimiza(out,n,pos){const alvo=pos?0:1,N=2**n,ok=x=>out[x]===alvo||out[x]===2,req=[];for(let x=0;x<N;x++)if(out[x]===alvo)req.push(x);
+  if(!req.length)return {termos:[],const:pos?1:0};if(req.length+out.filter(v=>v===2).length===N)return {termos:[],const:pos?0:1};
+  const imp=[];for(let m=0;m<N;m++)for(let v=0;v<N;v++){if((v&~m)!==0)continue;const c={m,v};let tudo=true,algum=false;for(let x=0;x<N;x++)if(cobre(c,x)){if(!ok(x)){tudo=false;break;}if(out[x]===alvo)algum=true;}if(tudo&&algum)imp.push(c);}
+  const primos=imp.filter(c=>!imp.some(d=>d!==c&&(d.m&c.m)===d.m&&d.m!==c.m&&(c.v&d.m)===(d.v&d.m)));
+  const ess=[];req.forEach(x=>{const cs=primos.filter(c=>cobre(c,x));if(cs.length===1&&!ess.includes(cs[0]))ess.push(cs[0]);});
+  const falta=req.filter(x=>!ess.some(c=>cobre(c,x))),resto=primos.filter(c=>!ess.includes(c));let melhor=null;
+  if(falta.length){const P=resto.length;for(let k=1;k<=Math.min(P,6)&&!melhor;k++){const idx=Array.from({length:k},(_,i)=>i);while(true){const sel=idx.map(i=>resto[i]);if(falta.every(x=>sel.some(c=>cobre(c,x)))){const cst=sel.reduce((s,c)=>s+nLit(c,n),0);if(!melhor||cst<melhor.cst)melhor={sel,cst};}
+      let i=k-1;while(i>=0&&idx[i]===P-k+i)i--;if(i<0)break;idx[i]++;for(let j=i+1;j<k;j++)idx[j]=idx[j-1]+1;}}}
+  const termos=ess.concat(melhor?melhor.sel:[]);termos.sort((a,b)=>nLit(a,n)-nLit(b,n)||b.v-a.v);termos.forEach(c=>c.ess=ess.includes(c));return {termos,primos,const:null};}
+const OV='\u0305';
+function termo(c,n,pos){const L=[];for(let k=0;k<n;k++){const b=n-1-k;if((c.m>>b)&1){const um=(c.v>>b)&1;L.push(pos?(um?VARS[k]+OV:VARS[k]):(um?VARS[k]:VARS[k]+OV));}}if(!L.length)return pos?'0':'1';return pos?(L.length>1?'('+L.join(' + ')+')':L[0]):L.join('');}
+function exprMin(r,n,pos){if(r.const!==null)return `S = ${r.const}`;const t=r.termos.map(c=>termo(c,n,pos));return 'S = '+(pos?t.join(' · '):t.join(' + '));}
+function canonica(n){const m=minterms();if(!m.length)return 'S = 0';return 'S = '+m.map(x=>termo({m:2**n-1,v:x},n,false)).join(' + ');}
+const sol=()=>minimiza(KF.out,KF.n,KF.modo==='pos');
+/* ---------- geometria do mapa ---------- */
+const GRAY={1:[0,1],2:[0,1,3,2]};
+function eixos(n){const nr=n===4?2:1,nc=n-nr;return {nr,nc,rows:GRAY[nr],cols:GRAY[nc],rv:VARS.slice(0,nr).join(''),cv:VARS.slice(nr,n).join('')};}
+const mDe=(e,r,c)=>(e.rows[r]<<e.nc)|e.cols[c];
+const binS=(v,b)=>v.toString(2).padStart(b,'0');
+const CORG=['#ff3d00','#1f6fd1','#12a03a','#8a2be2','#c98a00','#d1127a'],CORGF=['#c9ff8a','#7fd7ff','#2fdc62','#e0a6ff','#ffd27f','#ff8ac9'];
+const corG=i=>(C.f?CORGF:CORG)[i%6];
+function mapa(g,u,x0,y0,cw,opt){opt=opt||{};const n=KF.n,e=eixos(n),R=e.rows.length,Cc=e.cols.length;
+  u.T(`${e.rv} \\ ${e.cv}`,x0-8,y0-14,Math.max(10,cw*.2),C.mute,'right');
+  e.cols.forEach((c,j)=>u.T(binS(c,e.nc),x0+j*cw+cw/2,y0-14,Math.max(10,cw*.22),C.ink));e.rows.forEach((r,i)=>u.T(binS(r,e.nr),x0-14,y0+i*cw+cw/2,Math.max(10,cw*.22),C.ink,'right'));
+  for(let i=0;i<R;i++)for(let j=0;j<Cc;j++){const m=mDe(e,i,j),v=KF.out[m],x=x0+j*cw,y=y0+i*cw,hl=opt.atual===m;
+    g.fillStyle=hl?(C.f?'#0f5a28':'#ffe1d6'):C.bg;g.fillRect(x,y,cw,cw);g.strokeStyle=C.ink;g.lineWidth=1.2;g.strokeRect(x,y,cw,cw);
+    u.T(opt.esc?'?':v===2?'X':String(v),x+cw/2,y+cw/2+2,cw*.38,v===1?C.hot:v===2?C.mute:C.ink);if(cw>=40)u.T(String(m),x+cw-6,y+cw-9,Math.max(9,cw*.16),C.mute,'right');
+    if(opt.clic)hit('b:cel-'+m,x,y,cw,cw);}
+  if(opt.grupos)opt.grupos.forEach((c,gi)=>grupo(g,x0,y0,cw,e,c,gi,opt.sel===gi));
+  return e;}
+// um grupo pode atravessar as bordas: desenha cada pedaço contínuo
+function corridas(idx,L){const s=idx.slice().sort((a,b)=>a-b),run=[];let cur=[s[0]];for(let k=1;k<s.length;k++){if(s[k]===s[k-1]+1)cur.push(s[k]);else{run.push(cur);cur=[s[k]];}}run.push(cur);
+  if(run.length>1&&run[0][0]===0&&run[run.length-1].slice(-1)[0]===L-1)return run.map(r=>({a:r[0],b:r[r.length-1],abreE:r[0]===0,abreD:r[r.length-1]===L-1}));return run.map(r=>({a:r[0],b:r[r.length-1]}));}
+function grupo(g,x0,y0,cw,e,c,gi,sel){const R=e.rows.length,Cc=e.cols.length,ri=[],ci=[];for(let i=0;i<R;i++)if(e.rows.some(()=>true)&&[...Array(Cc).keys()].some(j=>cobre(c,mDe(e,i,j))))ri.push(i);for(let j=0;j<Cc;j++)if([...Array(R).keys()].some(i=>cobre(c,mDe(e,i,j))))ci.push(j);
+  const ins=4+gi*4,cor=corG(gi);g.save();g.strokeStyle=cor;g.lineWidth=sel?4:2.6;g.fillStyle=cor;
+  corridas(ri,R).forEach(rr=>corridas(ci,Cc).forEach(cc=>{const x=x0+cc.a*cw+ins,y=y0+rr.a*cw+ins,w=(cc.b-cc.a+1)*cw-2*ins,h=(rr.b-rr.a+1)*cw-2*ins;g.globalAlpha=sel?.18:.08;g.beginPath();g.roundRect(x,y,w,h,cw*.3);g.fill();g.globalAlpha=1;g.beginPath();g.roundRect(x,y,w,h,cw*.3);g.stroke();}));
+  g.restore();}
+
+/* ===================== DECODIFICADOR BCD E DISPLAY DE 7 SEGMENTOS =====================
+   Abas: decodificador (7448, 7447, 74248, 74247, LT, BI e RBI) · vários dígitos (apagar zeros em cadeia) · resistores · projetar um segmento (Karnaugh com X) · varredura. */
+const S={cena:'dec',sub:{},g:{},real:false,pausa:false,des:null,congela:false};
+const oc=()=>!!(S.des&&!S.des.done&&!S.des.last),q=s=>oc()?'?':s;
+const esc_=()=>oc()&&!!(S.des.items[S.des.k]||{}).esconde;
+const VW=900;
+const bin=(v,n)=>(v>>>0).toString(2).padStart(n,'0').slice(-n);
+const SEGN=['a','b','c','d','e','f','g'];
+// tabela do 7448 (saídas ativas em 1), de 0 a 15; o 74248 acende a no 6 e d no 9
+const T48=['1111110','0110000','1101101','1111001','0110011','1011011','0011111','1110000','1111111','1110011','0001101','0011001','0100011','1001011','0001111','0000000'];
+const CHIPS={'7448':{ativo:1,rab:false,disp:'catodo comum'},'7447':{ativo:0,rab:false,disp:'anodo comum'},'74248':{ativo:1,rab:true,disp:'catodo comum'},'74247':{ativo:0,rab:true,disp:'anodo comum'}};
+function tabSeg(chip,v){let t=T48[v];if(CHIPS[chip].rab){if(v===6)t='1011111';if(v===9)t='1111011';}return [...t].map(Number);}
+// lt, bi, rbi: entradas ativas em 0 (1 = inativa)
+function decodifica(chip,v,lt,bi,rbi){if(!bi)return {seg:Array(7).fill(0),rbo:0,modo:'apagado (BI = 0)'};if(!lt)return {seg:Array(7).fill(1),rbo:1,modo:'teste (LT = 0)'};
+  if(v===0&&!rbi)return {seg:Array(7).fill(0),rbo:0,modo:'zero apagado (RBI = 0)'};return {seg:tabSeg(chip,v),rbo:1,modo:v>9?'código fora do BCD':''};}
+const nivel=(chip,on)=>CHIPS[chip].ativo?on:1-on;
+const LEDON='#ff2a1a';
+// display de 7 segmentos; brilho de 0 a 1 por segmento
+function disp7(g,u,cx,cy,h,seg,br){const w=h*.56,t=h*.12,hw=w/2,hh=h/2,dd=t*.5,P=[];
+  const hz=(x1,x2,y)=>[[x1+dd,y],[x1+dd*2,y-t/2],[x2-dd*2,y-t/2],[x2-dd,y],[x2-dd*2,y+t/2],[x1+dd*2,y+t/2]],vt=(x,y1,y2)=>[[x,y1+dd],[x+t/2,y1+dd*2],[x+t/2,y2-dd*2],[x,y2-dd],[x-t/2,y2-dd*2],[x-t/2,y1+dd*2]];
+  P.push(hz(cx-hw,cx+hw,cy-hh),vt(cx+hw,cy-hh,cy),vt(cx+hw,cy,cy+hh),hz(cx-hw,cx+hw,cy+hh),vt(cx-hw,cy,cy+hh),vt(cx-hw,cy-hh,cy),hz(cx-hw,cx+hw,cy));
+  g.fillStyle=C.f?'#06140a':'#f6f6f6';g.strokeStyle=C.dim;g.lineWidth=1;g.beginPath();g.roundRect(cx-hw-t*1.6,cy-hh-t*1.6,w+t*3.2,h+t*3.2,6);g.fill();g.stroke();
+  P.forEach((p,k)=>{const b=br?br[k]:(seg[k]?1:0);g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=C.f?'#0d2614':'#e6e6e6';g.fill();
+    if(b>0.01){g.save();g.globalAlpha=Math.min(1,b);g.fillStyle=LEDON;g.shadowColor=LEDON;g.shadowBlur=h*.06*b;g.fill();g.restore();}});
+  return {w:w+t*3.2,h:h+t*3.2};}
+const simb=v=>v<10?String(v):['símbolo do 10','símbolo do 11','símbolo do 12','símbolo do 13','símbolo do 14','apagado'][v-10];
+
+/* ===================== ABA 1: DECODIFICADOR ===================== */
+const DC={chip:'7448',v:7,lt:1,bi:1,rbi:1,auto:false,t0:0};
+function cenaDec(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),ch=CHIPS[DC.chip];HIT=[];
+  if(DC.auto)DC.v=Math.floor((agora()-DC.t0)/.9)%16;
+  const R=decodifica(DC.chip,DC.v,DC.lt,DC.bi,DC.rbi);
+  if(!esc){pills(g,u,'ch',20,22,600,Object.keys(CHIPS).map(k=>[k,`${k} · ${CHIPS[k].disp}`,DC.chip===k]),'');btn(g,u,'auto',636,22,244,28,DC.auto?'parar a contagem':'contar de 0 a 15',DC.auto);}
+  // entradas
+  const xc=190,xr=330,yp=[118,160,202,244],nomes=['A (1)','B (2)','C (4)','D (8)'];
+  for(let k=0;k<4;k++){const v=(DC.v>>k)&1;bitBox(g,u,'bi-'+k,90,yp[k],v,false,null,nomes[k]);u.L([[103,yp[k]],[xc,yp[k]]],corV(v),1.3);u.T(['A','B','C','D'][k],xc+8,yp[k],11,C.mute,'left');}
+  [['lt','LT̅',300],['bi','BI̅/RBO',342],['rbi','RBI̅',384]].forEach(([k,n,y])=>{const v=DC[k];bitBox(g,u,'c-'+k,90,y,v,false,null,n);u.L([[103,y],[xc,y]],corV(v),1.3);u.T(n,xc+8,y,11,C.mute,'left');});
+  if(!esc)stpDes(g,u,20,436,150,'código (decimal)',String(DC.v),'b:v-','b:v+',DC.v<=0,DC.v>=15);
+  g.strokeStyle=C.ink;g.lineWidth=1.8;g.fillStyle=C.bg;g.beginPath();g.rect(xc,92,xr-xc,314);g.fill();g.stroke();u.T(DC.chip,(xc+xr)/2,282,15,C.ink);u.T(ch.ativo?'saídas ativas em 1':'saídas ativas em 0',(xc+xr)/2,302,9.5,C.mute);
+  if(!esc&&DC.bi&&!R.rbo)u.T('RBO = 0',xc+8,362,10,C.hot,'left');
+  // saídas, resistores e display
+  const ys=SEGN.map((s,k)=>110+k*42),xd=650;
+  SEGN.forEach((s,k)=>{const y=ys[k],on=R.seg[k],lv=nivel(DC.chip,on);u.T(s,xr-8,y,11,C.mute,'right');
+    u.L([[xr,y],[410,y]],esc?C.ink:on?C.hot:C.ink,1.4);u.T(esc?'?':String(lv),xr+14,y-9,10.5,on&&!esc?C.hot:C.mute,'left');resH(g,u,450,y,false);u.L([[490,y],[548,y]],esc?C.ink:on?C.hot:C.ink,1.4);u.T(s,556,y,11,C.mute,'left');});
+  u.T('7 × 330 Ω',450,ys[6]+26,10.5,C.mute);
+  disp7(g,u,xd+40,236,230,esc?Array(7).fill(0):R.seg);
+  // pino comum
+  const yc=400;u.L([[xd+40,372],[xd+40,yc]],C.ink,1.4);
+  if(ch.ativo){u.L([[xd+24,yc],[xd+56,yc]],C.ink,2);u.L([[xd+30,yc+6],[xd+50,yc+6]],C.ink,1.6);u.L([[xd+36,yc+12],[xd+44,yc+12]],C.ink,1.2);u.T('comum no 0 V (catodo comum)',xd+40,yc+32,11,C.mute);}
+  else{u.L([[xd+26,yc],[xd+54,yc]],C.ink,2);u.T('+5 V',xd+40,yc+16,11,C.ink);u.T('comum no +5 V (anodo comum)',xd+40,yc+36,11,C.mute);}
+  if(!esc){u.T(`D C B A = ${bin(DC.v,4)} → ${R.modo||simb(DC.v)}`,450,470,14,C.ink,'center',C.mono,820);
+    u.T(ch.ativo?'saída em 1 empurra corrente para o segmento':'saída em 0 puxa a corrente do segmento (coletor aberto)',450,496,11,C.mute,'center',C.mono,820);}
+  desenhaSel(g);}
+function botaoDec(k){if(k.startsWith('ch-'))DC.chip=k.slice(3);else if(k==='auto'){DC.auto=!DC.auto;DC.t0=agora()-DC.v*.9;}
+  else if(k.startsWith('bi-')){DC.v^=1<<+k.slice(3);DC.auto=false;}else if(k.startsWith('c-'))DC[k.slice(2)]^=1;
+  else if(k==='v-'){DC.v=Math.max(0,DC.v-1);DC.auto=false;}else if(k==='v+'){DC.v=Math.min(15,DC.v+1);DC.auto=false;}}
+function gDec(){if(esc_())return escG();const g=quadroG(),u=mk(g),L=[];for(let v=0;v<16;v++){const s=tabSeg(DC.chip,v).map(x=>nivel(DC.chip,x));L.push([bin(v,4)].concat(s).concat([v<10?String(v):v===15?'—':'?']));}
+  tabelaG(g,u,['DCBA'].concat(SEGN).concat(['']),L,DC.v,(GB.x1-GB.x0+30)/9.2);leg(`Níveis nas saídas do ${DC.chip}: ${CHIPS[DC.chip].ativo?'1 acende':'0 acende'}. De 10 a 15, o chip mostra símbolos próprios; o 15 apaga tudo.`);}
+
+/* ===================== ABA 2: VÁRIOS DÍGITOS (RBI e RBO em cadeia) ===================== */
+const CS={n:42,zeros:1,lt:1,bi:1};
+function cadeia(){const d=[3,2,1,0].map(i=>Math.floor(CS.n/10**i)%10),R=[];let rbi=CS.zeros?0:1;
+  for(let i=0;i<4;i++){const ult=i===3,r=decodifica('7448',d[i],CS.lt,CS.bi,ult?1:rbi);R.push({d:d[i],rbi:ult?1:rbi,rbo:r.rbo,seg:r.seg});rbi=r.rbo;}return R;}
+function cenaCas(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),R=cadeia();HIT=[];
+  if(!esc){stpDes(g,u,20,30,200,'número',String(CS.n).padStart(4,'0'),'b:n-','b:n+',CS.n<=0,CS.n>=9999);btn(g,u,'n10',236,30,90,30,'× 10',false);btn(g,u,'nd',336,30,90,30,'÷ 10',false);
+    btn(g,u,'zeros',442,30,250,30,CS.zeros?'apagar zeros à esquerda: sim':'apagar zeros à esquerda: não',!!CS.zeros);}
+  const X=i=>180+i*170;
+  R.forEach((r,i)=>{const x=X(i);disp7(g,u,x,170,140,esc?Array(7).fill(0):r.seg);
+    g.strokeStyle=C.ink;g.lineWidth=1.6;g.fillStyle=C.bg;g.beginPath();g.rect(x-50,300,100,64);g.fill();g.stroke();u.T('7448',x,316,12,C.ink);u.T(`DCBA ${bin(r.d,4)}`,x,336,10.5,C.mute);u.T(['milhar','centena','dezena','unidade'][i],x,354,10,C.mute);
+    u.L([[x,300],[x,258]],C.ink,1.6,[3,3]);
+    // RBI à esquerda, RBO à direita
+    const vi=r.rbi,vo=r.rbo;u.T('RBI̅',x-46,388,10,C.mute,'left');u.T('RBO̅',x+46,388,10,C.mute,'right');
+    if(i<3){const xn=X(i+1);u.L([[x+40,364],[x+40,410],[xn-40,410],[xn-40,364]],corV(esc?1:vo),1.4);u.T(esc?'?':String(vo),(x+xn)/2,424,11,vo||esc?C.ink:C.hot);}});
+  u.L([[X(0)-40,364],[X(0)-40,410],[X(0)-100,410]],corV(CS.zeros?0:1),1.4);u.T(CS.zeros?'0':'1',X(0)-108,410,11,CS.zeros?C.hot:C.ink,'right');
+  u.T('+5 V',X(3)-40,444,10,C.mute);u.L([[X(3)-40,364],[X(3)-40,432]],C.ink,1,[3,3]);
+  if(!esc)u.T(CS.zeros?'cada dígito só apaga o zero se o da esquerda também estiver apagado: o RBO de um vai ao RBI do seguinte':'com o RBI do primeiro em 1, nenhum zero é apagado',450,476,11,C.mute,'center',C.mono,840);
+  if(!esc)u.T('a unidade tem RBI = 1 fixo: o número 0 aparece como 0, e não como display vazio',450,498,11,C.mute,'center',C.mono,840);
+  desenhaSel(g);}
+function botaoCas(k){if(k==='n-')CS.n=Math.max(0,CS.n-1);else if(k==='n+')CS.n=Math.min(9999,CS.n+1);else if(k==='n10')CS.n=Math.min(9999,CS.n*10)%10000;else if(k==='nd')CS.n=Math.floor(CS.n/10);else if(k==='zeros')CS.zeros^=1;}
+function gCas(){if(esc_())return escG();const g=quadroG(),u=mk(g),R=cadeia(),L=R.map((r,i)=>[['milhar','centena','dezena','unidade'][i],String(r.d),String(r.rbi),String(r.rbo),r.seg.some(Boolean)?'aceso':'apagado']);
+  tabelaG(g,u,['dígito','valor','RBI̅','RBO̅','display'],L,-1,(GB.x1-GB.x0+30)/5);leg('Um zero só é apagado quando chega RBI = 0; nesse caso o chip devolve RBO = 0 para o dígito seguinte. O primeiro algarismo diferente de zero quebra a cadeia.');}
+
+/* ===================== ABA 3: RESISTORES ===================== */
+const CORES=[['vermelho',2.0],['amarelo',2.1],['verde',2.2],['azul',3.0],['branco',3.1]];
+const RVAL=[100,150,180,220,270,330,390,470,560,680,820,1000];
+const RS={cor:0,r:5,modo:'seg',v:8};
+const VCC=5,VOL=.4;
+function corrente(){const vf=CORES[RS.cor][1],R=RVAL[RS.r],it=Math.max(0,(VCC-vf-VOL)/R),n=tabSeg('7447',RS.v).filter(Boolean).length;return {vf,R,it,n,iseg:RS.modo==='seg'?it:it/n,itot:RS.modo==='seg'?it*n:it};}
+function cenaRes(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),K=corrente();HIT=[];
+  if(!esc){pills(g,u,'cor',20,22,500,CORES.map(([n],k)=>[k,n,RS.cor===k]),'cor do LED');stpDes(g,u,540,21,170,'resistor',`${RVAL[RS.r]} Ω`,'b:r-','b:r+',RS.r<=0,RS.r>=RVAL.length-1);}
+  if(!esc)pills(g,u,'modo',20,80,500,[['seg','um resistor por segmento',RS.modo==='seg'],['com','um resistor só, no comum',RS.modo==='com']],'ligação');
+  // circuito de um segmento (anodo comum + 7447)
+  const x=200;u.T('+5 V',x,130,13,C.ink);u.L([[x,140],[x,170]],C.ink,1.5);
+  if(RS.modo==='com'){resV(g,u,x,210,false);u.T(`${RVAL[RS.r]} Ω (no comum)`,x+30,210,11,C.mute,'left');u.L([[x,250],[x,270]],C.ink,1.5);}else u.L([[x,170],[x,270]],C.ink,1.5);
+  // LED
+  g.strokeStyle=C.ink;g.lineWidth=1.6;g.fillStyle=LEDON;g.beginPath();g.moveTo(x-12,270);g.lineTo(x+12,270);g.lineTo(x,290);g.closePath();g.globalAlpha=Math.min(1,K.iseg/.012);g.fill();g.globalAlpha=1;g.stroke();u.L([[x-12,290],[x+12,290]],C.ink,1.8);
+  u.T(`LED ${CORES[RS.cor][0]}, ${vir(K.vf.toFixed(1))} V`,x+24,280,11,C.mute,'left');
+  if(RS.modo==='seg'){u.L([[x,290],[x,310]],C.ink,1.5);resV(g,u,x,350,false);u.T(`${RVAL[RS.r]} Ω`,x+30,350,11,C.mute,'left');u.L([[x,390],[x,410]],C.ink,1.5);}else u.L([[x,290],[x,410]],C.ink,1.5);
+  g.strokeStyle=C.ink;g.lineWidth=1.6;g.strokeRect(x-60,410,120,40);u.T('saída a do 7447',x,424,10.5,C.mute);u.T('em 0: 0,4 V',x,440,10.5,C.ink);
+  u.T(esc?'I = ?':`I = ${fI(K.iseg)} por segmento`,x,486,14,C.hot);
+  // display com brilho
+  const br=tabSeg('7447',RS.v).map(s=>s?Math.min(1,K.iseg/.010):0);disp7(g,u,640,226,200,null,esc?Array(7).fill(0):br);
+  if(!esc)stpDes(g,u,555,404,170,'algarismo',String(RS.v),'b:v-','b:v+',RS.v<=0,RS.v>=9);
+  if(!esc)u.T(RS.modo==='seg'?`${K.n} segmentos acesos, cada um com ${fI(K.iseg)}`:`${K.n} segmentos dividem ${fI(K.it)}: ${fI(K.iseg)} em cada`,640,468,12,C.ink,'center',C.mono,420);
+  if(!esc&&K.iseg>.024)u.T('acima de 24 mA: passa do limite da saída do 74LS47',640,494,11,C.hot,'center',C.mono,420);
+  else if(!esc&&RS.modo==='com')u.T('o brilho muda com o algarismo: o 1 fica forte e o 8, fraco',640,494,11,C.hot,'center',C.mono,420);
+  desenhaSel(g);}
+function botaoRes(k){if(k.startsWith('cor-'))RS.cor=+k.slice(4);else if(k.startsWith('modo-'))RS.modo=k.slice(5);else if(k==='r-')RS.r=Math.max(0,RS.r-1);else if(k==='r+')RS.r=Math.min(RVAL.length-1,RS.r+1);
+  else if(k==='v-')RS.v=Math.max(0,RS.v-1);else if(k==='v+')RS.v=Math.min(9,RS.v+1);}
+function gRes(){if(esc_())return escG();const g=quadroG(),u=mk(g),vf=CORES[RS.cor][1],R=RVAL[RS.r],it=Math.max(0,(VCC-vf-VOL)/R),top=Math.max(it,.001)*1.15,W=(GB.x1-GB.x0)/10,Y=v=>GB.yB-(GB.yB-GB.yT)*v/top;
+  u.L([[GB.x0,GB.yB],[GB.x1,GB.yB]],C.dim,1);
+  for(let d=0;d<10;d++){const n=tabSeg('7447',d).filter(Boolean).length,a=it,b=it/n,x=GB.x0+d*W;
+    g.fillStyle=C.dim;g.fillRect(x+W*.15,Y(a),W*.3,GB.yB-Y(a));g.fillStyle=C.hot;g.fillRect(x+W*.55,Y(b),W*.3,GB.yB-Y(b));if(d===RS.v){g.strokeStyle=C.ink;g.lineWidth=1.5;g.strokeRect(x+W*.08,GB.yT,W*.84,GB.yB-GB.yT);}
+    u.T(String(d),x+W/2,GB.yB+(GB.det?14:9),fs(),C.mute);}
+  u.T(fI(it),GB.x0-4,Y(it),fs()-1,C.mute,'right');
+  leg('Corrente em cada segmento, por algarismo: cinza, um resistor por segmento (sempre igual); laranja, um resistor só no comum (divide entre os segmentos acesos).');}
+
+/* ===================== ABA 4: PROJETAR UM SEGMENTO (Karnaugh com X) ===================== */
+const KM={s:0,x:true};
+function kmOut(s,x){const o=[];for(let v=0;v<16;v++)o.push(v>9&&x?2:T48[v][s]==='1'?1:0);return o;}
+function kmSol(s,x){return minimiza(kmOut(s,x),4,false);}
+function cenaKm(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_();HIT=[];KF.out=kmOut(KM.s,KM.x);
+  if(!esc){pills(g,u,'s',20,22,420,SEGN.map((s,k)=>[k,s,KM.s===k]),'segmento');pills(g,u,'x',460,22,420,[[1,'10 a 15 como X',KM.x],[0,'10 a 15 como no 7448',!KM.x]],'');}
+  const r=minimiza(KF.out,4,false);mapa(g,u,150,120,68,{esc,grupos:esc?[]:r.termos});
+  u.T('linhas: D C · colunas: B A (código Gray)',150+2*68,120+4*68+26,11,C.mute,'center');
+  // display com o segmento destacado
+  const br=Array(7).fill(0);br[KM.s]=1;disp7(g,u,640,190,150,null,br);u.T(`segmento ${SEGN[KM.s]}`,640,290,13,C.ink);
+  // algarismos em que o segmento acende
+  for(let v=0;v<10;v++){const on=T48[v][KM.s]==='1',x=520+(v%5)*48,y=v<5?330:390,b=Array(7).fill(0);b[KM.s]=on?1:0;disp7(g,u,x,y,34,null,b);u.T(String(v),x,y+30,9.5,on?C.hot:C.mute);}
+  if(!esc){u.T(exprMin(r,4,false).replace('S =',`${SEGN[KM.s]} =`),450,470,15,C.ink,'center',C.mono,840);
+    u.T(KM.x?'os códigos 10 a 15 nunca chegam: valem 0 ou 1, o que der grupos maiores':'sem X, os códigos 10 a 15 obrigam a repetir os símbolos do chip',450,498,11,C.mute,'center',C.mono,840);}
+  desenhaSel(g);}
+function botaoKm(k){if(k.startsWith('s-'))KM.s=+k.slice(2);else if(k.startsWith('x-'))KM.x=k==='x-1';}
+function nLitT(r){return r.const!==null?0:r.termos.reduce((s,c)=>s+nLit(c,4),0);}
+function gKm(){if(esc_())return escG();const g=quadroG(),u=mk(g),W=(GB.x1-GB.x0)/7,vals=SEGN.map((s,k)=>[nLitT(kmSol(k,true)),nLitT(kmSol(k,false))]),top=Math.max(...vals.flat())*1.15,Y=v=>GB.yB-(GB.yB-GB.yT)*v/top;
+  u.L([[GB.x0,GB.yB],[GB.x1,GB.yB]],C.dim,1);
+  vals.forEach(([a,b],k)=>{const x=GB.x0+k*W;g.fillStyle=C.hot;g.fillRect(x+W*.15,Y(a),W*.3,GB.yB-Y(a));g.fillStyle=C.dim;g.fillRect(x+W*.55,Y(b),W*.3,GB.yB-Y(b));if(k===KM.s){g.strokeStyle=C.ink;g.lineWidth=1.5;g.strokeRect(x+W*.08,GB.yT,W*.84,GB.yB-GB.yT);}
+    u.T(SEGN[k],x+W/2,GB.yB+(GB.det?14:9),fs(),C.mute);u.T(String(a),x+W*.3,Y(a)-7,fs()-1,C.hot);u.T(String(b),x+W*.7,Y(b)-7,fs()-1,C.mute);});
+  leg('Literais na expressão mínima de cada segmento: laranja, com 10 a 15 como X; cinza, repetindo os símbolos do 7448. Os X deixam o circuito menor.');}
+
+/* ===================== ABA 5: VARREDURA ===================== */
+const TAXAS=[1,2,5,10,25,60,120];
+const VR={n:2026,f:1,t0:0};
+const lentaVR=()=>TAXAS[VR.f]*4<=30;// abaixo de 30 trocas por segundo dá para ver cada dígito
+function slotVR(){return Math.floor((agora()-VR.t0)*TAXAS[VR.f]*4)%4;}
+function cenaVar(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),d=[3,2,1,0].map(i=>Math.floor(VR.n/10**i)%10),lenta=lentaVR(),sl=slotVR();HIT=[];
+  if(!esc){stpDes(g,u,20,30,170,'número',String(VR.n).padStart(4,'0'),'b:n-','b:n+',VR.n<=0,VR.n>=9999);stpDes(g,u,206,30,250,'quadros por segundo',`${TAXAS[VR.f]}`,'b:f-','b:f+',VR.f<=0,VR.f>=TAXAS.length-1);}
+  const X=i=>230+i*140;
+  d.forEach((v,i)=>{const seg=tabSeg('7448',v),b=seg.map(s=>s?(lenta?(i===sl?1:0):.9):0);disp7(g,u,X(i),170,130,null,b);
+    // transistor do dígito
+    const on=lenta?i===sl:true;u.L([[X(i),250],[X(i),300]],on&&lenta?C.hot:C.ink,1.4);g.strokeStyle=C.ink;g.lineWidth=1.5;g.fillStyle=C.bg;g.beginPath();g.rect(X(i)-18,300,36,30);g.fill();g.stroke();u.T(`Q${i}`,X(i),315,11,C.ink);
+    u.L([[X(i),330],[X(i),420]],lenta&&i===sl?C.hot:C.ink,1.2);u.T(`E${i}`,X(i)+6,404,10,C.mute,'left');});
+  // barramento dos segmentos
+  for(let k=0;k<7;k++){const y=258+k*5;u.L([[100,y],[X(3)+60,y]],C.dim,1);}u.T('a … g, comuns aos 4 dígitos',X(3)+64,272,10,C.mute,'left',C.mono,180);
+  g.strokeStyle=C.ink;g.lineWidth=1.6;g.fillStyle=C.bg;g.beginPath();g.rect(20,230,80,90);g.fill();g.stroke();u.T('MUX 4:1',60,250,10.5,C.mute);u.T('+ 7448',60,268,10.5,C.mute);u.T(lenta?`${d[sl]}`:'…',60,298,18,C.hot);
+  g.fillStyle=C.bg;g.strokeStyle=C.ink;g.beginPath();g.rect(X(0)-40,420,X(3)-X(0)+80,44);g.fill();g.stroke();u.T('contador de 2 bits + decodificador 2:4 (74HC139)',(X(0)+X(3))/2,434,11,C.mute);u.T(lenta?`agora: dígito ${sl} (S = ${bin(sl,2)})`:'troca rápido demais para o olho',(X(0)+X(3))/2,452,12,C.ink);
+  u.L([[60,320],[60,486],[(X(0)+X(3))/2,486],[(X(0)+X(3))/2,464]],C.ink,1.2,[4,3]);u.T('a mesma seleção S escolhe o código e o dígito',260,500,10,C.mute,'left');
+  if(!esc)u.T(lenta?'lento: dá para ver um dígito por vez':`${TAXAS[VR.f]} × 4 = ${TAXAS[VR.f]*4} trocas por segundo: parecem todos acesos`,476,45,12,lenta?C.mute:C.hot,'left',C.mono,410);
+  desenhaSel(g);}
+function botaoVar(k){if(k==='n-')VR.n=Math.max(0,VR.n-1);else if(k==='n+')VR.n=Math.min(9999,VR.n+1);else if(k==='f-')VR.f=Math.max(0,VR.f-1);else if(k==='f+')VR.f=Math.min(TAXAS.length-1,VR.f+1);}
+function gVar(){if(esc_())return escG();const g=quadroG(),u=mk(g),N=8,R=5,h=(GB.yB-GB.yT)/R,X=t=>GB.x0+(GB.x1-GB.x0)*t/N,d=[3,2,1,0].map(i=>Math.floor(VR.n/10**i)%10),Ts=1000/(TAXAS[VR.f]*4);
+  for(let r=0;r<4;r++){const y0=GB.yT+r*h,hi=y0+h*.22,lo=y0+h*.78,pts=[];u.T(`E${r}`,GB.x0-6,(hi+lo)/2,fs(),C.mute,'right');for(let t=0;t<N;t++){const v=t%4===r;pts.push([X(t),v?hi:lo],[X(t+1),v?hi:lo]);}u.L(pts,C.ink,GB.det?2:1.2);}
+  const y0=GB.yT+4*h;u.T('a…g',GB.x0-6,y0+h/2,fs(),C.mute,'right');for(let t=0;t<N;t++)u.T(String(d[t%4]),(X(t)+X(t+1))/2,y0+h/2,fs(),C.hot);
+  for(let t=0;t<N;t+=2)u.T(`${vir(+(t*Ts).toPrecision(3))}`,X(t),GB.yB+(GB.det?14:9),fs()-1,C.mute);u.T('ms',GB.x1,GB.yB+(GB.det?14:9),fs()-1,C.mute,'right');
+  leg(`Cada dígito fica aceso 1/4 do tempo: ${vir(+Ts.toPrecision(3))} ms por vez. Acima de uns 50 quadros por segundo, o olho não percebe a troca.`);}
+/* ===================== REGISTRO DAS CENAS ===================== */
+const CENAS={
+  dec:{desenha:cenaDec,estatico:true,anima:()=>DC.auto,grafs:[['t','tabela do chip']],gdraw:{t:gDec},botao:botaoDec,popHTML:()=>'',
+    textos(){if(esc_())return ['o que o display mostra?','Leia D C B A com os pesos 8, 4, 2 e 1.'];const R=decodifica(DC.chip,DC.v,DC.lt,DC.bi,DC.rbi),ch=CHIPS[DC.chip];
+      if(DC.v>9&&DC.bi&&DC.lt)av(0,'De 1010 a 1111 não há algarismo: o chip mostra um símbolo próprio, e o 15 apaga tudo.');
+      if((DC.v===6||DC.v===9)&&!ch.rab&&DC.bi&&DC.lt)av(0,`No ${DC.chip}, o ${DC.v} sai sem rabicho (${DC.v===6?'sem o a':'sem o d'}); o ${ch.ativo?'74248':'74247'} acende esse segmento.`);
+      return [`${bin(DC.v,4)} → ${R.modo||simb(DC.v)}`,`Um display de 7 segmentos tem sete LEDs em barra, de a a g. O decodificador recebe um algarismo em BCD (quatro bits, pesos 8, 4, 2 e 1, de 0000 a 1001) e liga as saídas dos segmentos certos. O ${DC.chip} tem saídas ativas em ${ch.ativo?'1, para display de catodo comum (comum no 0 V)':'0, em coletor aberto, para display de anodo comum (comum no +5 V)'}. As entradas LT̅ (teste), BI̅ (apaga) e RBI̅ (apaga o zero) são ativas em 0.`];},
+    tabela(){const R=decodifica(DC.chip,DC.v,DC.lt,DC.bi,DC.rbi);return {t:`Saídas do ${DC.chip}`,L:SEGN.map((s,k)=>[s,`nível ${nivel(DC.chip,R.seg[k])} · ${R.seg[k]?'aceso':'apagado'}`,!!R.seg[k]])};},
+    ctx:['Por que um resistor por segmento?','Cada segmento é um LED e precisa limitar a sua corrente. Com um resistor só no comum, a corrente se divide entre os segmentos acesos, e o brilho mudaria de algarismo para algarismo (veja a aba resistores).'],
+    dicas:()=>'',acao(){},
+    calc(){const R=decodifica(DC.chip,DC.v,DC.lt,DC.bi,DC.rbi);return {t:'Decodificação',L:[ln('D C B A',`${bin(DC.v,4)} = 8·${(DC.v>>3)&1} + 4·${(DC.v>>2)&1} + 2·${(DC.v>>1)&1} + 1·${DC.v&1} = ${DC.v}`),ln('segmentos acesos',SEGN.filter((s,k)=>R.seg[k]).join(' ')||'nenhum'),ln('níveis a…g',R.seg.map(x=>nivel(DC.chip,x)).join(''))],p:'No 7447, o nível é o complemento: 0 acende.'};},
+    roteiro(){return {nome:'Do código ao algarismo',inicio:()=>Object.assign(DC,{chip:'7448',v:0,lt:1,bi:1,rbi:1,auto:false}),passos:[
+      {t:'Mostrar 5',tx:'Ajuste as entradas para o display mostrar 5.',ok:()=>DC.v===5,ex:'5 = 0101: as entradas C e A em 1.'},
+      {t:'Segmentos',tx:'Quantos segmentos acendem no 5?',num:5,un:['(número)'],ex:'a, c, d, f e g.'},
+      {t:'Anodo comum',tx:'Troque para o 7447.',ok:()=>DC.chip==='7447',ex:'Os segmentos são os mesmos; os níveis das saídas se invertem.'},
+      {t:'Nível',tx:'No 7447, qual é o nível da saída de um segmento aceso?',sel:['0','1'],ans:0,ex:'Saída em 0 puxa a corrente do segmento, que tem o anodo no +5 V.'},
+      {t:'Teste',tx:'Acione o teste de lâmpadas (LT̅ = 0).',ok:()=>DC.lt===0,ex:'Os sete segmentos acendem: serve para achar um LED queimado.'}]};}},
+  cas:{desenha:cenaCas,estatico:true,grafs:[['t','cadeia RBI e RBO']],gdraw:{t:gCas},botao:botaoCas,popHTML:()=>'',
+    textos(){if(esc_())return ['quantos dígitos apagam?','Siga a cadeia da esquerda para a direita.'];const R=cadeia(),ap=R.filter(r=>!r.seg.some(Boolean)).length;
+      return [`${String(CS.n).padStart(4,'0')} → ${ap} dígito${ap===1?'':'s'} apagado${ap===1?'':'s'}`,'Num display de vários dígitos, os zeros à esquerda atrapalham a leitura (0042). Cada 7448 tem RBI̅: com RBI̅ = 0 e a entrada 0000, o dígito apaga e o pino BI̅/RBO̅ vira saída em 0. Ligando o RBO̅ de um dígito ao RBI̅ do seguinte, o apagamento passa adiante só enquanto os dígitos forem zero; o primeiro algarismo diferente de zero quebra a cadeia, e os zeros do meio (2006) continuam acesos.'];},
+    tabela(){const R=cadeia();return {t:'Dígitos',L:R.map((r,i)=>[['milhar','centena','dezena','unidade'][i],`${r.d} · RBI̅ ${r.rbi} · RBO̅ ${r.rbo}`,!r.seg.some(Boolean)])};},
+    ctx:['E o ponto decimal?','O ponto (dp) é um oitavo LED, ligado à parte: o decodificador não cuida dele. Para números com vírgula, a cadeia de apagamento também precisa parar no dígito antes do ponto (0,5 e não ,5).'],
+    dicas:()=>'',acao(){},
+    calc(){const R=cadeia();return {t:'Cadeia',L:R.map((r,i)=>ln(['milhar','centena','dezena','unidade'][i],`RBI̅ = ${r.rbi}, valor ${r.d} → ${r.seg.some(Boolean)?'aceso':'apagado'}, RBO̅ = ${r.rbo}`)),p:'Apaga só se RBI̅ = 0 e o valor for 0.'};},
+    roteiro(){return {nome:'Zeros à esquerda',inicio:()=>Object.assign(CS,{n:42,zeros:0,lt:1,bi:1}),passos:[
+      {t:'Apagar',tx:'Ligue “apagar zeros à esquerda”.',ok:()=>CS.zeros===1,ex:'0042 vira 42.'},
+      {t:'Zero no meio',tx:'Mostre o número 2006.',ok:()=>CS.n===2006&&CS.zeros===1,ex:'Os zeros do meio ficam acesos: a cadeia parou no 2.'},
+      {t:'Quantos apagam',tx:'Com 0007, quantos dígitos ficam apagados?',num:3,un:['(número)'],ex:'Milhar, centena e dezena.'},
+      {t:'Unidade',tx:'Por que a unidade tem RBI̅ = 1 fixo?',sel:['para o número 0 aparecer','para economizar corrente','porque o 7448 exige'],ans:0,ex:'Sem isso, o número 0 deixaria o display todo apagado.'}]};}},
+  res:{desenha:cenaRes,estatico:true,grafs:[['t','corrente por algarismo']],gdraw:{t:gRes},botao:botaoRes,popHTML:()=>'',
+    textos(){if(esc_())return ['qual é a corrente?','O resistor fica com o que sobra: 5 V menos a queda do LED e a saída em 0.'];const K=corrente();
+      if(K.iseg>.024)av(1,'Corrente acima de 24 mA por segmento: passa do limite da saída do 74LS47.');
+      return [`I = ${fI(K.iseg)} por segmento`,`Com 5 V, um LED ${CORES[RS.cor][0]} de ${vir(K.vf.toFixed(1))} V e a saída do 7447 em 0 com 0,4 V, sobram ${vir((VCC-K.vf-VOL).toFixed(1))} V no resistor: I = ${vir((VCC-K.vf-VOL).toFixed(1))} V ÷ ${RVAL[RS.r]} Ω = ${fI(K.it)}. Com um resistor por segmento, todos têm essa corrente. Com um resistor só no comum, essa corrente se divide entre os segmentos acesos, e o brilho depende do algarismo.`];},
+    tabela(){const K=corrente();return {t:'Valores',L:[['VCC','5 V'],['queda no LED',`${vir(K.vf.toFixed(1))} V`],['saída em 0','0,4 V'],['R',`${RVAL[RS.r]} Ω`],['por segmento',fI(K.iseg),true],['total no comum',fI(K.itot)]]};},
+    ctx:['Como escolher o resistor?','Escolha a corrente (de 5 a 15 mA é comum para display) e calcule R = (5 − VLED − 0,4) ÷ I; depois use o valor comercial mais próximo. Displays azuis e brancos têm queda maior e pedem resistor menor.'],
+    dicas:()=>'',acao(){},
+    calc(){const K=corrente();return {t:'Resistor do segmento',L:[ln('tensão no resistor',`5 − ${vir(K.vf.toFixed(1))} − 0,4 = ${vir((VCC-K.vf-VOL).toFixed(1))} V`),ln('I = V ÷ R',`${vir((VCC-K.vf-VOL).toFixed(1))} ÷ ${RVAL[RS.r]} = ${fI(K.it)}`),ln('R para 10 mA',`${vir((VCC-K.vf-VOL).toFixed(1))} ÷ 0,01 = ${Math.round((VCC-K.vf-VOL)/.01)} Ω`)].concat(RS.modo==='com'?[ln('no comum',`${fI(K.it)} ÷ ${K.n} segmentos = ${fI(K.iseg)}`)]:[]),p:'A queda do LED depende da cor; confira na folha de dados.'};},
+    roteiro(){return {nome:'Limitar a corrente',inicio:()=>Object.assign(RS,{cor:0,r:5,modo:'seg',v:8}),passos:[
+      {t:'Corrente',tx:'Com LED vermelho (2 V) e 330 Ω, qual é a corrente em cada segmento?',num:.00788,un:['mA','A'],ex:'(5 − 2 − 0,4) ÷ 330 = 7,9 mA.'},
+      {t:'Um só no comum',tx:'Mude para um resistor só, no comum.',ok:()=>RS.modo==='com',ex:'Agora a corrente se divide entre os segmentos acesos.'},
+      {t:'O 1',tx:'Mostre o algarismo 1.',ok:()=>RS.modo==='com'&&RS.v===1,ex:'Só 2 segmentos: cada um recebe metade, e o 1 brilha mais que o 8.'},
+      {t:'Conclusão',tx:'Qual ligação dá brilho igual em todos os algarismos?',sel:['um resistor por segmento','um resistor no comum'],ans:0,ex:'Cada segmento com o seu resistor tem sempre a mesma corrente.'}]};}},
+  km:{desenha:cenaKm,estatico:true,grafs:[['t','literais por segmento']],gdraw:{t:gKm},botao:botaoKm,popHTML:()=>'',
+    textos(){if(esc_())return ['tarefa','Agrupe os 1 usando os X quando ajudar.'];const r=kmSol(KM.s,KM.x);
+      return [exprMin(r,4,false).replace('S =',`${SEGN[KM.s]} =`),'Cada segmento é uma função de quatro variáveis (D, C, B e A), e o decodificador é um circuito com sete saídas, uma por segmento. Para projetá-lo, os códigos de 1010 a 1111 viram X (irrelevantes): numa entrada BCD eles nunca chegam, então podem valer 0 ou 1, o que deixar os grupos maiores. O chip comercial faz algo parecido, e por isso mostra símbolos estranhos de 10 a 15.'];},
+    tabela(){const r=kmSol(KM.s,KM.x);return {t:`Segmento ${SEGN[KM.s]}`,L:[['acende em',[...Array(10).keys()].filter(v=>T48[v][KM.s]==='1').join(', ')],['termos',String(r.const!==null?0:r.termos.length)],['literais',String(nLitT(r)),true]]};},
+    ctx:['Ainda se usa o 7447?','Em projetos novos, o próprio microcontrolador costuma fazer a decodificação, com uma tabela de 10 bytes no programa, ou um driver como o MAX7219 cuida de vários dígitos. O 7447 e o 7448 continuam ótimos para entender a ideia e para circuitos sem processador.'],
+    dicas:()=>'',acao(){},
+    calc(){const r=kmSol(KM.s,KM.x);return {t:`Segmento ${SEGN[KM.s]}`,L:[ln('uns',[...Array(10).keys()].filter(v=>T48[v][KM.s]==='1').join(', ')),ln('X',KM.x?'10 a 15':'nenhum'),ln('expressão',exprMin(r,4,false).replace('S =',`${SEGN[KM.s]} =`)),ln('literais',String(nLitT(r)))],p:'Menos literais, menos entradas de porta.'};},
+    roteiro(){return {nome:'O segmento a',inicio:()=>Object.assign(KM,{s:0,x:false}),passos:[
+      {t:'Com X',tx:'Use 10 a 15 como X.',ok:()=>KM.x===true,ex:'Os grupos crescem e a expressão encurta.'},
+      {t:'Termos',tx:'Quantos termos tem a expressão mínima do segmento a, com X?',num:kmSol(0,true).termos.length,un:['(número)'],ex:exprMin(kmSol(0,true),4,false).replace('S =','a =')+'.'},
+      {t:'Segmento g',tx:'Escolha o segmento g.',ok:()=>KM.s===6,ex:'O g é o traço do meio: apaga em 0, 1 e 7.'}]};}},
+  var:{desenha:cenaVar,estatico:true,anima:()=>true,grafs:[['t','habilitação dos dígitos']],gdraw:{t:gVar},botao:botaoVar,popHTML:()=>'',
+    textos(){if(esc_())return ['tarefa','Cada dígito fica aceso uma fração do tempo.'];
+      return ['um decodificador para 4 dígitos','Em vez de um decodificador por dígito, os quatro displays dividem os mesmos fios a a g, e um transistor por dígito liga o comum de um de cada vez. Um contador troca o dígito e, com a mesma seleção, um MUX entrega o código BCD daquele dígito ao decodificador. Se a troca for rápida (mais de uns 50 quadros por segundo), o olho junta as imagens e vê todos acesos. Economiza decodificadores e fios; o brilho de cada um cai, porque fica aceso só 1/4 do tempo.'];},
+    tabela(){const Ts=1000/(TAXAS[VR.f]*4);return {t:'Varredura',L:[['quadros por segundo',String(TAXAS[VR.f])],['trocas por segundo',String(TAXAS[VR.f]*4)],['cada dígito aceso',`${vir(+Ts.toPrecision(3))} ms por vez`],['fração do tempo','1/4']]};},
+    ctx:['É assim no Arduino?','Sim: um módulo de 4 dígitos com só 12 pinos (8 de segmentos e 4 de dígitos) só funciona por varredura, feita pelo programa no loop ou numa interrupção de timer. É a mesma divisão de tempo do simulador 26.'],
+    dicas:()=>'',acao(){},
+    calc(){const f=TAXAS[VR.f];return {t:'Varredura',L:[ln('trocas por segundo',`${f} × 4 = ${f*4}`),ln('tempo de cada dígito',`1 ÷ ${f*4} = ${vir(+(1000/(f*4)).toPrecision(3))} ms`)],p:'Acima de uns 50 quadros por segundo, não se percebe o pisca.'};},
+    roteiro(){return {nome:'Enganar o olho',inicio:()=>Object.assign(VR,{n:2026,f:0,t0:agora()}),passos:[
+      {t:'Devagar',tx:'Com 1 quadro por segundo, quantos dígitos ficam acesos de cada vez?',num:1,un:['(número)'],ex:'Um só; o contador troca o dígito a cada 0,25 s.'},
+      {t:'Rápido',tx:'Aumente para 60 quadros por segundo.',ok:()=>TAXAS[VR.f]>=60,ex:'240 trocas por segundo: o olho vê os quatro acesos.'},
+      {t:'Tempo de cada um',tx:'Com 60 quadros por segundo, quanto tempo cada dígito fica aceso por vez?',num:1/240,un:['ms','s'],ex:'1 ÷ 240 = 4,17 ms.'}]};}}
+};
+const CENA=()=>CENAS[S.cena];
+const cenaPP=()=>S.cena+(S.sub[S.cena]?'_'+S.sub[S.cena]:'');
+function cena(){CENA().desenha();}
+
+/* ---------- gráfico: abas e despacho ---------- */
+function grafico(){const c=CENA();$('.gbox').hidden=!c.grafs;if(!c.grafs)return;const L=c.grafs,cur=S.g[S.cena]||L[0][0],tk=cenaPP()+'|'+cur;
+  ['#gtabs','#ztabs'].forEach(id=>{const el=$(id);if(el.dataset.k!==tk){el.dataset.k=tk;el.innerHTML=L.map(([v,t])=>`<button data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('');}});
+  c.gdraw[cur]();
+  if(ZM.on)$('#zdica').textContent=c.estatico?'O gráfico muda com os valores do circuito.':'Passe o mouse sobre o gráfico para ler cada ponto, como com os cursores do osciloscópio.';}
+function entra(){fecha();ZM.on=true;ZM.mx=ZM.my=null;$('#zoom').hidden=false;grafico();$('#zx').focus();}
+function sai(){ZM.on=false;$('#zoom').hidden=true;grafico();}
+
+/* ---------- textos ---------- */
+const avisos=[];const av=(q,t)=>avisos.push([q?'q':'',t]);
+let ctxAberto=false,tabAberto=false;
+function textos(){avisos.length=0;let h,p;const c=CENA();
+  if(oc()){h='tarefa do desafio';p=S.congela?'O gráfico mostra o circuito com um valor escondido. Entre no gráfico e leia com o cursor o que a tarefa pede.':'Responda no painel do desafio. Os valores calculados ficam escondidos até você conferir; as medidas da cena e do gráfico continuam valendo.';}
+  else [h,p]=c.textos();
+  // tabela (opcional): c.tabela() devolve {t:título, L:[[rótulo, valor, destaque]]}; aparece fechada, como a pergunta de contexto
+  const tb=c.tabela?c.tabela():null,tt=tb?`<details data-k="tab"${tabAberto?' open':''}><summary>${tb.t}</summary><table>${tb.L.filter(Boolean).map(r=>`<tr><td>${r[0]}</td><td${r[2]?' class="h"':''}>${r[1]}</td></tr>`).join('')}</table></details>`:'';
+  const ch=tt+`<details data-k="ctx"${ctxAberto?' open':''}><summary>${c.ctx[0]}</summary>${c.ctx[1]}</details>`;
+  {const hh=ovT(h),pp=ovT(p);if($('#cap-h').innerHTML!==hh)$('#cap-h').innerHTML=hh;if($('#cap-p').dataset.h!==pp){$('#cap-p').innerHTML=pp;$('#cap-p').dataset.h=pp;}}
+  const ah=ovH((oc()?[]:avisos).map(([q,t])=>`<li class="${q}">${t}</li>`).join(''));if($('#av').innerHTML!==ah)$('#av').innerHTML=ah;
+  if($('#ctx').dataset.h!==ch){$('#ctx').innerHTML=ovH(ch);$('#ctx').dataset.h=ch;}}
+
+/* ---------- ajustes do componente ---------- */
+// valores ajustáveis: 'OBJ.campo': [objeto, campo, lista, formato]; depois de mudar, refaz(objeto) recomeça o trecho atual com os valores novos
+const PK={};
+function refaz(o){}
+function popHTML(k){return CENA().popHTML(k)||topo('','');}
+const travado=()=>!!(S.des&&!S.des.done&&!S.des.last&&!(S.des.items[S.des.k]||{}).livre);
+function abre(k){if(travado()){const sp=$('#hint span');if(sp)sp.textContent='durante a tarefa, responda no painel do desafio';return;}
+  if(k.startsWith('pk:')){const p=k.split(':'),[o,f,L]=PK[p[1]];o[f]=L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+p[2])))];refaz(o);fecha();atualiza();return;}
+  if(k.startsWith('b:')&&CENA().botao){fecha();CENA().botao(k.slice(2));atualiza();return;}
+  if((CENA().troca||[]).includes(k)){alterna(k);return;}
+  const pop=$('#pop');SEL={k};pop.innerHTML=ovH(popHTML(k));pop.hidden=false;posiciona();}
+function fecha(){$('#pop').hidden=true;SEL=null;}
+function posiciona(){const pop=$('#pop'),rs=HIT.filter(r=>casa(SEL,r));if(!rs.length){fecha();return;}const cv=$('#cir').getBoundingClientRect(),r=rs[0];
+  const rx=cv.left+TR.ox+r.x*TR.k,ry=cv.top+TR.oy+r.y*TR.k,rw=r.w*TR.k,rh=r.h*TR.k,pw=pop.offsetWidth,ph=pop.offsetHeight;
+  let left=rx+rw+14,top=ry+rh/2-ph/2;if(left+pw>innerWidth-8){left=rx-pw-14;if(left<8){left=rx+rw/2-pw/2;top=ry+rh+12;if(top+ph>innerHeight-8)top=ry-ph-12;}}
+  pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,left))+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,top))+'px';}
+function redesenhaPop(){if(SEL)$('#pop').innerHTML=ovH(popHTML(SEL.k));}
+// o range continua vivo durante o arrasto: troca só os outros blocos do popover
+function remendaPop(){const pop=$('#pop'),t=document.createElement('div');t.innerHTML=ovH(popHTML(SEL.k));const a=[...pop.children],b=[...t.children];if(a.length!==b.length){redesenhaPop();return;}
+  a.forEach((el,k)=>{if(!el.querySelector('input[type=range]'))el.replaceWith(b[k]);});}
+function alterna(k){if(travado())return;CENA().alterna(k);atualiza();redesenhaPop();}
+function age(a,v,d,k){
+  if(a==='fecha'){fecha();cena();return;}
+  if(a==='ld'||a==='lv'){const [o,f,L]=PK[k];o[f]=a==='lv'?L[+v]:L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+d)))];refaz(o);}
+  else if(a==='set'){const [o,f]=PK[k];o[f]=+v;refaz(o);}
+  else if(CENA().age)CENA().age(a,v,d,k);
+  atualiza();if(a==='lv'){remendaPop();return;}redesenhaPop();}
+
+/* ---------- as contas (botão τ) ---------- */
+const ln=(a,b)=>`${a}${b?`  <span class="c">${b}</span>`:''}`,H=t=>`<span class="h">${t}</span>`;
+function calcula(){if(oc()){$('#calc-h').textContent='Durante o desafio';$('#calc-c').innerHTML='<p>As contas ficam escondidas até você conferir a resposta da tarefa.</p>';return;}
+  const c=CENA().calc();$('#calc-h').textContent=c.t;$('#calc-c').innerHTML=ovH(`<div class="conta">${c.L.join('\n')}</div><p class="s">${c.p}</p>`);}
+
+/* ---------- passo a passo ---------- */
+// cada cena (e cada subaba) tem um roteiro; os números ficam congelados no início
+let PP=null;
+function roteiro(){return CENA().roteiro();}
+function passoInicia(){const R=roteiro();if(R.inicio)R.inicio();PP={cena:cenaPP(),nome:R.nome,passos:R.passos,i:0,errs:0,fb:null,done:false};fecha();atualiza();desenhaPasso();}
+const passoAtual=()=>PP&&!PP.done?PP.passos[PP.i]:null;
+function passoAvanca(ex){PP.fb={ok:true,t:ex||'Certo.'};PP.i++;if(PP.i>=PP.passos.length)PP.done=true;}
+function passoTick(){const p=passoAtual();if(!p||PP.cena!==cenaPP())return;if(p.ok&&p.ok()){passoAvanca(p.ex);if(!$('#passp').hidden)desenhaPasso();}}
+function passoConfere(){const p=passoAtual();if(!p)return;
+  if(p.num!==undefined){const v=parseNum($('#pp-v').value)*UM[$('#pp-u').value];if(isFinite(v)&&Math.abs(v-p.num)<=Math.abs(p.num)*.03)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Confira a conta, as unidades e os prefixos.'};}}
+  else if(p.sel){const v=$('#pp-s').value;if(v!==''&&+v===p.ans)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Não é essa. Releia o passo.'};}}
+  desenhaPasso();}
+function passoHTML(){if(!PP||PP.cena!==cenaPP())return `<p class="task">O passo a passo resolve o circuito que está aberto, uma conta de cada vez, e pede as manobras na cena. Ele começa com valores próprios. Para outro circuito, escolha-o na cena antes de começar.</p><button class="bt" data-a="ppNovo">começar com este circuito</button>`;
+  let h=`<p class="nota">${PP.nome} · erros: ${PP.errs}</p><ol class="passos">${PP.passos.map((p,i)=>`<li class="${PP.done||i<PP.i?'feito':i===PP.i?'agora':''}">${p.t}</li>`).join('')}</ol>`;
+  if(PP.fb)h+=`<p class="fb ${PP.fb.ok?'ok':'no'}">${PP.fb.t}</p>`;
+  if(PP.done)return h+`<p class="task">Roteiro concluído com ${PP.errs} erro${PP.errs===1?'':'s'}.</p><button class="bt" data-a="ppNovo">recomeçar</button>`;
+  const p=PP.passos[PP.i];h+=`<h3>${PP.i+1}. ${p.t}</h3><p class="task">${p.tx}</p>`;
+  if(p.num!==undefined)h+=`<div class="fld"><span>valor</span><span><input id="pp-v" inputmode="decimal" autocomplete="off"> <select id="pp-u">${p.un.map(u=>`<option>${u}</option>`).join('')}</select></span></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else if(p.sel)h+=`<div class="fld"><span>resposta</span><select id="pp-s"><option value="">escolha…</option>${p.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else h+='<p class="nota">Faça isso na cena; o passo avança sozinho.</p>';
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="ppNovo">recomeçar</button></p>';}
+function desenhaPasso(){const a=document.activeElement,keep=a&&a.id==='pp-v'?a.value:null;$('#pass-c').innerHTML=ovH(passoHTML());const i=$('#pp-v');if(i){if(keep!==null)i.value=keep;i.focus();}}
+
+
+/* ---------- desafio ---------- */
+// tarefa: {title, tab, setup(), text, fields:[{label,units}|{label,sel}], check(a)→[{name,ok,msg}], ans()}
+const dentro_=(a,b,tol)=>isFinite(a)&&Math.abs(a-b)<=Math.max(Math.abs(b)*tol,1e-12);
+const rI=k=>Math.floor(Math.random()*k);
+// cada tarefa traz sol: as respostas certas (números, ou o índice da opção em sel)
+const TAREFAS={
+  nseg(){const v=rI(10),n=tabSeg('7448',v).filter(Boolean).length;
+    return {title:'Segmentos acesos',tab:'dec',esconde:true,setup:()=>Object.assign(DC,{chip:'7448',v,lt:1,bi:1,rbi:1,auto:false}),
+      text:`O 7448 recebe D C B A = ${bin(v,4)}. Quantos segmentos acendem?`,fields:[{label:'segmentos',units:['(número)']}],
+      check(x){return [{name:'segmentos',ok:dentro_(x[0],n,0),msg:'Descubra o algarismo e conte as barras (no 7448, o 6 e o 9 saem sem rabicho).'}];},sol:[n],ans:()=>`${v}: ${n} segmentos.`};},
+  nivel(){const v=rI(10),s=rI(7),on=tabSeg('7447',v)[s],lv=1-on;
+    return {title:'Nível no 7447',tab:'dec',esconde:true,setup:()=>Object.assign(DC,{chip:'7447',v,lt:1,bi:1,rbi:1,auto:false}),
+      text:`O 7447 (anodo comum) mostra o ${v}. Qual é o nível na saída do segmento ${SEGN[s]}?`,fields:[{label:SEGN[s],sel:['0','1']}],
+      check(x){return [{name:'nível',ok:x[0]===lv,msg:'No 7447, a saída vai a 0 para acender o segmento.'}];},sol:[lv],ans:()=>`O segmento ${SEGN[s]} está ${on?'aceso: nível 0':'apagado: nível 1'}.`};},
+  zeros(){const n=pick([0,3,7,20,42,105,600,1000,2006,7]),R=(()=>{CS.n=n;CS.zeros=1;return cadeia();})(),ap=R.filter(r=>!r.seg.some(Boolean)).length;
+    return {title:'Apagar zeros',tab:'cas',esconde:true,setup:()=>Object.assign(CS,{n,zeros:1,lt:1,bi:1}),
+      text:`Um display de 4 dígitos com RBO̅ ligado ao RBI̅ do seguinte (o primeiro com RBI̅ = 0, a unidade com RBI̅ = 1) mostra o número ${n}. Quantos dígitos ficam apagados?`,fields:[{label:'apagados',units:['(número)']}],
+      check(x){return [{name:'apagados',ok:dentro_(x[0],ap,0),msg:'Só os zeros à esquerda apagam; a unidade nunca apaga.'}];},sol:[ap],ans:()=>`${String(n).padStart(4,'0')}: ${ap} apagado${ap===1?'':'s'}.`};},
+  resR(){const c=rI(CORES.length),I=pick([.005,.008,.01,.012,.015]),vf=CORES[c][1],R=(VCC-vf-VOL)/I;
+    return {title:'Resistor do segmento',tab:'res',esconde:true,setup:()=>Object.assign(RS,{cor:c,modo:'seg'}),
+      text:`Um segmento ${CORES[c][0]} (${vir(vf.toFixed(1))} V) ligado a 5 V e a uma saída do 7447 (0,4 V em 0) deve ter ${vir(I*1000)} mA. Qual é o resistor?`,fields:[{label:'R',units:['Ω','kΩ']}],
+      check(x){return [{name:'R',ok:dentro_(x[0],R,.02),msg:'R = (5 − VLED − 0,4) ÷ I.'}];},sol:[R],ans:()=>`(5 − ${vir(vf.toFixed(1))} − 0,4) ÷ ${vir(I*1000)} mA = ${Math.round(R)} Ω.`};},
+  comum(){const v=rI(10),n=tabSeg('7448',v).filter(Boolean).length,It=pick([.02,.024,.03]),I=It/n;
+    return {title:'Resistor no comum',tab:'res',esconde:true,setup:()=>Object.assign(RS,{modo:'com',v}),
+      text:`Com um resistor só no comum, passam ${vir(It*1000)} mA no total. Mostrando o ${v}, quanto passa em cada segmento aceso?`,fields:[{label:'por segmento',units:['mA','A']}],
+      check(x){return [{name:'corrente',ok:dentro_(x[0],I,.02),msg:'A corrente total se divide entre os segmentos acesos.'}];},sol:[I],ans:()=>`${n} segmentos: ${vir(+(It*1000/n).toPrecision(3))} mA em cada.`};},
+  termos(){const s=rI(7),r=kmSol(s,true),t=r.termos.length;
+    return {title:'Projetar um segmento',tab:'km',esconde:true,setup:()=>Object.assign(KM,{s,x:true}),
+      text:`Usando 10 a 15 como X, quantos termos tem a soma de produtos mínima do segmento ${SEGN[s]}?`,fields:[{label:'termos',units:['(número)']}],
+      check(x){return [{name:'termos',ok:dentro_(x[0],t,0),msg:'Marque os 1 do segmento, use os X para aumentar os grupos e conte os grupos.'}];},sol:[t],ans:()=>exprMin(r,4,false).replace('S =',`${SEGN[s]} =`)+'.'};},
+  varre(){const nd=pick([4,6,8]),f=pick([50,60,100]),t=1/(nd*f);
+    return {title:'Varredura',tab:'var',esconde:true,setup:()=>Object.assign(VR,{f:5}),
+      text:`Um display de ${nd} dígitos é varrido a ${f} quadros por segundo. Quanto tempo cada dígito fica aceso por vez?`,fields:[{label:'tempo',units:['ms','µs','s']}],
+      check(x){return [{name:'tempo',ok:dentro_(x[0],t,.02),msg:'Um quadro passa por todos os dígitos: 1 ÷ (dígitos × quadros por segundo).'}];},sol:[t],ans:()=>`1 ÷ (${nd} × ${f}) = ${vir(+(t*1000).toPrecision(3))} ms.`};}};
+const ORDEM=['nseg','nivel','zeros','resR','comum','termos','varre'];
+const DES_INTRO='Sete tarefas por rodada: segmentos de um algarismo, o nível no 7447, zeros apagados, o resistor de um segmento, a corrente com um resistor no comum, a expressão de um segmento e o tempo da varredura.';
+function limpaDes(){S.congela=false;}
+function novaRodada(){S.des={items:ORDEM.map(k=>TAREFAS[k]()),k:0,res:[],last:null,done:false};carregaTarefa();}
+function carregaTarefa(){const t=S.des.items[S.des.k];fecha();limpaDes();t.setup();S.cena=t.tab;atualiza();}
+function desHTML(){const D=S.des;if(!D)return `<p class="task">${DES_INTRO}</p><button class="bt" data-a="desNovo">começar a rodada</button>`;
+  const N_=D.items.length,ok=D.res.filter(Boolean).length;let h=`<div class="placar"><span>tarefa ${Math.min(D.k+1,N_)} de ${N_}</span><span>acertos: ${ok}</span></div>`;
+  if(D.done)return h+`<p class="task">Rodada concluída: ${ok} de ${N_}.</p><button class="bt" data-a="desNovo">nova rodada</button><button class="bt" data-a="desSai">sair do desafio</button>`;
+  const t=D.items[D.k];h+=`<h3>${t.title}</h3><p class="task">${t.text}</p>`;
+  if(!D.last)h+=t.fields.map((f,i)=>`<div class="fld"><span>${f.label}</span>${f.sel?`<select id="df-${i}"><option value="">escolha…</option>${f.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select>`:`<span><input id="df-${i}" inputmode="decimal" autocomplete="off"> <select id="du-${i}">${f.units.map(u=>`<option>${u}</option>`).join('')}</select></span>`}</div>`).join('')+'<button class="bt" data-a="desConf">conferir</button>';
+  else h+=D.last.map(c=>`<div class="crit ${c.ok?'ok':'no'}"><span class="ic">${c.ok?'✓':'✗'}</span><span><b>${c.name}</b>${c.ok?'':' · '+c.msg}</span></div>`).join('')+`<p class="nota">${t.ans()}</p><button class="bt" data-a="desProx">${D.k<N_-1?'próxima tarefa':'ver o resultado'}</button>`;
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="desSai">sair do desafio</button></p>';}
+function desenhaDes(){$('#des-c').innerHTML=ovH(desHTML());}
+
+/* ---------- laço principal ---------- */
+// o gráfico é percorrido em cerca de 6 s, qualquer que seja a constante de tempo; "tempo real" só em janelas de 1 s ou mais
+function janela(){const c=CENA();return c.janela?c.janela():1;}
+function subtabs(){const el=$('#subtabs'),c=CENA(),t=travado();let h='';
+  if(!t&&c.sub)h=c.sub().map(x=>x==='|'?'<span class="sep"></span>':`<button data-s="${x[0]}" data-v="${x[1]}" aria-pressed="${!!x[3]}">${x[2]}</button>`).join('');
+  el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
+function dicas(){const c=CENA(),t=travado();let hb='';
+  if(!t&&c.dicas)hb=c.dicas();
+  if(!c.estatico&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':'atalhos:'}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+function atualiza(){C=cores();subtabs();cena();grafico();textos();dicas();
+  document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
+  passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}
+let tAnt=performance.now(),acT=0;
+// só redesenha quando o tempo corre; nas cenas estáticas, quem redesenha são os eventos (clique, ajuste, hover)
+function quadro(now){dtR=Math.min(.05,Math.max(0,(now-tAnt)/1000));tAnt=now;const c=CENA();
+  const roda=!S.pausa&&!S.congela&&!c.estatico&&!!c.avanca;
+  if(roda){const W=janela(),rate=S.real&&W>=1?1:W/6;c.avanca(rate*dtR);}
+  const extra=c.anima&&c.anima(dtR);
+  if(roda||extra){C=cores();cena();grafico();acT+=dtR;if(acT>.15){acT=0;textos();dicas();passoTick();}}
+  requestAnimationFrame(quadro);}
+const cv=$('#cir');
+const sob=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-TR.ox)/TR.k,y=(e.clientY-r.top-TR.oy)/TR.k;return HIT.find(h=>x>=h.x-4&&x<=h.x+h.w+4&&y>=h.y-4&&y<=h.y+h.h+4)||null;};
+cv.addEventListener('mousemove',e=>{const h0=sob(e),c_=CENA(),dr=!!(h0&&c_.arrasta&&c_.arrasta(h0.k,null)),h=dr?null:h0,mud=(h&&h.k)!==(HOV&&HOV.k);HOV=h;cv.style.cursor=travado()?'default':dr?'grab':h?'pointer':'default';if(mud)cena();});
+cv.addEventListener('mouseleave',()=>{if(HOV){HOV=null;cena();}});
+cv.addEventListener('click',e=>{const h=sob(e);if(!h){fecha();cena();return;}if(SEL&&casa(SEL,h)){fecha();cena();return;}if(CENA().arrasta&&CENA().arrasta(h.k,null)){cena();return;}abre(h.k);cena();});
+$('#ctx').addEventListener('toggle',e=>{if(e.target.dataset.k==='tab')tabAberto=e.target.open;else ctxAberto=e.target.open;},true);
+$('#subtabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b||travado())return;const c=CENA();if(c.subAge)c.subAge(b.dataset.s,b.dataset.v);
+  fecha();$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#hint').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='pausa')S.pausa=!S.pausa;else if(a==='real')S.real=!S.real;
+  else if(!travado()){const c=CENA();if(c.acao)c.acao(a,b);fecha();}
+  $('#hint').dataset.h='';atualiza();redesenhaPop();});
+const pop=$('#pop');
+pop.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)age(b.dataset.a,b.dataset.v,b.dataset.d,b.dataset.k);});
+pop.addEventListener('change',e=>{const t=e.target;if(t.matches('select[data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+pop.addEventListener('input',e=>{const t=e.target;if(t.matches('input[type=range][data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+document.addEventListener('pointerdown',e=>{if(pop.hidden)return;if(pop.contains(e.target)||e.target===cv)return;fecha();cena();});
+$('#cenas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.des&&!S.des.done)return;fecha();S.cena=b.dataset.v;$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#desp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const D=S.des;
+  if(b.dataset.a==='desNovo')novaRodada();
+  else if(b.dataset.a==='desSai'){S.des=null;limpaDes();fecha();}
+  else if(b.dataset.a==='desConf'){const t=D.items[D.k],a=t.fields.map((f,i)=>f.sel?($('#df-'+i).value===''?-1:+$('#df-'+i).value):parseNum($('#df-'+i).value)*UM[$('#du-'+i).value]);
+    const cr=t.check(a);D.res[D.k]=cr.every(c=>c.ok);D.last=cr;}
+  else if(b.dataset.a==='desProx'){if(D.k<D.items.length-1){D.k++;D.last=null;carregaTarefa();}else{D.done=true;limpaDes();}}
+  $('#hint').dataset.h='';atualiza();desenhaDes();});
+$('#passp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ppNovo')passoInicia();else if(b.dataset.a==='ppConf')passoConfere();});
+$('#passp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,select')){e.preventDefault();passoConfere();}});
+const GAV={help:['#helpb','#help-x'],calcp:['#calcb','#calc-x'],desp:['#desb','#des-x'],passp:['#passb','#pass-x']};
+function gaveta(id,abrir){Object.keys(GAV).forEach(x=>{const on=x===id&&abrir;$('#'+x).hidden=!on;$(GAV[x][0]).setAttribute('aria-expanded',String(on));});
+  if(abrir){fecha();if(id==='calcp')calcula();if(id==='desp')desenhaDes();if(id==='passp')desenhaPasso();$(GAV[id][1]).focus();}}
+Object.entries(GAV).forEach(([id,[b,x]])=>{$(b).addEventListener('click',()=>gaveta(id,$('#'+id).hidden));$(x).addEventListener('click',()=>gaveta(id,false));});
+['#gtabs','#ztabs'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;S.g[S.cena]=b.dataset.v;grafico();dicas();}));
+$('#entrar').addEventListener('click',entra);$('#gr').addEventListener('click',entra);$('#zx').addEventListener('click',sai);
+const zg=$('#zg'),zpos=e=>{const r=zg.getBoundingClientRect();ZM.mx=(e.clientX-r.left-ZT.ox)/ZT.k;ZM.my=(e.clientY-r.top-ZT.oy)/ZT.k;};
+zg.addEventListener('pointermove',e=>{zpos(e);grafico();});
+zg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){ZM.mx=ZM.my=null;grafico();}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden){fecha();cena();}else if(Object.keys(GAV).some(x=>!$('#'+x).hidden))gaveta('',false);else if(ZM.on)sai();});
+$('#fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});});
+document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'sair da tela cheia':'tela cheia';setTimeout(atualiza,50);});
+$('#tema').addEventListener('click',()=>{const f=!tema();document.documentElement.className=f?'fosforo':'papel';try{localStorage.setItem(CHAVE_TEMA,f?'fosforo':'papel');}catch(e){}atualiza();});
+addEventListener('resize',()=>{atualiza();if(SEL)posiciona();});
+/* ---------- arrastar (opcional): CENA().arrasta(k,p) devolve true se o hit k se arrasta; p = ponto na cena, ou null só para perguntar ---------- */
+let arr=null;
+function arrasta(e){const r=cv.getBoundingClientRect();CENA().arrasta(arr,{x:(e.clientX-r.left-TR.ox)/TR.k,y:(e.clientY-r.top-TR.oy)/TR.k});fecha();atualiza();}
+cv.addEventListener('pointerdown',e=>{const h=sob(e),c=CENA();if(!h||!c.arrasta||!c.arrasta(h.k,null)||travado())return;arr=h.k;try{cv.setPointerCapture(e.pointerId);}catch(_){}arrasta(e);e.preventDefault();});
+cv.addEventListener('pointermove',e=>{if(arr)arrasta(e);});
+['pointerup','pointercancel'].forEach(v=>cv.addEventListener(v,()=>{arr=null;}));
+atualiza();requestAnimationFrame(quadro);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(atualiza);
+</script>
+</body>
+</html>
