@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiristores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Padrão dos simuladores: uma cena por circuito; cada componente abre os próprios ajustes ao ser clicado.
+   Temas papel e fósforo; coluna lateral com estado, avisos, contexto e gráfico; gavetas de ajuda, contas, passo a passo e desafio. */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#8c8c8c;--line:#e4e4e4;--hot:#ff3d00;
+  --ft:'Instrument Serif',Georgia,'Times New Roman',serif;--fm:'DM Mono',ui-monospace,Menlo,Consolas,monospace}
+html.fosforo{color-scheme:dark;--bg:#020a04;--ink:#2fdc62;--mute:#1c9447;--line:#0f5a28;--hot:#c9ffd8;--ft:VT323,ui-monospace,monospace;--fm:VT323,ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--fm);display:flex;flex-direction:column;overflow:hidden}
+html.fosforo body{text-shadow:0 0 7px rgba(60,255,120,.55)}
+button,input,select{font:inherit;color:inherit;background:none}
+select{background:var(--bg)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between;padding:14px 20px 6px}
+h1{font:400 1.75rem/1 var(--ft);margin:0;letter-spacing:-.01em}
+/* link de volta para a página inicial dos simuladores */
+.volta{display:block;font-size:.76rem;color:var(--mute);text-decoration:none;margin-bottom:5px}.volta:hover{color:var(--ink)}html.fosforo .volta{font-size:1.05rem}
+html.fosforo h1{font-size:2rem;letter-spacing:.04em}
+.ctl{display:flex;gap:10px;align-items:center}
+.rb{width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);cursor:pointer;font-size:1.05rem;line-height:1;padding:0}
+.rb:hover,.rb[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+html.fosforo .rb{border-radius:0;font-size:1.4rem}
+.lk{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.lk:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .ctl{font-size:1.3rem}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,440px);overflow:hidden;border-top:1px solid var(--line)}
+.stage{min-width:0;min-height:0;position:relative}
+#cir{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+html.fosforo .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+.hint{position:absolute;left:20px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:.82rem;color:var(--mute);z-index:2}
+.hint button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.hint button:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .hint{font-size:1.15rem}
+footer{display:flex;flex-direction:column;gap:14px;padding:12px 20px 18px;border-left:1px solid var(--line);overflow-y:auto;min-height:0}
+.ctx{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:.84rem;line-height:1.42;color:var(--mute)}
+.ctx summary{cursor:pointer;color:var(--ink);font-weight:500;list-style:none}.ctx summary::-webkit-details-marker{display:none}.ctx summary::before{content:'+ ';color:var(--mute)}.ctx details[open] summary::before{content:'− '}.ctx details[open] summary{margin-bottom:4px}
+html.fosforo .ctx{font-size:1.18rem;line-height:1.1}
+.ctx details+details{margin-top:8px}.ctx table{width:100%;border-collapse:collapse;margin-top:4px}.ctx td{padding:3px 0;border-bottom:1px dotted var(--line);vertical-align:top}.ctx td+td{text-align:right;color:var(--ink);padding-left:10px;white-space:nowrap}.ctx td.h{color:var(--hot)}
+.cap{min-width:0;padding-top:6px}
+.cap h2{font:400 2.1rem/1.05 var(--ft);margin:0;letter-spacing:-.015em}
+.cap p{font:400 .9rem/1.5 var(--fm);margin:8px 0 0;max-width:56ch;text-wrap:pretty}
+html.fosforo .cap h2{font-size:2.4rem;letter-spacing:.03em}html.fosforo .cap p{font-style:normal;font-size:1.4rem;line-height:1.05}
+#av{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;max-width:52ch;font-size:.85rem;line-height:1.35}
+#av li{padding-left:14px;position:relative;color:var(--mute)}
+#av li::before{content:"";position:absolute;left:0;top:.5em;width:6px;height:6px;background:currentColor}
+#av li.q{color:var(--hot)}
+html.fosforo #av{font-size:1.2rem;line-height:1.05}
+.gbox[hidden]{display:none}
+.gbox{min-width:0;border-top:1px solid var(--line);padding-top:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;font-size:.92rem}
+.tabs button{border:0;border-bottom:1px solid transparent;padding:2px 0;cursor:pointer;color:var(--mute)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+html.fosforo .tabs{font-size:1.3rem}
+#gleg{font:400 .8rem/1.45 var(--fm);color:var(--mute);margin:6px 0 2px;min-height:2.5em}
+html.fosforo #gleg{font-style:normal;font-size:1.2rem;line-height:1.05}
+#gr{display:block;width:100%;cursor:zoom-in}
+.gtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+html.fosforo .gtop .lk{font-size:1.3rem}
+#zoom{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:16px 22px 14px}
+#zoom[hidden]{display:none}
+.zh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#zoom .tabs{font-size:1.05rem}html.fosforo #zoom .tabs{font-size:1.45rem}
+#zleg{font:400 .95rem/1.45 var(--fm);color:var(--mute);margin:8px 0 4px;max-width:80ch}
+html.fosforo #zleg{font-style:normal;font-size:1.45rem;line-height:1.05}
+.zc{flex:1;min-height:0;position:relative}
+#zg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+html.fosforo #zoom .zc::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}
+/* ajustes do componente */
+.pop{position:fixed;z-index:8;background:var(--bg);border:1px solid var(--ink);padding:12px 16px 14px;width:310px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+html.fosforo .pop{border-radius:0;box-shadow:0 0 0 1px var(--line),0 0 24px rgba(47,220,98,.15)}
+.pop[hidden]{display:none}
+.pop .ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.pop h3{font:400 1.55rem/1.05 var(--ft);margin:0}
+html.fosforo .pop h3{font-size:1.8rem}
+.pop small{display:block;color:var(--mute);font-size:.78rem;margin-bottom:4px}
+html.fosforo .pop small{font-size:1.1rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.row>span:first-child{color:var(--mute);white-space:nowrap}
+html.fosforo .row{font-size:1.25rem}
+.seg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:flex-end}
+.seg button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.seg button:hover{color:var(--ink);border-color:var(--ink)}
+.seg button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+.row select{border:0;border-bottom:1px solid var(--ink);padding:2px 0;text-align:right;border-radius:0;max-width:190px}
+.stp{display:flex;align-items:center;gap:8px}
+.stp button{border:1px solid var(--line);width:26px;height:24px;padding:0;cursor:pointer;line-height:1}
+.stp button:hover:not(:disabled){border-color:var(--ink)}
+.stp button:disabled{opacity:.3;cursor:default}
+.stp b{font-weight:400;min-width:4.6em;text-align:center}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--hot)}
+.row .val{min-width:4.6em;text-align:right;white-space:nowrap}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.pre button{border:1px solid var(--line);padding:3px 9px;border-radius:999px;cursor:pointer;font-size:.82rem;color:var(--mute)}
+.pre button:hover{border-color:var(--ink);color:var(--ink)}
+.pre button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+html.fosforo .pre button{border-radius:0;font-size:1.15rem}
+.nota{color:var(--mute);font-size:.8rem;line-height:1.35;margin:8px 0 0}
+html.fosforo .nota{font-size:1.15rem;line-height:1.05}
+/* painéis laterais: ajuda e cálculo */
+.dw{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);z-index:9;background:var(--bg);border-left:1px solid var(--ink);padding:20px 24px 40px;overflow:auto}
+.dw[hidden]{display:none}
+.dw .hh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.dw small{color:var(--mute);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.dw h2{font:400 2rem/1.05 var(--ft);margin:2px 0 0}
+.dw h3{font:500 1.25rem/1.2 var(--ft);margin:18px 0 6px}
+.dw p{font:400 1.1rem/1.45 var(--ft);margin:0 0 12px}
+.dw p.s{color:var(--mute);font-size:.95rem}
+html.fosforo .dw p{font-size:1.32rem;line-height:1.12}html.fosforo .dw h3{font-size:1.5rem}
+.conta{white-space:pre-wrap;font-size:.95rem;line-height:1.55;margin:10px 0 16px}
+.conta .c{color:var(--mute)}
+.conta .h{color:var(--hot)}
+html.fosforo .conta{font-size:1.3rem;line-height:1.15}
+#alvo{width:4em;border:0;border-bottom:1px solid var(--ink);text-align:center;border-radius:0;padding:2px 0}
+#usar{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%}
+#usar:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+#usar:disabled{opacity:.3;cursor:default}
+@media (max-width:1080px){
+  body{overflow:auto;height:auto;min-height:100%}
+  .workspace{display:block;overflow:visible}
+  .stage{height:64vh;min-height:360px}
+  footer{border-left:0;border-top:1px solid var(--line);overflow:visible;display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,520px);gap:14px 28px}
+  .gbox{border-top:0;padding-top:0}
+}
+@media (max-width:760px){
+  footer{grid-template-columns:1fr}
+  .hint{bottom:2px}
+}
+
+.cenas{position:absolute;left:20px;top:6px;z-index:2;font-size:.92rem}
+html.fosforo .cenas{font-size:1.3rem}
+.subtabs{position:absolute;left:20px;top:36px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.subtabs[hidden]{display:none}
+.subtabs button{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;color:var(--mute);cursor:pointer;background:var(--bg)}
+.subtabs button:hover{border-color:var(--ink);color:var(--ink)}
+.subtabs button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+.subtabs .sep{width:1px;height:14px;background:var(--line);margin:0 2px}
+html.fosforo .subtabs{top:42px}
+html.fosforo .subtabs button{border-radius:0;font-size:1.12rem}
+#desb[aria-expanded="true"]{color:var(--hot);border-color:var(--hot)}
+.task{font:400 1.1rem/1.45 var(--ft);margin:6px 0 10px}
+html.fosforo .task{font-size:1.32rem;line-height:1.12}
+.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.fld>span{color:var(--mute)}
+.fld select,.fld input{border:0;border-bottom:1px solid var(--ink);padding:2px 0;border-radius:0;max-width:230px;text-align:right}
+.fld input{width:6em}
+html.fosforo .fld{font-size:1.25rem}
+.crit{display:flex;gap:8px;margin:6px 0;font-size:.88rem;line-height:1.35}
+.crit b{font-weight:500}
+.crit .ic{width:1em;flex:none}
+.crit.ok .ic{color:var(--ink)}.crit.no .ic,.crit.no b{color:var(--hot)}
+html.fosforo .crit{font-size:1.2rem;line-height:1.05}
+.dw .bt{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%;margin-top:10px}
+.dw .bt:hover{background:var(--ink);color:var(--bg)}
+.placar{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem;margin:6px 0}
+html.fosforo .placar{font-size:1.2rem}
+#gt{font:600 .78rem/1 var(--fm);color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin:4px 0 0}
+html.fosforo #gt{font-size:1.1rem}
+
+.passos{margin:8px 0 12px;padding-left:1.4em;font-size:.84rem;color:var(--mute);line-height:1.5}
+.passos li.feito{color:var(--ink)}.passos li.feito::marker{content:'✓ '}
+.passos li.agora{color:var(--hot)}
+html.fosforo .passos{font-size:1.15rem;line-height:1.1}
+.fb{font-size:.9rem;margin:6px 0;padding-left:10px;border-left:2px solid var(--ink)}
+.fb.no{color:var(--hot);border-color:var(--hot)}
+html.fosforo .fb{font-size:1.25rem}
+@media (max-width:760px){.stage{overflow-x:auto;overflow-y:hidden}#cir{right:auto}.cenas{position:sticky;left:0;top:0;padding:6px 20px 0;width:max-content;max-width:100vw}}
+.ov,.ovg{position:relative}.ov[data-ob]{text-decoration:none}.ovg[data-ob]{border-top:0;padding-top:0}.ov[data-ob]::before,.ovg[data-ob]::before{content:'';position:absolute;left:.07em;right:.07em;top:var(--ot);border-top:1px solid currentColor;pointer-events:none}.ovg[data-ob]::before{left:0;right:0}.ovg{border-top:1px solid currentColor;padding-top:3px}.ov{text-decoration:overline;text-decoration-thickness:1px;text-underline-offset:0;margin:0 .04em}
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl"><a class="volta" href="index.html">← simuladores</a><h1>Tiristores</h1></div>
+  <div class="ctl">
+    <button class="lk" id="passb" aria-expanded="false" aria-controls="passp">passo a passo</button>
+    <button class="lk" id="desb" aria-expanded="false" aria-controls="desp">desafio</button>
+    <button class="rb" id="calcb" aria-expanded="false" aria-controls="calcp" title="As contas">Ω</button>
+    <button class="rb" id="helpb" aria-expanded="false" aria-controls="help" title="Como funciona">?</button>
+    <button class="lk" id="fs">tela cheia</button>
+    <button class="lk" id="tema">fósforo</button>
+  </div>
+</header>
+<div class="workspace">
+<main class="stage" id="stage">
+  <nav class="tabs cenas" id="cenas" aria-label="circuito"><button data-v="scr">SCR em CC</button><button data-v="fase">ângulo de fase</button><button data-v="dim">dimmer</button><button data-v="opto">optoacoplador</button></nav>
+  <div class="subtabs" id="subtabs" hidden aria-label="modo do circuito"></div>
+  <canvas id="cir" role="img" aria-label="circuito"></canvas>
+  <div class="hint" id="hint"></div>
+</main>
+<footer>
+  <div class="cap"><h2 id="cap-h"></h2><p id="cap-p"></p><ul id="av"></ul><div class="ctx" id="ctx"></div></div>
+  <div class="gbox"><div class="gtop"><div class="tabs" id="gtabs"></div><button class="lk" id="entrar" title="Ver o gráfico em detalhe">entrar no gráfico ⤢</button></div><p id="gleg"></p><canvas id="gr" role="img" aria-label="gráfico"></canvas></div>
+</footer>
+</div>
+<section id="zoom" hidden aria-label="gráfico em detalhe">
+  <div class="zh"><div class="tabs" id="ztabs"></div><button class="rb" id="zx" title="Voltar ao circuito">−</button></div>
+  <p id="zleg"></p>
+  <div class="zc"><canvas id="zg" role="img" aria-label="gráfico em detalhe"></canvas></div>
+  <p class="nota" id="zdica"></p>
+</section>
+<div class="pop" id="pop" hidden role="dialog" aria-label="ajustes do componente"></div>
+<aside class="dw" id="calcp" hidden aria-label="As contas">
+  <div class="hh"><div><small>as contas</small><h2 id="calc-h">Carga</h2></div><button class="lk" id="calc-x">fechar</button></div>
+  <div id="calc-c"></div>
+</aside>
+<aside class="dw" id="passp" hidden aria-label="Passo a passo">
+  <div class="hh"><div><small>passo a passo</small><h2 id="pass-h">Uma conta de cada vez</h2></div><button class="lk" id="pass-x">fechar</button></div>
+  <div id="pass-c"></div>
+</aside>
+<aside class="dw" id="desp" hidden aria-label="Desafio">
+  <div class="hh"><div><small>desafio</small><h2>Cinco tarefas</h2></div><button class="lk" id="des-x">fechar</button></div>
+  <div id="des-c"></div>
+</aside>
+<aside class="dw" id="help" hidden aria-label="Como funciona">
+  <div class="hh"><div><small>como funciona</small><h2>Tiristores</h2></div><button class="lk" id="help-x">fechar</button></div>
+  <h3>Como usar</h3>
+  <p>Na aba “SCR em CC”, clique em “pulso no sinal” e veja o SCR travar; “desliga” abre o botão em série e “ruído” injeta um pulso na porta. Na aba “ângulo de fase”, escolha SCR ou TRIAC e atrase o disparo; na aba “dimmer”, gire o potenciômetro P. Na aba “optoacoplador”, dimensione RLED, RD e o TRIAC. Os valores se ajustam com − e + embaixo de cada circuito. O botão Ω mostra as contas; o passo a passo e o desafio ficam no alto.</p>
+  <h3>SCR</h3>
+  <p>O SCR (retificador controlado de silício) tem anodo, catodo e porta. Com o anodo positivo em relação ao catodo, só conduz depois de receber na porta uma corrente maior que a de disparo, IGT. Disparado, continua conduzindo sem o pulso, até a corrente cair abaixo da de manutenção, IH. Em CC, só desliga se a corrente for interrompida; em CA, desliga sozinho ao fim de cada semiciclo positivo. Conduz num só sentido. Exemplo com o TIC106 (IGT = 200 µA, VGT = 1 V, IH = 5 mA, IT(RMS) = 5 A), sinal de 5 V e RGK = 1 kΩ: IRGK = 1 V ÷ 1 kΩ = 1 mA; RG = (5 − 1) ÷ (0,4 mA + 1 mA) = 2 857 Ω → 2,7 kΩ.</p>
+  <h3>Ângulo de fase e TRIAC</h3>
+  <p>Atrasando o disparo, controla-se a parte do semiciclo entregue à carga: é o controle por ângulo de fase. O TRIAC equivale a dois SCRs em antiparalelo: conduz nos dois sentidos e controla os dois semiciclos. Com carga resistiva e α = 90°, o TRIAC entrega metade da potência; o SCR, no máximo, metade (um semiciclo). Em 60 Hz, 1° corresponde a 46,3 µs.</p>
+  <h3>Dimmer com DIAC</h3>
+  <p>O DIAC é bidirecional e sem porta: bloqueia até a tensão chegar a cerca de 30 V, em qualquer polaridade, e então conduz de repente, mandando um pulso à porta do TRIAC. O potenciômetro P e o capacitor atrasam e diminuem a tensão; aumentando P, o disparo atrasa e a lâmpada recebe menos potência.</p>
+  <h3>Optoacoplador</h3>
+  <p>O MOC3021 (IFT = 15 mA, VF ≈ 1,2 V, ITSM = 1 A) isola o comando da rede. RLED = (Vsinal − VF) ÷ IF: com 5 V, (5 − 1,2) ÷ 0,017 = 224 Ω → 220 Ω (17,3 mA). RD ≥ √2 · Vef ÷ ITSM: 180 Ω em 127 V (1/2 W) e 311 Ω em 220 V (330 Ω ou 360 Ω). Escolha o TRIAC com corrente eficaz de pelo menos o dobro da carga e tensão de pelo menos 400 V em 127 V ou 600 V em 220 V; ele dissipa cerca de 1 W por ampère e precisa de dissipador. Para cargas indutivas, acrescente o amortecedor (snubber).</p>
+  <h3>Precauções</h3>
+  <p>O lado de potência fica ligado à rede elétrica: monte e teste primeiro no simulador; ensaios reais, só com o circuito desligado durante a montagem e com orientação. Tiristores de potência aquecem e precisam de dissipador.</p>
+  <h3>Simplificações</h3>
+  <p class="s">Tiristores ideais, sem queda em condução, e carga resistiva. O exemplar de SCR dispara com cerca de metade do IGT máximo; o botão “ruído” só dispara o SCR quando não há RGK. Dimmer: tensão no capacitor da rede RC em regime senoidal, com 3,3 kΩ fixos, C de 47 nF e disparo do DIAC em 30 V, desprezando a corrente de porta. No desafio, a potência vale com até 3 % de diferença e as contas, com até 2 %.</p>
+  <h3>Vocabulário</h3>
+  <p class="s">tiristor · SCR · TRIAC · DIAC · porta (gate) · corrente de disparo (IGT) · corrente de manutenção (IH) · ângulo de disparo · controle de fase · dimmer · optoacoplador · relé de estado sólido (SSR) · amortecedor (snubber)</p>
+</aside>
+<script>
+
+'use strict';
+/* ===== MODELO: troque o nome da chave do tema por simulador (ex.: 'tr-tema', 'ci-tema') ===== */
+// mesma chave da página inicial (index.html): o tema escolhido vale para todos os simuladores do site
+const CHAVE_TEMA='sim-tema';
+const $=s=>document.querySelector(s);
+const tema=()=>document.documentElement.classList.contains('fosforo');
+try{if(localStorage.getItem(CHAVE_TEMA)==='fosforo')document.documentElement.className='fosforo';}catch(e){}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const vir=s=>String(s).replace('.',',');
+const sig3=(x,n)=>vir(+x.toPrecision(n||3));
+function si(v,u,n){if(!isFinite(v))return '—';if(Math.abs(v)<1e-13)v=0;const a=Math.abs(v);const P=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+  let m=[1,''];if(a>0)m=P.find(p=>a>=p[0]*.99995)||P[P.length-1];return sig3(v/m[0],n||3)+' '+m[1]+u;}
+const fV=v=>!isFinite(v)?'—':Math.abs(v)<1e-4?'0,00 V':Math.abs(v)<.1?si(v,'V'):vir(Math.abs(v)<10?v.toFixed(2):Math.abs(v)<100?v.toFixed(1):v.toFixed(0))+' V';
+const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v,'H'),fQ=v=>si(v,'C'),fW=v=>si(v,'J'),fHz=v=>si(v,'Hz');
+const fR=r=>r===Infinity?'sem':si(r,'Ω');
+const fE=v=>vir(+v.toFixed(1))+' V';
+const pct=x=>vir(Math.round(x*100))+'%';
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'mΩ':1e-3,'MΩ':1e6,'(número)':1,'ns':1e-9,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
+  'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3,'°C':1,'LSB':1,'dB':1,'código':1,'níveis':1,'%':.01,'°':1};
+const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
+const nice=x=>{const e=10**Math.floor(Math.log10(x)),m=x/e;return (m<=1?1:m<=2?2:m<=5?5:10)*e;};
+
+/* ---------- listas de valores ---------- */
+const E12=[10,12,15,18,22,27,33,39,47,56,68,82];
+const RLIST=[10,100,1000,10000,100000].flatMap(d=>E12.map(m=>m*d)).filter(r=>r>=100).concat([1e6]);
+const CLIST=[1e-9,1e-8,1e-7,1e-6,1e-5,1e-4,1e-3].flatMap(d=>[1,2.2,4.7].map(m=>+(m*d).toPrecision(3)));
+const ELIST=[];for(let v=1;v<=30.001;v+=.5)ELIST.push(+v.toFixed(1));
+const FLIST=[.1,1,10,100,1000].flatMap(d=>[1,2,5].map(m=>+(m*d).toPrecision(3))).concat([10000]);
+const PWMF=[50,100,245,490,980,2000,5000,10000,20000,50000];
+const LLIST=[.01,.022,.047,.1,.22,.47,1];
+const RLR=[10,22,47,70,100,120,220,400,470,1000];
+const CPLIST=[1e-10,4.7e-10,1e-9,4.7e-9];
+const ACLIST=[1e-8,2.2e-8,4.7e-8,1e-7,2.2e-7,4.7e-7,1e-6,2e-6,2.2e-6,4.7e-6,1e-5,2.2e-5,4.7e-5,1e-4,2.2e-4,4.7e-4,1e-3];
+const ALLIST=[.001,.0022,.0047,.01,.015,.022,.047,.1,.22,.47];
+const VTLIST=[6.3,10,16,25,35,50,63,100];
+const ix=(L,v)=>{let b=0,bd=1e99;L.forEach((x,i)=>{const d=x>0&&v>0?Math.abs(Math.log(x/v)):Math.abs(x-v)*1e3;if(d<bd){bd=d;b=i;}});return b;};
+
+/* ---------- linha do tempo de um capacitor ---------- */
+// Cada manobra abre um trecho: vC tende a vf com constante tau a partir de v0. A corrente sai da fonte do trecho (vs) pelo R do trecho.
+const linha=()=>({t:0,segs:[],win:null,tEv:null});
+const vSeg=(s,t)=>s.tau===Infinity?s.v0:s.tau<=0?s.vf:s.vf+(s.v0-s.vf)*Math.exp(-(t-s.t0)/s.tau);
+const iSeg=(s,t)=>s.ifix!==undefined?s.ifix:s.R===Infinity?0:(s.vs-vSeg(s,t))/s.R;
+function segEm(o,t){const S_=o.segs;if(!S_.length)return null;let lo=0,hi=S_.length-1;if(t<S_[0].t0)return null;while(lo<hi){const m=(lo+hi+1)>>1;if(S_[m].t0<=t)lo=m;else hi=m-1;}return S_[lo];}
+const vEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?vSeg(s,Math.max(t,s.t0)):0;};
+const iEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?iSeg(s,Math.max(t,s.t0)):0;};
+function trecho(o,p,v0){const v=v0!==undefined?v0:vEm(o,o.t);const s=Object.assign({t0:o.t,v0:v},p);if(s.tau===Infinity)s.vf=v;
+  const L=o.segs;if(L.length&&L[L.length-1].t0>=o.t)L.pop();L.push(s);
+  if(L.length>6000){const lim=o.t-(o.win?o.win.W:0)*1.6;let n=0;while(n<L.length-2&&L[n+1].t0<lim)n++;if(n)L.splice(0,n);}}
+// manobra: nova janela se a anterior acabou ou se a escala mudou muito
+function manobra(o,W){if(!o.win||o.t>=o.win.t0+o.win.W)o.win={t0:o.t,W};o.tEv=o.t;}
+const desde=o=>o.tEv==null?0:o.t-o.tEv;
+
+/* ---------- desenho: base ---------- */
+function cores(){const f=tema();return {ink:f?'#2fdc62':'#111',mute:f?'#1c9447':'#8c8c8c',dim:f?'#0f5a28':'#d6d6d6',band:f?'#062312':'#f4f4f4',hot:f?'#c9ffd8':'#ff3d00',bg:f?'#020a04':'#fff',
+  carga:f?'rgba(201,255,216,':'rgba(255,61,0,',lamp:f?'#c9ffd8':'#ffc400',mono:f?'VT323,monospace':'"DM Mono",ui-monospace,monospace',text:f?'VT323,monospace':'"Instrument Serif",Georgia,serif',fs:f?1.28:1,f};}
+let C=cores();
+
+/* barra de negação: A̅ e (A · B)̅ viram barra desenhada (canvas) ou span com overline (HTML) */
+function ovPartes(s){const b=[],m=[],gr=[];for(const c of s){if(c==='\u0305'){const n=b.length;if(!n)continue;if(b[n-1]==='}'){const i=b.lastIndexOf('{');if(i>=0){b.splice(n-1,1);b.splice(i,1);m.splice(n-1,1);m.splice(i,1);gr.push([i,n-3]);}}else if(b[n-1]===')'){let d=0,i=n-1;for(;i>=0;i--){if(b[i]===')')d++;else if(b[i]==='('){d--;if(!d)break;}}if(i>=0)gr.push([i+1,n-2]);}else m[n-1]=1;}else b.push(c);}return {b,m,gr};}
+function ovTxt(g,s,x,y,maxw){const {b,m,gr}=ovPartes(s),t=b.join(''),W=g.measureText(t).width,al=g.textAlign,sc=maxw&&W>maxw?maxw/W:1;
+  const x0=al==='center'?x-W*sc/2:al==='right'||al==='end'?x-W*sc:x,hz=parseFloat(g.font)||12;g.save();g.translate(x0,y);g.scale(sc,1);g.textAlign='left';g.fillText(t,0,0);
+  g.strokeStyle=g.fillStyle;g.lineWidth=Math.max(1,hz/14);g.setLineDash([]);const yb=-hz*.56,gap=hz*.08,X=i=>g.measureText(t.slice(0,i)).width;
+  const traco=(i,j,yy)=>{g.beginPath();g.moveTo(X(i)+gap,yy);g.lineTo(X(j+1)-gap,yy);g.stroke();};
+  m.forEach((v,i)=>{if(v)traco(i,i,yb);});gr.forEach(([i,j])=>{const tem=m.slice(i,j+1).some(Boolean);traco(i,j,tem?yb-hz*.16:yb);});g.restore();}
+const ovEsc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function ovH(h){h=String(h);if(h.indexOf('\u0305')<0)return h;
+  h=h.replace(/(<option[^>]*>)([^<]*)(<\/option>)/g,(q,a,t,c)=>a+t.replace(/\{([^{}]*)\}\u0305/g,"$1'").replace(/\(([^()]*)\)\u0305/g,"($1)'").replace(/(\S)\u0305/g,"$1'")+c);
+  h=h.replace(/\{([^{}<>]*)\}\u0305/g,'<span class="ov">$1</span>');h=h.replace(/\(([^()<>]*)\)\u0305/g,(q,a)=>'(<span class="'+(a.indexOf('\u0305')>=0?'ovg':'ov')+'">'+a+'</span>)');return h.replace(/([^\s<>;])\u0305/g,'<span class="ov">$1</span>');}
+const ovT=t=>ovH(ovEsc(t));
+// barra no HTML presa à linha de base (não depende da altura da fonte nem do espaçamento entre linhas)
+const ovCx=document.createElement('canvas').getContext('2d');
+function ovFix(){document.querySelectorAll('.ov,.ovg').forEach(e=>{if(!e.getClientRects().length)return;const z=document.createElement('i');z.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline';e.appendChild(z);
+  const d=z.getBoundingClientRect().top-e.getClientRects()[0].top;z.remove();const cs=getComputedStyle(e),fz=parseFloat(cs.fontSize)||14;ovCx.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const cap=ovCx.measureText('H').actualBoundingBoxAscent||fz*.7,gap=Math.max(1.5,fz*.09),extra=e.classList.contains('ovg')?Math.max(3,fz*.16):0;
+  e.style.setProperty('--ot',(d-cap-gap-extra)+'px');e.dataset.ob='1';});}
+{let pend=0;const ob=new MutationObserver(()=>agenda()),liga=()=>ob.observe(document.body,{childList:true,subtree:true,characterData:true}),
+  agenda=()=>{if(pend)return;pend=1;requestAnimationFrame(()=>{pend=0;ob.disconnect();ovFix();ob.takeRecords();liga();});};
+  liga();document.addEventListener('toggle',agenda,true);document.addEventListener('click',()=>setTimeout(agenda,30),true);addEventListener('resize',agenda);if(document.fonts){document.fonts.addEventListener('loadingdone',agenda);document.fonts.ready.then(agenda);}agenda();}
+function mk(g){return {
+  T:(s,x,y,sz,col,al,f,maxw)=>{g.font=`${sz*C.fs}px ${f||C.mono}`;g.fillStyle=col||C.ink;g.textAlign=al||'center';g.textBaseline='middle';if(String(s).indexOf('\u0305')>=0){ovTxt(g,String(s),x,y,maxw);return;}if(maxw){const w=g.measureText(s).width;if(w>maxw){g.save();g.translate(x,y);g.scale(maxw/w,1);g.fillText(s,0,0);g.restore();return;}}g.fillText(s,x,y);},
+  L:(p,col,lw,dash)=>{g.strokeStyle=col;g.lineWidth=lw||1.6;g.setLineDash(dash||[]);g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([]);},
+  P:(x,y,r,col)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=col;g.fill();},
+  B:(x,y,w,h)=>{g.fillStyle=C.bg;g.fillRect(x,y,w,h);}};}
+function prep(cv,vw,vh){const w=cv.getBoundingClientRect().width||600,k=Math.min(1.2,w/vw),h=Math.round(vh*k),d=Math.min(2,devicePixelRatio||1);cv.style.height=h+'px';
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  const g=cv.getContext('2d');g.setTransform(d*k,0,0,d*k,(w-vw*k)/2*d,0);g.fillStyle=C.bg;g.fillRect(-2000,-10,6000,4000);return g;}
+let HIT=[],TR={k:1,ox:0,oy:0},HOV=null,SEL=null;
+function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas').offsetHeight||24)+(sub&&!sub.hidden?(sub.offsetHeight||28)+16:10);
+  // no celular a cena fica larga e rola de lado, para o texto do esquema continuar legível
+  if(matchMedia('(max-width:760px)').matches){const w=Math.max(st.clientWidth,860),h=Math.round(tp+w/vw*vh+64);cv.style.width=w+'px';if(Math.abs(st.offsetHeight-h)>2)st.style.height=h+'px';}
+  else{if(st.style.height)st.style.height='';cv.style.width='';cv.style.height='';}
+  const r=cv.getBoundingClientRect(),W=r.width||800,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
+const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+const casa=(a,r)=>a&&a.k===r.k;
+function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
+  g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
+
+/* ---------- componentes ---------- */
+function resZ(g,x0,y0,x1,y1,col){const n=6,dx=(x1-x0)/n,dy=(y1-y0)/n,len=Math.hypot(x1-x0,y1-y0),nx=-(y1-y0)/len*7,ny=(x1-x0)/len*7;
+  g.strokeStyle=col||C.ink;g.lineWidth=1.6;g.beginPath();g.moveTo(x0,y0);for(let i=0;i<n;i++){g.lineTo(x0+dx*(i+.25)+nx,y0+dy*(i+.25)+ny);g.lineTo(x0+dx*(i+.75)-nx,y0+dy*(i+.75)-ny);}g.lineTo(x1,y1);g.stroke();}
+// calor no resistor: fundo laranja proporcional a P ÷ Pnominal
+function resH(g,u,x,y,calor){u.B(x-40,y-11,80,22);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-38,y-10,76,20);g.globalAlpha=1;}resZ(g,x-36,y,x+36,y);u.L([[x-40,y],[x-36,y]],C.ink);u.L([[x+36,y],[x+40,y]],C.ink);}
+function resV(g,u,x,y,calor){u.B(x-11,y-40,22,80);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-10,y-38,20,76);g.globalAlpha=1;}resZ(g,x,y-36,x,y+36);u.L([[x,y-40],[x,y-36]],C.ink);u.L([[x,y+36],[x,y+40]],C.ink);}
+// bateria vertical: placa longa (positivo) em cima
+function fonteV(g,u,x,y,txt,sub){u.B(x-24,y-18,48,36);u.L([[x-20,y-6],[x+20,y-6]],C.ink,2);u.L([[x-10,y+6],[x+10,y+6]],C.ink,5);u.T('+',x+26,y-14,13,C.mute);
+  u.T(txt,x-30,y-6,15,C.ink,'right');if(sub)u.T(sub,x-30,y+12,12,C.mute,'right');}
+function chaveH(g,u,x1,x2,y,fech,lab,sub){u.B(x1-3,y-30,x2-x1+6,36);u.P(x1,y,3.6,C.ink);u.P(x2,y,3.6,C.ink);
+  if(fech)u.L([[x1,y],[x2,y]],C.ink,2.6);else u.L([[x1,y],[x2-6,y-24]],C.ink,2.6);u.T(lab,(x1+x2)/2,y+18,14,C.ink);if(sub)u.T(sub,(x1+x2)/2,y+34,11.5,fech?C.hot:C.mute);}
+// capacitor com as placas horizontais, num fio vertical; frac é a carga relativa, para pintar entre as placas
+function capV(g,u,x,y,frac,pol){const w=44,gp=7;u.B(x-w/2-4,y-gp-4,w+8,2*gp+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-w/2+3,y-gp+2,w-6,2*gp-4);}
+  u.L([[x-w/2,y-gp],[x+w/2,y-gp]],C.ink,3);if(pol){g.beginPath();g.moveTo(x-w/2,y+gp+3);g.quadraticCurveTo(x,y+gp-5,x+w/2,y+gp+3);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-w/2-8,y-gp-6,13,C.ink);}
+  else u.L([[x-w/2,y+gp],[x+w/2,y+gp]],C.ink,3);
+  const n=Math.round(5*a);for(let k=0;k<n;k++){const xx=x-w/2+6+k*(w-12)/4;u.T(frac>0?'+':'−',xx,y-gp-8,10,C.hot);u.T(frac>0?'−':'+',xx,y+gp+9,10,C.hot);}}
+function capH(g,u,x,y,frac,pol){const h=44,gp=7;u.B(x-gp-4,y-h/2-4,2*gp+8,h+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-gp+2,y-h/2+3,2*gp-4,h-6);}
+  u.L([[x-gp,y-h/2],[x-gp,y+h/2]],C.ink,3);if(pol){g.beginPath();g.moveTo(x+gp+3,y-h/2);g.quadraticCurveTo(x+gp-5,y,x+gp+3,y+h/2);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-gp-8,y-h/2-6,13,C.ink);}
+  else u.L([[x+gp,y-h/2],[x+gp,y+h/2]],C.ink,3);}
+function bobV(g,u,x,y0,y1){u.B(x-12,y0,24,y1-y0);const n=4,h=(y1-y0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x,y0);for(let k=0;k<n;k++)g.arc(x,y0+h*k+h/2,h/2,-Math.PI/2,Math.PI/2,false);g.stroke();}
+function bobH(g,u,x0,x1,y){u.B(x0,y-14,x1-x0,16);const n=4,w=(x1-x0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x0,y);for(let k=0;k<n;k++)g.arc(x0+w*k+w/2,y,w/2,Math.PI,0,false);g.stroke();}
+// diodo vertical com o catodo para cima; zener com o catodo para baixo
+function diodoV(g,u,x,y){u.B(x-12,y-12,24,24);g.beginPath();g.moveTo(x-10,y+9);g.lineTo(x+10,y+9);g.lineTo(x,y-8);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-10,y-8],[x+10,y-8]],C.ink,1.8);}
+function zenerV(g,u,x,y){u.B(x-14,y-12,28,24);g.beginPath();g.moveTo(x-10,y-8);g.lineTo(x+10,y-8);g.lineTo(x,y+9);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-14,y+5],[x-10,y+9],[x+10,y+9],[x+14,y+13]],C.ink,1.8);}
+function tbj(g,u,x,y,morto){g.beginPath();g.arc(x,y,24,0,7);g.fillStyle=morto?C.band:C.bg;g.fill();g.strokeStyle=morto?C.hot:C.ink;g.lineWidth=1.6;g.stroke();
+  u.L([[x-8,y-13],[x-8,y+13]],C.ink,3);u.L([[x-30,y],[x-8,y]],C.ink,1.6);u.L([[x-8,y-6],[x+10,y-20],[x+10,y-30]],C.ink,1.6);u.L([[x-8,y+6],[x+10,y+20],[x+10,y+30]],C.ink,1.6);
+  const a=Math.atan2(10,14),bx=x+8,by=y+18;g.beginPath();g.moveTo(bx,by);g.lineTo(bx-8*Math.cos(a-.45),by-8*Math.sin(a-.45));g.lineTo(bx-8*Math.cos(a+.45),by-8*Math.sin(a+.45));g.closePath();g.fillStyle=C.ink;g.fill();}
+function lampada(g,u,x,y,on){if(on){const gr=g.createRadialGradient(x,y,4,x,y,46);gr.addColorStop(0,C.lamp);gr.addColorStop(1,C.f?'rgba(201,255,216,0)':'rgba(255,196,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,46,0,7);g.fill();}
+  g.beginPath();g.arc(x,y,16,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-11,y-11],[x+11,y+11]],on?C.lamp:C.ink,1.6);u.L([[x-11,y+11],[x+11,y-11]],on?C.lamp:C.ink,1.6);}
+function vazio(g,u,x,y,w,h,t){g.setLineDash([4,4]);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();g.setLineDash([]);u.T(t,x+w/2,y+h/2,10.5,C.mute,'center',C.mono,w-6);}
+// caixa de um gerador: ícone da onda conforme o ciclo ativo
+function caixaG(g,u,x,y,w,h,tit,D,on,linhas){g.strokeStyle=C.ink;g.lineWidth=1.6;u.B(x,y,w,h);g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();u.T(tit,x+w/2,y+16,15,C.mute,'center',C.text);
+  const x0=x+14,x1=x+w-14,yb=y+50,yt=y+32,n=3,p=(x1-x0)/n,pts=[[x0,yb]];if(D>=1)pts.push([x0,yt],[x1,yt]);else if(D<=0)pts.push([x1,yb]);else for(let k=0;k<n;k++){const a=x0+k*p;pts.push([a,yb],[a,yt],[a+p*D,yt],[a+p*D,yb]);}pts.push([x1,yb]);
+  u.L(pts,on?C.hot:C.mute,1.8);(linhas||[]).forEach((l,i)=>u.T(l,x+w/2,y+70+i*17,i?12:14,i?C.mute:C.ink,'center',C.mono,w-8));}
+// rótulos: nome em cima, valores embaixo; corrente nos fios em laranja
+const F1=14,F2=12.5;
+function lab(u,x,y,linhas,al,mw){linhas.filter(Boolean).forEach((l,i)=>{const [t,k]=Array.isArray(l)?l:[l,i?'v':'n'];u.T(t,x,y+i*17,i===0?F1:F2,k==='h'?C.hot:k==='n'?C.ink:C.mute,al||'left',C.mono,mw||190);});}
+function cur(u,x,y,i,seta,al){if(!(Math.abs(i)>1e-9))return;u.T(`${seta} ${fI(Math.abs(i))}`,x,y,F2,C.hot,al||'left');}
+function leituras(u,x,y,w,linhas){linhas.filter(Boolean).forEach(([a,b,q],i)=>{const yy=y+i*21;u.T(a,x,yy,12.5,C.mute,'left',C.mono,w*.52);u.T(b,x+w,yy,13,q?C.hot:C.ink,'right',C.mono,w*.44);});}
+// pontos de corrente: andam pelo fio com velocidade proporcional à corrente relativa
+const FX={};let dtR=0;
+function fluxo(g,key,pts,rel){if(!isFinite(rel)||Math.abs(rel)<.004)return;const sp=24;FX[key]=((FX[key]||0)+Math.sign(rel)*Math.min(1,Math.sqrt(Math.abs(rel)))*80*dtR)%sp;
+  let L=0;const seg=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(l);L+=l;}
+  g.fillStyle=C.hot;g.globalAlpha=.85;for(let s=((FX[key]%sp)+sp)%sp;s<L;s+=sp){let r=s,i=0;while(i<seg.length-1&&r>seg[i]){r-=seg[i];i++;}const f=r/seg[i],a=pts[i],b=pts[i+1];g.beginPath();g.arc(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,2.4,0,7);g.fill();}g.globalAlpha=1;}
+
+/* ---------- gráficos ---------- */
+// GB é a área do gráfico. No rodapé ele é pequeno; em "entrar no gráfico" o mesmo gráfico abre grande, com grade e leitura sob o mouse.
+let GB={},ZM={on:false,mx:null,my:null},ZT={k:1,ox:0,oy:0};
+function prepZoom(cv){const r=cv.getBoundingClientRect(),W=r.width||900,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const vw=980,vh=Math.max(380,Math.min(640,vw*H/W)),k=Math.min(W/vw,H/vh),ox=(W-vw*k)/2,oy=(H-vh*k)/2;ZT={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return {g,vh};}
+function quadroG(){if(ZM.on){const {g,vh}=prepZoom($('#zg'));GB={x0:96,x1:950,yT:40,yB:vh-62,det:true,mx:ZM.mx,my:ZM.my};return g;}
+  GB={x0:62,x1:470,yT:24,yB:226,det:false,mx:null,my:null};return prep($('#gr'),480,262);}
+const leg=t=>{$(ZM.on?'#zleg':'#gleg').innerHTML=ovT(t);};
+const fs=()=>GB.det?12.5:10;
+const dentroX=()=>GB.det&&GB.mx!=null&&GB.mx>=GB.x0&&GB.mx<=GB.x1&&GB.my>=GB.yT-10&&GB.my<=GB.yB;
+function caixa(g,u,linhas,x,y){linhas=linhas.filter(Boolean);g.font=`${13*C.fs}px ${C.mono}`;const w=Math.max(...linhas.map(l=>g.measureText(l.t||l).width))+20,h=linhas.length*20+12;
+  let bx=x+18,by=y-h-12;if(bx+w>GB.x1)bx=x-18-w;if(by<GB.yT-6)by=y+14;if(by+h>GB.yB)by=GB.yB-h;
+  g.fillStyle=C.bg;g.fillRect(bx,by,w,h);g.strokeStyle=C.ink;g.lineWidth=1;g.strokeRect(bx,by,w,h);linhas.forEach((l,n)=>u.T(l.t||l,bx+10,by+16+n*20,13,l.c||C.ink,'left'));}
+function etiqueta(g,u,t,x,y,al,col){const z=GB.det?13:11;g.font=`${z*C.fs}px ${C.mono}`;const w=g.measureText(t).width,x0=al==='right'?x-w:al==='center'?x-w/2:x;g.fillStyle=C.bg;g.globalAlpha=.88;g.fillRect(x0-3,y-9,w+6,18);g.globalAlpha=1;u.T(t,x,y,z,col||C.hot,al||'left');}
+// interpolação numa série ordenada pelo tempo
+function valEm(pts,t){if(!pts.length)return NaN;let lo=0,hi=pts.length-1;if(t<pts[0][0]||t>pts[hi][0])return NaN;while(hi-lo>1){const m=(lo+hi)>>1;if(pts[m][0]<=t)lo=m;else hi=m;}const a=pts[lo],b=pts[hi];return b[0]===a[0]?b[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}
+// amostra uma função no tempo, com pontos extras nas manobras (para os degraus ficarem retos)
+function amostra(ta,tb,n,fn,quebras,ini){if(ini!==undefined)ta=Math.max(ta,ini);if(!(tb>ta))return [];const ts=[];for(let k=0;k<=n;k++)ts.push(ta+(tb-ta)*k/n);const e=(tb-ta)*1e-7;
+  (quebras||[]).forEach(t=>{if(t>ta&&t<tb){ts.push(t-e,t);}});ts.sort((a,b)=>a-b);return ts.map(t=>[t,fn(t)]);}
+const quebrasDe=(o,ta,tb)=>o.segs.filter(s=>s.t0>ta&&s.t0<tb).map(s=>s.t0);
+const ini=o=>o.segs.length?o.segs[0].t0:Infinity;
+/* gráfico no tempo, com um ou dois painéis empilhados que dividem o eixo do tempo
+   p: {lab,un,min,max,ser:[{n,c,d,pts}],refs:[{y,t}]} · o.mk: marcas de τ a partir de um instante */
+function plotT(o){const g=quadroG(),u=mk(g),np=o.panels.length,gap=GB.det?40:26,H=(GB.yB-GB.yT-gap*(np-1))/np,X=t=>GB.x0+(t-o.t0)/o.W*(GB.x1-GB.x0);
+  const dt=nice(o.W/(GB.det?10:5)),off=o.zero===undefined?o.t0:o.zero;
+  o.panels.forEach((p,k)=>{const yT=GB.yT+k*(H+gap),yB=yT+H,Y=v=>yB-(v-p.min)/(p.max-p.min)*H;p.Y=Y;p.yT=yT;p.yB=yB;
+    if(GB.det){g.strokeStyle=C.f?'#0a3a1a':'#ececec';g.lineWidth=1;g.beginPath();for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);g.moveTo(x,yT);g.lineTo(x,yB);}for(let q=1;q<4;q++){const y=yT+q*H/4;g.moveTo(GB.x0,y);g.lineTo(GB.x1,y);}g.stroke();}
+    u.L([[GB.x0,yT],[GB.x0,yB],[GB.x1,yB]],C.mute,1);if(p.min<0&&p.max>0)u.L([[GB.x0,Y(0)],[GB.x1,Y(0)]],C.dim,1);
+    const nt=GB.det||np===1?4:2;for(let q=0;q<=nt;q++){const v=p.min+q*(p.max-p.min)/nt;u.T(p.fy?p.fy(v):si(v,p.un,2),GB.x0-6,Y(v),fs(),C.mute,'right');}
+    u.T(p.lab,GB.x0+6,yT-(GB.det?14:9),GB.det?13:10.5,C.mute,'left',C.text);
+    g.save();g.beginPath();g.rect(GB.x0,yT-4,GB.x1-GB.x0,H+8);g.clip();
+    (p.refs||[]).forEach(r=>{const y=Y(r.y);u.L([[GB.x0,y],[GB.x1,y]],r.c||C.mute,1,[4,4]);if(r.t&&GB.det)etiqueta(g,u,r.t,GB.x1-4,y-9,'right',r.c||C.mute);});
+    p.ser.forEach(s=>{if(s.pts.length<2)return;u.L(s.pts.map(q=>[X(q[0]),Y(q[1])]),s.c,s.w||(GB.det?2:1.7),s.d);});
+    p.ser.forEach(s=>{const q=s.pts[s.pts.length-1];if(q&&o.ponto)u.P(X(q[0]),Y(q[1]),GB.det?4.5:3.4,s.c);});
+    g.restore();
+    let lx=GB.x1;[...p.ser].reverse().forEach(s=>{if(!s.n)return;g.font=`${(GB.det?13:10.5)*C.fs}px ${C.mono}`;const w=g.measureText(s.n).width;lx-=w+(GB.det?30:22);u.L([[lx,yT-(GB.det?14:9)],[lx+(GB.det?16:12),yT-(GB.det?14:9)]],s.c,2,s.d);u.T(s.n,lx+(GB.det?20:15),yT-(GB.det?14:9),GB.det?13:10.5,s.c,'left');});});
+  for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);if(x<GB.x0-1)continue;u.T((o.fx||fT)(Math.abs(t)<dt*1e-6?0:t),x,GB.yB+(GB.det?16:12),fs(),C.mute);}
+  u.T(o.xlab||'t',GB.x1,GB.yB+(GB.det?36:26),GB.det?13:10.5,C.mute,'right',C.text);
+  if(o.mk){const m=o.mk;for(let k=1;k<=5;k++){const x=X(m.t+k*m.tau);if(x>GB.x1)break;u.L([[x,GB.yT],[x,GB.yB]],C.dim,1,[3,4]);u.T(k+'τ',x+3,GB.yT+6,fs(),C.mute,'left');}
+    if(m.y!=null){const p=o.panels[0],y=p.Y(m.y);u.L([[X(m.t),y],[GB.x1,y]],C.dim,1,[6,4]);etiqueta(g,u,m.yt,GB.x1-4,y-9,'right',C.mute);}}
+  (o.notas||[]).forEach(nt=>{const p=o.panels[nt.p||0];etiqueta(g,u,nt.t,Math.min(GB.x1-4,Math.max(GB.x0+4,X(nt.x)+(nt.dx||0))),Math.max(p.yT+8,p.Y(nt.y)+(nt.dy||0)),nt.al||'left',nt.c||C.hot);});
+  if(o.vazio)u.T(o.vazio,(GB.x0+GB.x1)/2,o.panels[0].yT+(o.panels[0].yB-o.panels[0].yT)/2,GB.det?16:12,C.mute,'center',C.text);
+  if(dentroX()){const t=o.t0+(GB.mx-GB.x0)/(GB.x1-GB.x0)*o.W,x=GB.mx;u.L([[x,GB.yT],[x,GB.yB]],C.mute,1);
+    const lin=[{t:(o.xlab||'t')+' = '+(o.fx||fT)(t-off)}];o.panels.forEach(p=>p.ser.forEach(s=>{const v=valEm(s.pts,t);if(isFinite(v))lin.push({t:`${s.n||p.lab} = ${p.fy?p.fy(v):si(v,p.un,4)}`,c:s.c});}));if(lin.length>1)caixa(g,u,lin,x,GB.my);}
+  return g;}
+
+const serV=(n,c,pts,d)=>({n,c,pts,d});
+/* ---------- ajustes do componente ---------- */
+const bt=(a,v,t,on,extra)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}"${extra||''}>${t}</button>`;
+const seg=(a,ops,cur)=>`<div class="seg">${ops.map(([v,t])=>bt(a,v,t,String(v)===String(cur))).join('')}</div>`;
+const sel=(a,ops,cur,k)=>`<select data-a="${a}"${k!==undefined?` data-k="${k}"`:''}>${ops.map(([v,t])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`).join('')}</select>`;
+const row=(l,h)=>`<div class="row"><span>${l}</span>${h}</div>`;
+const topo=(sm,t)=>`<div class="ph"><div><small>${sm}</small><h3>${t}</h3></div><button class="lk" data-a="fecha">fechar</button></div>`;
+const nota=t=>`<p class="nota">${t}</p>`;
+function lst(k,l){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);return row(l,`<div class="stp"><button data-a="ld" data-k="${k}" data-d="-1" aria-label="menos"${i<=0?' disabled':''}>−</button><b>${fm(o[f])}</b><button data-a="ld" data-k="${k}" data-d="1" aria-label="mais"${i>=L.length-1?' disabled':''}>+</button></div>`)
+  +row('',`<input type="range" data-a="lv" data-k="${k}" min="0" max="${L.length-1}" value="${i}" aria-label="${l}">`);}
+const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v=>bt('set',v,fm(v),near(o[f],v),` data-k="${k}"`)).join('')}</div>`;};
+/* ---------- controles visíveis na cena (Paulo: tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
+   btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
+   btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
+function btn(g,u,k,x,y,w,h,txt,on,dis){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
+  u.T(txt,x+w/2,y+h/2,13,dis?C.dim:on?C.hot:C.ink,'center',C.mono,w-14);if(!dis)hit('b:'+k,x,y,w,h);}
+function pills(g,u,k,x,y,w,ops,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');const n=ops.length,bw=(w-(n-1)*6)/n;ops.forEach(([v,t,on,dis],i)=>btn(g,u,k+'-'+v,x+i*(bw+6),y,bw,28,t,on,dis));}
+function stpDes(g,u,x,y,w,lab,val,k1,k2,d1,d2){u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,30);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,30,15);g.stroke();
+  u.T('−',x+17,y+15,18,d1?C.dim:C.ink);u.T('+',x+w-17,y+15,18,d2?C.dim:C.ink);u.T(val,x+w/2,y+15,14,C.ink,'center',C.mono,w-76);if(!d1)hit(k1,x,y,34,30);if(!d2)hit(k2,x+w-34,y,34,30);}
+const stp=(g,u,k,x,y,w,lab,val)=>stpDes(g,u,x,y,w,lab,val,'b:'+k+'-','b:'+k+'+');
+function stpPK(g,u,k,x,y,w,lab){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);stpDes(g,u,x,y,w,lab,fm(o[f]),'pk:'+k+':-1','pk:'+k+':1',i<=0,i>=L.length-1);}
+function btnPop(g,u,k,x,y,w,txt,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,28);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,28,6);g.stroke();
+  u.T(txt,x+12,y+14,13,C.ink,'left',C.mono,w-36);u.T('▾',x+w-14,y+14,13,C.mute);hit(k,x,y,w,28);}
+
+
+/* ===================== TIRISTORES =====================
+   SCR em corrente contínua (disparo, travamento, IH e RGK) · controle por ângulo de fase com SCR e TRIAC · dimmer com DIAC e rede RC · TRIAC acionado por optoacoplador.
+   Tiristores ideais (sem queda em condução) e carga resistiva. */
+const S={cena:'scr',sub:{},g:{},real:false,pausa:false,des:null,congela:false};
+const oc=()=>!!(S.des&&!S.des.done&&!S.des.last),q=s=>oc()?'?':s;
+const VW=900;
+const nf=(v,d)=>vir(Number(v).toFixed(d)).replace('-','−');
+const fsz=()=>GB.det?13:10.5;
+const E12T=[10,12,15,18,22,27,33,39,47,56,68,82],RLT=[1,10,100,1000,10000].flatMap(d=>E12T.map(m=>m*d)).concat([1e6]);
+const abaixo=x=>[...RLT].reverse().find(r=>r<=x*1.00001);
+const TIC={igt:200e-6,vgt:1,ih:5e-3,it:5};
+const SC={vcc:12,load:'lamp',vsig:5,RG:2700,RGK:1000,on:false,pulse:0,brk:false,H:[],t:0};
+const LOADC={lamp:{n:'lâmpada de 12 V · 0,5 A',r:24},led:{n:'LED indicador · 3 mA',r:3300}};
+const RGL=RLT.filter(r=>r>=100&&r<=100000);
+const igOf=()=>{const irgk=SC.RGK<Infinity?TIC.vgt/SC.RGK:0;return Math.max(0,(SC.vsig-TIC.vgt)/SC.RG-irgk);};
+const iCarga=()=>SC.vcc/LOADC[SC.load].r;
+function scrPasso(dt){SC.t+=dt;if(SC.pulse>0){SC.pulse-=dt;if(igOf()>=TIC.igt*.5&&!SC.brk)SC.on=true;}if(SC.brk)SC.on=false;if(SC.on&&SC.pulse<=0&&iCarga()<TIC.ih)SC.on=false;
+  SC.H.push([SC.t,SC.pulse>0?igOf():0,SC.on?iCarga():0]);while(SC.H.length&&SC.H[0][0]<SC.t-6)SC.H.shift();}
+
+/* ---------- ângulo de fase ---------- */
+const W=2*Math.PI*60;
+const F={dev:'triac',alpha:60,rede:127,load:100};
+const DM={P:100000,rede:127,load:100};
+const frac=(dev,a)=>{if(a===null)return 0;const r=a*Math.PI/180,f=(Math.PI-r+Math.sin(2*r)/2)/Math.PI;return dev==='scr'?f/2:f;};
+function alphaDim(o){const R=3300+o.P,C=47e-9,Vp=Math.SQRT2*o.rede,g=1/Math.sqrt(1+(W*R*C)**2),ph=Math.atan(W*R*C),amp=Vp*g;return {a:amp<30?null:(ph+Math.asin(30/amp))*180/Math.PI,amp,ph};}
+function onda(dev,a,rede,load,dim){const Vp=Math.SQRT2*rede,N=720,o={th:[],v:[],vl:[],vc:[]};
+  for(let i=0;i<=N;i++){const th=i/N*720,s=th%360,v=Vp*Math.sin(th*Math.PI/180);let on=false;if(a!==null){if(s>=a&&s<180)on=true;if(dev==='triac'&&s>=180+a&&s<360)on=true;}
+    o.th.push(th);o.v.push(v);o.vl.push(on?v:0);if(dim)o.vc.push(dim.amp*Math.sin(th*Math.PI/180-dim.ph));}
+  const fr=frac(dev,a);o.P=load*fr;o.Vrms=rede*Math.sqrt(fr);o.a=a;return o;}
+function circAC(g,u,dev,a,load,rede,fr,extra){const yT=80,yB=280;u.L([[80,yT],[600,yT],[600,yT+40]],C.ink);u.L([[600,yB-40],[600,yB],[80,yB],[80,yT]],C.ink);
+  g.fillStyle=C.bg;g.beginPath();g.arc(80,(yT+yB)/2,24,0,7);g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();g.beginPath();for(let k=0;k<=20;k++){const x=68+k*1.2,y=(yT+yB)/2-Math.sin(k/20*2*Math.PI)*8;k?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
+  u.T(`rede ${rede} V~`,80,(yT+yB)/2+40,12,C.ink);
+  g.save();g.globalAlpha=Math.max(.04,fr);lampada(g,u,330,yT,fr>.02);g.restore();lampada(g,u,330,yT,false);if(fr>.02){g.save();g.globalAlpha=fr;lampada(g,u,330,yT,true);g.restore();}u.T(`carga ${load} W`,330,yT+30,11,C.mute);
+  tiri(g,u,600,(yT+yB)/2,dev,a!==null,dev==='scr'?'SCR':'TRIAC');if(extra)extra(yT,yB);}
+// símbolos: SCR (um diodo com porta) e TRIAC (dois em antiparalelo)
+function tiri(g,u,x,y,dev,on,lb){const s=14,c=on?C.hot:C.ink;g.fillStyle=C.bg;g.fillRect(x-20,y-40,40,80);u.L([[x,y-40],[x,y-s]],C.ink);u.L([[x,y+s],[x,y+40]],C.ink);
+  g.strokeStyle=c;g.lineWidth=1.8;g.beginPath();g.moveTo(x-s,y-s);g.lineTo(x+s,y-s);g.lineTo(x,y+s);g.closePath();g.stroke();u.L([[x-s,y+s],[x+s,y+s]],c,2.2);
+  if(dev==='triac'){g.beginPath();g.moveTo(x-s,y+s);g.lineTo(x+s,y+s);g.lineTo(x,y-s);g.closePath();g.stroke();u.L([[x-s,y-s],[x+s,y-s]],c,2.2);}
+  u.L([[x-6,y+s],[x-20,y+s+14],[x-34,y+s+14]],C.ink,1.4);u.T('G',x-38,y+s+14,10.5,C.mute,'right');u.T(lb,x+22,y,12.5,c,'left');}
+function resRet(g,u,x,y,v,t){g.fillStyle=C.bg;if(v){g.fillRect(x-7,y-20,14,40);g.strokeStyle=C.ink;g.lineWidth=1.6;g.strokeRect(x-7,y-20,14,40);u.T(t,x+12,y,11,C.mute,'left');}else{g.fillRect(x-20,y-7,40,14);g.strokeStyle=C.ink;g.lineWidth=1.6;g.strokeRect(x-20,y-7,40,14);u.T(t,x,y-16,11,C.mute);}}
+
+/* ===================== ABA 1: SCR EM CC ===================== */
+function cenaSCR(){const VH=470,g=prepCena($('#cir'),VW,VH),u=mk(g),I=SC.on?iCarga():0,ig=igOf(),hid=oc();HIT=[];
+  u.L([[60,40],[620,40]],'#d32f2f',1.8);u.T(`+${SC.vcc} V`,630,40,12.5,'#d32f2f','left');u.L([[60,290],[620,290]],C.ink,1.8);u.T('0 V',630,290,12,C.mute,'left');
+  // botão desliga (NF) em série
+  u.L([[480,40],[480,58]],C.ink);u.L([[480,94],[480,104]],C.ink);g.strokeStyle=SC.brk?C.hot:C.ink;g.lineWidth=1.6;g.beginPath();g.roundRect(452,58,56,36,6);g.stroke();u.T(SC.brk?'aberto':'desliga',480,70,10,SC.brk?C.hot:C.ink);u.T('NF',480,84,9.5,C.mute);
+  if(SC.load==='lamp'){lampada(g,u,480,128,I>0);u.L([[480,104],[480,112]],C.ink);u.L([[480,144],[480,166]],C.ink);}
+  else{u.L([[480,104],[480,110]],C.ink);resRet(g,u,480,130,true,'');u.L([[480,150],[480,166]],C.ink);g.beginPath();g.arc(512,130,6,0,7);g.fillStyle=I>0?'#2e9d3c':C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.2;g.stroke();}
+  u.T(LOADC[SC.load].n,456,150,11,C.mute,'right');
+  tiri(g,u,480,206,'scr',SC.on,'TIC106');u.L([[480,246],[480,290]],C.ink);
+  // sinal, RG e RGK
+  g.strokeStyle=C.ink;g.lineWidth=1.6;g.beginPath();g.roundRect(60,198,110,60,8);g.stroke();u.T('sinal',115,212,10.5,C.mute);u.T(SC.pulse>0?nf(SC.vsig,1)+' V':'0 V',115,236,17,SC.pulse>0?C.hot:C.mute);
+  u.L([[170,234],[240,234]],C.ink);resRet(g,u,260,234,false,'RG '+fR(SC.RG));u.L([[280,234],[446,234]],C.ink);
+  if(SC.RGK<Infinity){u.P(380,234,3.2,C.ink);u.L([[380,234],[380,248]],C.ink);resRet(g,u,380,268,true,'RGK '+fR(SC.RGK));u.L([[380,288],[380,290]],C.ink);}
+  leituras(u,660,70,220,[['IG no pulso',q(fI(ig)),ig<2*TIC.igt],['IGT (máx.)',fI(TIC.igt)],['corrente da carga',fI(I)],['IH (máx.)',fI(TIC.ih)],['SCR',SC.on?'conduzindo (travado)':'bloqueado',SC.on]]);
+  btn(g,u,'pulso',660,200,220,30,'pulso no sinal',SC.pulse>0);btn(g,u,'ruido',660,240,104,30,'ruído');btn(g,u,'brk',776,240,104,30,SC.brk?'soltar':'desliga',SC.brk);
+  if(!hid){pills(g,u,'cg',20,346,300,[['lamp','lâmpada',SC.load==='lamp'],['led','LED',SC.load==='led']],'carga');pills(g,u,'vs',340,346,260,[['3.3','3,3 V',SC.vsig===3.3],['5','5 V',SC.vsig===5],['12','12 V',SC.vsig===12]],'sinal');
+    stp(g,u,'rg',20,410,300,'RG',fR(SC.RG));pills(g,u,'rgk',340,410,260,[['0','sem',SC.RGK===Infinity],['1000','1 kΩ',SC.RGK===1000],['10000','10 kΩ',SC.RGK===10000]],'RGK');}
+  desenhaSel(g);}
+function botaoSCR(k){if(k==='pulso'){SC.pulse=.5;reg('pulso');}else if(k==='ruido'){if(SC.RGK===Infinity&&!SC.brk)SC.on=true;SC.ruido=SC.RGK===Infinity?'disparou':'desviado';}
+  else if(k==='brk'){SC.brk=!SC.brk;if(SC.brk)SC.on=false;}else if(k.startsWith('cg-')){SC.load=k.slice(3);SC.on=false;}else if(k.startsWith('vs-'))SC.vsig=+k.slice(3);
+  else if(k==='rg-'||k==='rg+')SC.RG=RGL[Math.max(0,Math.min(RGL.length-1,ix(RGL,SC.RG)+(k==='rg+'?1:-1)))];else if(k.startsWith('rgk-')){const v=+k.slice(4);SC.RGK=v?v:Infinity;}}
+function reg(){}
+function textoSCR(){const ig=igOf(),I=iCarga();if(oc())return ['SCR em CC','Calcule com os dados da tarefa.'];
+  if(SC.ruido){av(SC.ruido==='disparou'?1:0,SC.ruido==='disparou'?'Ruído na porta disparou o SCR: falta o RGK entre porta e catodo.':'O RGK desviou o ruído: o SCR não disparou.');}
+  if(ig<2*TIC.igt)av(0,`IG de ${fI(ig)} é menor que 2 · IGT: o disparo não é garantido em todos os exemplares.`);
+  if(SC.on)return ['conduzindo · travado',`Disparado pelo pulso, o SCR continua conduzindo sem ele, porque a corrente da carga (${fI(I)}) é maior que IH (${fI(TIC.ih)}). Em CC, só desliga se a corrente for interrompida: aperte o botão desliga.`];
+  if(SC.brk)return ['circuito aberto','Com o botão desliga aberto, a corrente se anula e o SCR desliga. Ao soltar o botão, ele continua bloqueado até um novo pulso.'];
+  return ['bloqueado',`O SCR só conduz depois de receber na porta uma corrente maior que IGT. Clique em “pulso no sinal”: IG = (Vsinal − VGT) ÷ RG − IRGK = ${fI(ig)}.${I<TIC.ih?' Com o LED, a corrente (3,6 mA) fica abaixo de IH: o SCR desliga assim que o pulso acaba.':''}`];}
+function gSCR(){const H=SC.H;if(!H.length){const g=quadroG(),u=mk(g);u.T('clique em “pulso no sinal”',(GB.x0+GB.x1)/2,(GB.yT+GB.yB)/2,fsz(),C.mute);leg('Corrente de porta e corrente na carga nos últimos segundos.');return;}
+  const t1=SC.t,igm=Math.max(2*TIC.igt,...H.map(h=>h[1]))*1.2,im=Math.max(iCarga(),.01)*1.2;
+  plotT({t0:t1-6,W:6,panels:[{lab:'corrente de porta IG',un:'A',min:0,max:igm,ser:[serV('',C.hot,H.map(h=>[h[0],h[1]]))],refs:[{y:TIC.igt,t:'IGT'}]},{lab:'corrente na carga',un:'A',min:0,max:im,ser:[serV('',C.ink,H.map(h=>[h[0],h[2]]))],refs:[{y:TIC.ih,t:'IH'}]}],zero:t1,fx:v=>nf(v,0)+' s'});
+  leg('O pulso de porta dura 0,5 s. Se a corrente da carga passa de IH, ela continua depois do pulso: o SCR travou.');}
+
+/* ===================== ABA 2: ÂNGULO DE FASE ===================== */
+function cenaFase(){const VH=440,g=prepCena($('#cir'),VW,VH),u=mk(g),o=onda(F.dev,F.alpha,F.rede,F.load),hid=oc();HIT=[];
+  u.T('o controlador dispara a porta α graus depois do início de cada semiciclo',20,24,10.5,C.mute,'left');
+  circAC(g,u,F.dev,F.alpha,F.load,F.rede,o.P/F.load);
+  g.strokeStyle=C.ink;g.lineWidth=1.4;g.beginPath();g.roundRect(420,190,110,36,6);g.stroke();u.T('controlador',475,208,10.5,C.ink);u.L([[530,208],[566,208]],C.ink,1.4);
+  leituras(u,660,60,220,[['atraso do disparo',fT(F.alpha/360/60)],['potência na carga',q(fP(o.P))],['da potência total',q(nf(o.P/F.load*100,1)+' %')],['tensão eficaz',q(fV(o.Vrms))]]);
+  pills(g,u,'dv',20,330,260,[['triac','TRIAC',F.dev==='triac'],['scr','SCR',F.dev==='scr']],'dispositivo');
+  stp(g,u,'a',300,330,240,'ângulo α (5°)',nf(F.alpha,0)+'°');btn(g,u,'a1m',560,330,70,30,'−1°');btn(g,u,'a1p',640,330,70,30,'+1°');
+  if(!hid){pills(g,u,'rd',20,396,260,[['127','127 V',F.rede===127],['220','220 V',F.rede===220]],'rede');pills(g,u,'ld',300,396,410,[60,100,500,1000].map(w=>[w,w+' W',F.load===w]),'carga resistiva');}
+  desenhaSel(g);}
+function botaoFase(k){if(k.startsWith('dv-'))F.dev=k.slice(3);else if(k==='a-'||k==='a+')F.alpha=Math.max(0,Math.min(180,F.alpha+(k==='a+'?5:-5)));else if(k==='a1m')F.alpha=Math.max(0,F.alpha-1);else if(k==='a1p')F.alpha=Math.min(180,F.alpha+1);
+  else if(k.startsWith('rd-'))F.rede=+k.slice(3);else if(k.startsWith('ld-'))F.load=+k.slice(3);}
+function gOndaAC(dev,a,rede,load,dim){const o=onda(dev,a,rede,load,dim),Vp=Math.SQRT2*rede,pts=arr=>arr.map((v,i)=>[o.th[i],v]);
+  const ser=[serV('rede',C.mute,pts(o.v),[5,4]),serV('na carga',C.hot,pts(o.vl))];if(dim)ser.push(serV('capacitor',C.ink,pts(o.vc)));
+  plotT({t0:0,W:720,panels:[{lab:'tensão',un:'V',min:-Vp*1.15,max:Vp*1.15,ser,refs:dim?[{y:30,t:'DIAC'},{y:-30}]:[]}],fx:v=>nf(v,0)+'°',xlab:'ângulo (dois ciclos de 60 Hz)'});
+  const g=GB.g;return o;}
+function gFase(){const hid=oc();if(hid&&S.des&&S.des.items[S.des.k]&&S.des.items[S.des.k].livre!==true){}
+  gOndaAC(F.dev,F.alpha,F.rede,F.load);leg(`Tracejado: a tensão da rede. Em destaque: o que chega à carga, a partir do disparo em α = ${nf(F.alpha,0)}°${F.dev==='scr'?', só nos semiciclos positivos':' nos dois semiciclos'}. Quanto mais tarde o disparo, menor a área e a potência.`);}
+function gPA(dev,a,load){const g=quadroG(),u=mk(g),X=x=>GB.x0+x/180*(GB.x1-GB.x0),Y=p=>GB.yB-p*(GB.yB-GB.yT);u.L([[GB.x0,GB.yT],[GB.x0,GB.yB],[GB.x1,GB.yB]],C.mute,1);
+  [0,45,90,135,180].forEach(d=>u.T(d+'°',X(d),GB.yB+(GB.det?14:10),fsz(),C.mute));[0,.5,1].forEach(p=>u.T(nf(p*100,0)+' %',GB.x0-6,Y(p),fsz(),C.mute,'right'));
+  ['triac','scr'].forEach(d=>{const pts=[];for(let k=0;k<=180;k+=2)pts.push([X(k),Y(frac(d,k))]);u.L(pts,d===dev?C.ink:C.dim,d===dev?(GB.det?2.2:1.8):1.2,d===dev?[]:[4,4]);});
+  if(a!==null&&!oc())u.P(X(a),Y(frac(dev,a)),GB.det?6:4.5,C.hot);u.T('α',GB.x1,GB.yB+(GB.det?30:22),fsz(),C.mute,'right');
+  leg(`Potência na carga, em % da total, conforme o ângulo de disparo: TRIAC (até 100 %) e SCR (até 50 %, um semiciclo). Em 90°, o TRIAC entrega metade.`);}
+function textoFase(){const o=onda(F.dev,F.alpha,F.rede,F.load);if(oc())return ['ângulo de fase','Ajuste o ângulo e confira pela potência.'];
+  return [`α = ${nf(F.alpha,0)}° · ${fP(o.P)} na carga`,F.dev==='scr'?`O SCR conduz num só sentido: dispara α depois do início de cada semiciclo positivo e desliga sozinho no fim dele, quando a corrente se anula. No máximo entrega metade da potência; com α = ${nf(F.alpha,0)}°, ${nf(o.P/F.load*100,0)} %.`:`O TRIAC equivale a dois SCRs em antiparalelo: dispara nos dois semiciclos e desliga sozinho em cada passagem por zero. Atrasar o disparo corta o começo de cada semiciclo: com α = ${nf(F.alpha,0)}°, a carga recebe ${nf(o.P/F.load*100,0)} % da potência.`];}
+
+/* ===================== ABA 3: DIMMER ===================== */
+const PL=[0,10e3,22e3,47e3,68e3,100e3,150e3,220e3,250e3];
+function cenaDim(){const VH=440,g=prepCena($('#cir'),VW,VH),u=mk(g),d=alphaDim(DM),o=onda('triac',d.a,DM.rede,DM.load),hid=oc();HIT=[];
+  circAC(g,u,'triac',d.a,DM.load,DM.rede,o.P/DM.load,(yT,yB)=>{const x=500;u.L([[x,yT],[x,yT+16]],C.ink);resRet(g,u,x,yT+36,true,'P '+(DM.P?fR(DM.P):'0 Ω'));u.T('+ 3,3 kΩ',x+12,yT+50,10,C.mute,'left');
+    u.L([[x,yT+56],[x,yB-50]],C.ink);u.L([[x-14,yB-50],[x+14,yB-50]],C.ink,2.2);u.L([[x-14,yB-42],[x+14,yB-42]],C.ink,2.2);u.T('C 47 nF',x-20,yB-46,10.5,C.mute,'right');u.L([[x,yB-42],[x,yB]],C.ink);u.P(x,yT,3,C.ink);u.P(x,yB,3,C.ink);
+    // DIAC até a porta
+    const yd=yB-80;u.P(x,yd+4,3,C.ink);u.L([[x,yd+4],[x+20,yd+4]],C.ink);g.strokeStyle=C.ink;g.lineWidth=1.4;g.beginPath();g.moveTo(x+20,yd-4);g.lineTo(x+20,yd+12);g.moveTo(x+40,yd-4);g.lineTo(x+40,yd+12);g.moveTo(x+20,yd-4);g.lineTo(x+40,yd+4);g.lineTo(x+20,yd+12);g.moveTo(x+40,yd-4);g.lineTo(x+20,yd+4);g.lineTo(x+40,yd+12);g.stroke();
+    u.T('DIAC',x+30,yd-14,10,C.mute);u.L([[x+40,yd+4],[566,yd+4],[566,(yT+yB)/2+28]],C.ink,1.4);});
+  leituras(u,660,60,220,[['ângulo de disparo α',d.a===null?'não dispara':q(nf(d.a,1)+'°'),1],['pico no capacitor',q(fV(d.amp))],['potência na carga',q(fP(o.P))],['da potência total',q(nf(o.P/DM.load*100,1)+' %')]]);
+  stp(g,u,'p',20,330,300,'potenciômetro P',DM.P?fR(DM.P):'0 Ω');
+  if(!hid){pills(g,u,'rd',340,330,260,[['127','127 V',DM.rede===127],['220','220 V',DM.rede===220]],'rede');pills(g,u,'ld',20,396,410,[60,100,500,1000].map(w=>[w,w+' W',DM.load===w]),'carga resistiva');}
+  desenhaSel(g);}
+function botaoDim(k){if(k==='p-'||k==='p+')DM.P=PL[Math.max(0,Math.min(PL.length-1,PL.indexOf(DM.P)+(k==='p+'?1:-1)))];else if(k.startsWith('rd-'))DM.rede=+k.slice(3);else if(k.startsWith('ld-'))DM.load=+k.slice(3);}
+function textoDim(){const d=alphaDim(DM),o=onda('triac',d.a,DM.rede,DM.load);if(oc())return ['dimmer','Ajuste e confira.'];
+  return [d.a===null?'não dispara':`α = ${nf(d.a,0)}° · ${fP(o.P)}`,`P e o capacitor formam uma rede RC que atrasa e diminui a tensão no capacitor (pico de ${fV(d.amp)}). Quando ela chega aos 30 V do DIAC, ele conduz de repente e manda um pulso à porta do TRIAC. Aumentando P, o disparo atrasa e a lâmpada recebe menos potência.`];}
+
+/* ===================== ABA 4: OPTOACOPLADOR ===================== */
+const O={vsig:5,RLED:220,rede:127,RD:180,Iload:2,triac:'bt136'};
+const TRIACS={bt136:{n:'BT136 · 4 A · 600 V',i:4,v:600},tic226d:{n:'TIC226D · 8 A · 400 V',i:8,v:400},bt139:{n:'BT139 · 16 A · 600 V',i:16,v:600}};
+const MOC={ift:15e-3,vf:1.2,itsm:1};
+const RLL=[47,56,68,82,100,120,150,180,220,270,330,390,470,560,680,820,1000],RDL=[47,100,150,180,220,270,330,360,470],ILL=[.5,1,2,3,5];
+function optoCalc(){const IF=(O.vsig-MOC.vf)/O.RLED,Vp=Math.SQRT2*O.rede,ipk=Vp/O.RD,t=TRIACS[O.triac];return {IF,Vp,ipk,t,fires:IF>=MOC.ift,ledOk:IF<=.02,ipkOk:ipk<=MOC.itsm,triOk:t.i>=2*O.Iload&&t.v>=(O.rede>200?600:400)};}
+function cenaOpto(){const VH=470,g=prepCena($('#cir'),VW,VH),u=mk(g),c=optoCalc(),hid=oc();HIT=[];
+  g.strokeStyle=C.ink;g.lineWidth=1.6;g.beginPath();g.roundRect(20,90,120,70,8);g.stroke();u.T('microcontrolador',80,106,10,C.mute);u.T(nf(O.vsig,1)+' V',80,132,16,C.hot);
+  u.L([[140,112],[180,112]],C.ink);resRet(g,u,200,112,false,'RLED '+fR(O.RLED));u.L([[220,112],[270,112]],C.ink);u.L([[140,146],[270,146]],C.ink);
+  g.strokeStyle=C.ink;g.beginPath();g.roundRect(260,76,130,104,8);g.stroke();u.T('MOC3021',325,90,11,C.ink);
+  g.beginPath();g.moveTo(272,114);g.lineTo(292,114);g.lineTo(282,130);g.closePath();g.fillStyle=c.fires?'#d32f2f':C.bg;g.fill();g.strokeStyle=C.ink;g.stroke();u.L([[272,130],[292,130]],C.ink,1.6);
+  for(let k=0;k<3;k++)u.L([[298,112+k*8],[322,112+k*8]],c.fires?C.hot:C.dim,1.4,[3,3]);u.L([[326,96],[326,170]],C.mute,1,[2,3]);u.T('isolação',325,170,9.5,C.mute);
+  u.L([[390,112],[430,112]],C.ink);resRet(g,u,450,112,false,'RD '+fR(O.RD));u.L([[470,112],[540,112],[540,218],[566,218]],C.ink);u.L([[390,146],[480,146],[480,250],[600,250]],C.ink);
+  tiri(g,u,600,190,'triac',c.fires&&c.ipkOk,'TRIAC');u.L([[600,150],[600,60],[860,60],[860,270],[600,270],[600,230]],C.ink);
+  lampada(g,u,730,60,c.fires&&c.ipkOk);u.T(`carga ${nf(O.Iload,1)} A`,730,92,11,C.mute);u.T(`rede ${O.rede} V~`,850,165,12,C.ink,'right');
+  leituras(u,20,300,400,[['IF do LED',q(fI(c.IF)),!c.fires||!c.ledOk],['IFT (máx.)',fI(MOC.ift)],['pico na saída: Vp ÷ RD',q(fI(c.ipk)),!c.ipkOk],['ITSM',fI(MOC.itsm)],['TRIAC',q(c.triOk?'adequado':'inadequado'),!c.triOk]]);
+  if(!hid){pills(g,u,'vs',460,300,200,[['3.3','3,3 V',O.vsig===3.3],['5','5 V',O.vsig===5]],'sinal');stp(g,u,'rl',680,300,200,'RLED',fR(O.RLED));
+    pills(g,u,'rd',460,364,200,[['127','127 V',O.rede===127],['220','220 V',O.rede===220]],'rede');stp(g,u,'rdd',680,364,200,'RD',fR(O.RD));
+    stp(g,u,'il',460,428,200,'corrente da carga',nf(O.Iload,1)+' A');btnPop(g,u,'tri',680,428,200,TRIACS[O.triac].n.split(' · ')[0],'TRIAC');}
+  desenhaSel(g);}
+const stepL=(L,v,k)=>L[Math.max(0,Math.min(L.length-1,L.indexOf(v)+(k.endsWith('+')?1:-1)))];
+function botaoOpto(k){if(k.startsWith('vs-'))O.vsig=+k.slice(3);else if(k==='rl-'||k==='rl+')O.RLED=stepL(RLL,O.RLED,k);else if(k.startsWith('rd-'))O.rede=+k.slice(3);else if(k==='rdd-'||k==='rdd+')O.RD=stepL(RDL,O.RD,k);else if(k==='il-'||k==='il+')O.Iload=stepL(ILL,O.Iload,k);}
+function popOpto(k){if(k!=='tri')return '';return topo('TRIAC','da folha de dados')+`<div class="pre">${Object.keys(TRIACS).map(t=>bt('tr',t,TRIACS[t].n,O.triac===t)).join('')}</div>`+nota('Corrente eficaz de pelo menos o dobro da carga; tensão de pelo menos 400 V em 127 V ou 600 V em 220 V.');}
+function textoOpto(){const c=optoCalc();if(oc())return ['optoacoplador','Dimensione com os dados da tarefa.'];
+  if(!c.fires)av(1,`IF de ${fI(c.IF)} está abaixo de IFT (15 mA): o TRIAC não dispara.`);if(!c.ledOk)av(0,'IF acima de 20 mA: não ultrapasse a corrente que a saída de comando fornece.');
+  if(!c.ipkOk)av(1,`RD pequeno: o pico na saída do MOC3021 (${fI(c.ipk)}) passa de ITSM e pode danificá-lo.`);if(!c.triOk)av(1,`TRIAC inadequado: precisa de pelo menos ${fI(2*O.Iload)} e ${O.rede>200?600:400} V.`);
+  return [c.fires&&c.ipkOk?'TRIAC disparando':'TRIAC sem disparo','O optoacoplador isola o comando da rede: o lado do microcontrolador não tem ligação elétrica com o de potência. O LED interno, com IF acima de IFT, faz conduzir o fotodiac, que dispara o TRIAC pela porta através de RD.'];}
+
+/* ===================== REGISTRO DAS CENAS ===================== */
+const CENAS={
+  scr:{desenha:cenaSCR,estatico:true,anima:dt=>{scrPasso(dt);return true;},grafs:[['t','porta e carga']],gdraw:{t:gSCR},botao:botaoSCR,popHTML:()=>'',textos:textoSCR,
+    tabela(){const ig=igOf(),irgk=SC.RGK<Infinity?TIC.vgt/SC.RGK:0;return {t:'Valores do SCR (TIC106)',L:[['IGT · VGT (máx.)','200 µA · 1 V'],['IH (máx.) · IT(RMS)','5 mA · 5 A'],['IG no pulso',q(fI(ig))],['IRGK = VGT ÷ RGK',q(fI(irgk))],['corrente da carga',fI(iCarga())],['SCR',SC.on?'conduzindo':'bloqueado',1]]};},
+    ctx:['Para que serve o RGK?','O resistor entre porta e catodo desvia pequenas correntes de ruído que chegariam à porta e poderiam disparar o SCR sozinho. Teste o botão “ruído” com e sem RGK.'],
+    dicas:()=>'<button data-a="pulso">pulso</button><button data-a="brk">desliga</button>',acao:a=>botaoSCR(a),
+    calc(){const irgk=SC.RGK<Infinity?TIC.vgt/SC.RGK:0,RG=(SC.vsig-TIC.vgt)/(2*TIC.igt+irgk);return {t:'Resistor de porta',L:[ln('IRGK = VGT ÷ RGK',`1 ÷ ${fR(SC.RGK)} = ${H(fI(irgk))}`),ln('RG = (Vsinal − VGT) ÷ (2 · IGT + IRGK)',`(${nf(SC.vsig,1)} − 1) ÷ (${fI(2*TIC.igt)} + ${fI(irgk)}) = ${H(fR(RG))}`),ln('valor comercial logo abaixo',H(fR(abaixo(RG))))],p:'Com 2 · IGT, o disparo fica garantido mesmo no exemplar de IGT máximo. O valor comercial imediatamente menor dá um pouco mais de corrente.'};},
+    roteiro(){return {nome:'Resistor de porta e travamento do SCR',inicio(){Object.assign(SC,{vcc:12,load:'lamp',vsig:5,RG:100000,RGK:Infinity,on:false,pulse:0,brk:false,ruido:null});},passos:[
+      {t:'Corrente em RGK',tx:'TIC106: IGT = 200 µA, VGT = 1 V e IH = 5 mA (máximos). Calcule a corrente desviada por RGK = 1 kΩ, que evita disparos por ruído.',num:.001,un:['mA','µA'],ex:'1 V ÷ 1 kΩ = 1 mA.'},
+      {t:'Calcular RG',tx:'Com sinal de 5 V: RG = (Vsinal − VGT) ÷ (2 · IGT + IRGK).',num:4/.0014,un:['Ω','kΩ'],ex:'4 ÷ 1,4 mA = 2 857 Ω.'},
+      {t:'Montar RG e RGK',tx:'Use o valor comercial imediatamente menor, 2,7 kΩ, e RGK de 1 kΩ.',ok:()=>SC.RG===2700&&SC.RGK===1000},
+      {t:'Pulso no sinal',tx:'Dê um pulso: a lâmpada acende e continua acesa depois que ele acaba.',ok:()=>SC.on&&SC.pulse<=0},
+      {t:'Por que continua',tx:'A corrente da carga (0,5 A) comparada a IH (5 mA):',sel:['maior: o SCR permanece conduzindo','menor: o SCR desliga'],ans:0},
+      {t:'Desligar em CC',tx:'Em CC, o SCR só desliga quando a corrente é interrompida. Aperte o botão desliga.',ok:()=>SC.brk&&!SC.on}]};}},
+  fase:{desenha:cenaFase,estatico:true,grafs:[['onda','tensões'],['pa','potência × α']],gdraw:{onda:gFase,pa:()=>gPA(F.dev,F.alpha,F.load)},botao:botaoFase,popHTML:()=>'',textos:textoFase,
+    tabela(){const o=onda(F.dev,F.alpha,F.rede,F.load);return {t:'Valores do controle de fase',L:[['dispositivo',F.dev==='scr'?'SCR':'TRIAC'],['Vp da rede',fV(Math.SQRT2*F.rede)],['α · atraso',`${nf(F.alpha,0)}° · ${fT(F.alpha/360/60)}`],['potência na carga',q(fP(o.P)),1],['tensão eficaz',q(fV(o.Vrms))]]};},
+    ctx:['Onde se usa o controle de fase?','Em dimmers de lâmpadas incandescentes, controles de velocidade de motores universais (furadeiras, liquidificadores) e de resistências de aquecimento. Como corta a senoide, gera harmônicas e ruído na rede.'],
+    dicas:()=>'<button data-a="a0">α = 0°</button><button data-a="a90">α = 90°</button>',acao(a){if(a==='a0')F.alpha=0;else if(a==='a90')F.alpha=90;},
+    calc(){const o=onda(F.dev,F.alpha,F.rede,F.load);return {t:'Ângulo de fase',L:[ln('Vp = √2 · Vef',`1,414 × ${F.rede} = ${H(fV(Math.SQRT2*F.rede))}`),ln('período = 1 ÷ 60',`16,7 ms → 1° = ${fT(1/60/360)}`),ln('atraso de α',H(fT(F.alpha/360/60))),ln(F.dev==='scr'?'SCR: um semiciclo, até 50 %':'TRIAC: dois semiciclos',H(fP(o.P)))],p:'Com carga resistiva, P ÷ P total = 1 − α ÷ 180° + sen(2α) ÷ 2π para o TRIAC; o SCR entrega a metade disso.'};},
+    roteiro(){return {nome:'TRIAC e SCR na rede de 127 V',inicio(){Object.assign(F,{dev:'triac',alpha:0,rede:127,load:100});},passos:[
+      {t:'Disparo em 90°',tx:'Atrase o disparo do TRIAC até 90°: a carga recebe só a segunda metade de cada semiciclo.',ok:()=>F.alpha===90&&F.dev==='triac'},
+      {t:'Potência em 90°',tx:'Quanta potência a carga de 100 W recebe com α = 90°?',num:50,un:['W'],ex:'Metade de cada semiciclo: 50 W.'},
+      {t:'Trocar pelo SCR',tx:'Troque o dispositivo para SCR.',ok:()=>F.dev==='scr'},
+      {t:'Máximo do SCR',tx:'Com α = 0°, até quanto o SCR entrega?',sel:['50 %: só os semiciclos positivos','100 %'],ans:0},
+      {t:'Desligamento em CA',tx:'Em CA, sem novo pulso, o tiristor desliga…',sel:['no fim do semiciclo, quando a corrente se anula','só quando o circuito é aberto'],ans:0}]};}},
+  dim:{desenha:cenaDim,estatico:true,grafs:[['onda','tensões'],['pa','potência × α']],gdraw:{onda:()=>{const d=alphaDim(DM);gOndaAC('triac',d.a,DM.rede,DM.load,d);leg('Tracejado: a rede. Linha cheia: a tensão no capacitor, atrasada pela rede RC. Quando ela passa de ±30 V, o DIAC dispara o TRIAC; em destaque, o que chega à carga.');},pa:()=>gPA('triac',alphaDim(DM).a,DM.load)},
+    botao:botaoDim,popHTML:()=>'',textos:textoDim,
+    tabela(){const d=alphaDim(DM),o=onda('triac',d.a,DM.rede,DM.load);return {t:'Valores do dimmer',L:[['R + P',fR(3300+DM.P)],['C','47 nF'],['disparo do DIAC','30 V'],['α',d.a===null?'não dispara':q(nf(d.a,1)+'°')],['potência',q(fP(o.P)),1]]};},
+    ctx:['Por que o dimmer não serve para LED comum?','O controle de fase corta a senoide; a fonte interna de uma lâmpada de LED comum não está preparada para isso e pisca ou queima. Só lâmpadas marcadas como “dimerizáveis” aceitam o dimmer.'],
+    dicas:()=>'<button data-a="p0">P = 0</button>',acao(a){if(a==='p0')DM.P=0;},
+    calc(){const d=alphaDim(DM),R=3300+DM.P;return {t:'Rede RC do dimmer',L:[ln('ω·R·C',`377 × ${vir(R)} × 47 n = ${nf(W*R*47e-9,2)}`),ln('pico no capacitor = Vp ÷ √(1 + (ωRC)²)',H(fV(d.amp))),ln('atraso da rede RC = atan(ωRC)',nf(d.ph*180/Math.PI,1)+'°'),ln('α = atraso + asen(30 ÷ pico)',d.a===null?'não dispara':H(nf(d.a,1)+'°'))],p:'Mais resistência, mais atraso e menos tensão no capacitor: o DIAC demora mais para chegar aos 30 V.'};},
+    roteiro(){return {nome:'Girar o dimmer',inicio(){Object.assign(DM,{P:0,rede:127,load:100});},passos:[
+      {t:'Dimmer no mínimo',tx:'Com P = 0, a lâmpada recebe quase toda a potência. Aumente P até 150 kΩ.',ok:()=>DM.P>=150e3},
+      {t:'O que P faz',tx:'Aumentando P, o disparo…',sel:['atrasa, e a lâmpada recebe menos potência','adianta, e a lâmpada recebe mais potência'],ans:0},
+      {t:'Quem dispara',tx:'Quem manda o pulso à porta do TRIAC?',sel:['o DIAC, quando a tensão no capacitor chega a cerca de 30 V','o potenciômetro, diretamente'],ans:0}]};}},
+  opto:{desenha:cenaOpto,estatico:true,botao:botaoOpto,popHTML:popOpto,age(a,v){if(a==='tr'){O.triac=v;fecha();}},textos:textoOpto,
+    tabela(){const c=optoCalc();return {t:'Valores do acionamento',L:[['MOC3021','IFT 15 mA · VF 1,2 V · ITSM 1 A'],['IF do LED',q(fI(c.IF))],['Vp da rede',fV(c.Vp)],['pico na saída',q(fI(c.ipk))],['TRIAC',c.t.n],['potência no TRIAC (≈ 1 W/A)',q(fP(O.Iload)),1]]};},
+    ctx:['Por que usar optoacoplador?','Para que o microcontrolador não tenha ligação elétrica com a rede: um defeito no lado de potência não chega ao comando nem a quem mexe nele. É o princípio do relé de estado sólido (SSR).'],
+    dicas:()=>'',
+    calc(){const c=optoCalc();return {t:'Dimensionamento',L:[ln('RLED = (Vsinal − VF) ÷ IF',`(${nf(O.vsig,1)} − 1,2) ÷ 17 mA = ${H(fR((O.vsig-1.2)/.017))}`),ln(`IF com ${fR(O.RLED)}`,H(fI(c.IF))),ln('RD ≥ √2 · Vef ÷ ITSM',`1,414 × ${O.rede} ÷ 1 = ${H(fR(c.Vp))}`),ln('TRIAC',`≥ ${fI(2*O.Iload)} e ≥ ${O.rede>200?600:400} V`)],p:'RD conduz só durante o breve pulso de disparo de cada semiciclo; por isso a potência nele é pequena. Para cargas indutivas, acrescente o amortecedor (snubber).'};},
+    roteiro(){return {nome:'TRIAC com MOC3021 em 127 V',inicio(){Object.assign(O,{vsig:5,RLED:1000,rede:127,RD:47,Iload:3,triac:'bt136'});},passos:[
+      {t:'Calcular RLED',tx:'Para cerca de 17 mA no LED, com sinal de 5 V: RLED = (Vsinal − VF) ÷ IF.',num:3.8/.017,un:['Ω'],ex:'3,8 ÷ 0,017 = 224 Ω.'},
+      {t:'Usar 220 Ω',tx:'Ajuste RLED para 220 Ω.',ok:()=>O.RLED===220},
+      {t:'Corrente no LED',tx:'Qual é IF com 220 Ω?',num:3.8/220,un:['mA','A'],ex:'3,8 ÷ 220 = 17,3 mA, acima dos 15 mA de IFT.'},
+      {t:'Calcular RD',tx:'Limite o pico na saída do optoacoplador a ITSM: RD ≥ √2 · Vef ÷ ITSM.',num:Math.SQRT2*127,un:['Ω'],ex:'1,414 × 127 ÷ 1 = 180 Ω.'},
+      {t:'Montar RD',tx:'Ajuste RD para 180 Ω.',ok:()=>O.RD===180},
+      {t:'RD em 220 V',tx:'E qual seria o RD mínimo na rede de 220 V?',num:Math.SQRT2*220,un:['Ω'],ex:'311 Ω: use 330 Ω ou 360 Ω.'},
+      {t:'Escolher o TRIAC',tx:'A carga é de 3 A em 127 V. Escolha um TRIAC de pelo menos 6 A e 400 V.',ok:()=>optoCalc().triOk&&O.Iload===3&&O.rede===127},
+      {t:'Potência no TRIAC',tx:'Com cerca de 1 W por ampère, quanto o TRIAC dissipa?',num:3,un:['W'],ex:'3 W: preveja um dissipador.'}]};}}};
+const CENA=()=>CENAS[S.cena];
+const cenaPP=()=>S.cena+(S.sub[S.cena]?'_'+S.sub[S.cena]:'');
+function cena(){CENA().desenha();}
+
+/* ---------- gráfico: abas e despacho ---------- */
+function grafico(){const c=CENA();$('.gbox').hidden=!c.grafs;if(!c.grafs)return;const L=c.grafs,cur=S.g[S.cena]||L[0][0],tk=cenaPP()+'|'+cur;
+  ['#gtabs','#ztabs'].forEach(id=>{const el=$(id);if(el.dataset.k!==tk){el.dataset.k=tk;el.innerHTML=L.map(([v,t])=>`<button data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('');}});
+  c.gdraw[cur]();
+  if(ZM.on)$('#zdica').textContent=c.estatico?'O gráfico muda com os valores do circuito.':'Passe o mouse sobre o gráfico para ler cada ponto, como com os cursores do osciloscópio.';}
+function entra(){fecha();ZM.on=true;ZM.mx=ZM.my=null;$('#zoom').hidden=false;grafico();$('#zx').focus();}
+function sai(){ZM.on=false;$('#zoom').hidden=true;grafico();}
+
+/* ---------- textos ---------- */
+const avisos=[];const av=(q,t)=>avisos.push([q?'q':'',t]);
+let ctxAberto=false,tabAberto=false;
+function textos(){avisos.length=0;let h,p;const c=CENA();
+  if(oc()){h='tarefa do desafio';p=S.congela?'O gráfico mostra o circuito com um valor escondido. Entre no gráfico e leia com o cursor o que a tarefa pede.':'Responda no painel do desafio. Os valores calculados ficam escondidos até você conferir; as medidas da cena e do gráfico continuam valendo.';}
+  else [h,p]=c.textos();
+  // tabela (opcional): c.tabela() devolve {t:título, L:[[rótulo, valor, destaque]]}; aparece fechada, como a pergunta de contexto
+  const tb=c.tabela?c.tabela():null,tt=tb?`<details data-k="tab"${tabAberto?' open':''}><summary>${tb.t}</summary><table>${tb.L.filter(Boolean).map(r=>`<tr><td>${r[0]}</td><td${r[2]?' class="h"':''}>${r[1]}</td></tr>`).join('')}</table></details>`:'';
+  const ch=tt+`<details data-k="ctx"${ctxAberto?' open':''}><summary>${c.ctx[0]}</summary>${c.ctx[1]}</details>`;
+  {const hh=ovT(h),pp=ovT(p);if($('#cap-h').innerHTML!==hh)$('#cap-h').innerHTML=hh;if($('#cap-p').dataset.h!==pp){$('#cap-p').innerHTML=pp;$('#cap-p').dataset.h=pp;}}
+  const ah=ovH((oc()?[]:avisos).map(([q,t])=>`<li class="${q}">${t}</li>`).join(''));if($('#av').innerHTML!==ah)$('#av').innerHTML=ah;
+  if($('#ctx').dataset.h!==ch){$('#ctx').innerHTML=ovH(ch);$('#ctx').dataset.h=ch;}}
+
+/* ---------- ajustes do componente ---------- */
+// valores ajustáveis: 'OBJ.campo': [objeto, campo, lista, formato]; depois de mudar, refaz(objeto) recomeça o trecho atual com os valores novos
+const PK={};
+function refaz(o){}
+function popHTML(k){return CENA().popHTML(k)||topo('','');}
+const travado=()=>!!(S.des&&!S.des.done&&!S.des.last&&!(S.des.items[S.des.k]||{}).livre);
+function abre(k){if(travado()){const sp=$('#hint span');if(sp)sp.textContent='durante a tarefa, responda no painel do desafio';return;}
+  if(k.startsWith('pk:')){const p=k.split(':'),[o,f,L]=PK[p[1]];o[f]=L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+p[2])))];refaz(o);fecha();atualiza();return;}
+  if(k.startsWith('b:')&&CENA().botao){fecha();CENA().botao(k.slice(2));atualiza();return;}
+  if((CENA().troca||[]).includes(k)){alterna(k);return;}
+  const pop=$('#pop');SEL={k};pop.innerHTML=ovH(popHTML(k));pop.hidden=false;posiciona();}
+function fecha(){$('#pop').hidden=true;SEL=null;}
+function posiciona(){const pop=$('#pop'),rs=HIT.filter(r=>casa(SEL,r));if(!rs.length){fecha();return;}const cv=$('#cir').getBoundingClientRect(),r=rs[0];
+  const rx=cv.left+TR.ox+r.x*TR.k,ry=cv.top+TR.oy+r.y*TR.k,rw=r.w*TR.k,rh=r.h*TR.k,pw=pop.offsetWidth,ph=pop.offsetHeight;
+  let left=rx+rw+14,top=ry+rh/2-ph/2;if(left+pw>innerWidth-8){left=rx-pw-14;if(left<8){left=rx+rw/2-pw/2;top=ry+rh+12;if(top+ph>innerHeight-8)top=ry-ph-12;}}
+  pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,left))+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,top))+'px';}
+function redesenhaPop(){if(SEL)$('#pop').innerHTML=ovH(popHTML(SEL.k));}
+// o range continua vivo durante o arrasto: troca só os outros blocos do popover
+function remendaPop(){const pop=$('#pop'),t=document.createElement('div');t.innerHTML=ovH(popHTML(SEL.k));const a=[...pop.children],b=[...t.children];if(a.length!==b.length){redesenhaPop();return;}
+  a.forEach((el,k)=>{if(!el.querySelector('input[type=range]'))el.replaceWith(b[k]);});}
+function alterna(k){if(travado())return;CENA().alterna(k);atualiza();redesenhaPop();}
+function age(a,v,d,k){
+  if(a==='fecha'){fecha();cena();return;}
+  if(a==='ld'||a==='lv'){const [o,f,L]=PK[k];o[f]=a==='lv'?L[+v]:L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+d)))];refaz(o);}
+  else if(a==='set'){const [o,f]=PK[k];o[f]=+v;refaz(o);}
+  else if(CENA().age)CENA().age(a,v,d,k);
+  atualiza();if(a==='lv'){remendaPop();return;}redesenhaPop();}
+
+/* ---------- as contas (botão τ) ---------- */
+const ln=(a,b)=>`${a}${b?`  <span class="c">${b}</span>`:''}`,H=t=>`<span class="h">${t}</span>`;
+function calcula(){if(oc()){$('#calc-h').textContent='Durante o desafio';$('#calc-c').innerHTML='<p>As contas ficam escondidas até você conferir a resposta da tarefa.</p>';return;}
+  const c=CENA().calc();$('#calc-h').textContent=c.t;$('#calc-c').innerHTML=ovH(`<div class="conta">${c.L.join('\n')}</div><p class="s">${c.p}</p>`);}
+
+/* ---------- passo a passo ---------- */
+// cada cena (e cada subaba) tem um roteiro; os números ficam congelados no início
+let PP=null;
+function roteiro(){return CENA().roteiro();}
+function passoInicia(){const R=roteiro();if(R.inicio)R.inicio();PP={cena:cenaPP(),nome:R.nome,passos:R.passos,i:0,errs:0,fb:null,done:false};fecha();atualiza();desenhaPasso();}
+const passoAtual=()=>PP&&!PP.done?PP.passos[PP.i]:null;
+function passoAvanca(ex){PP.fb={ok:true,t:ex||'Certo.'};PP.i++;if(PP.i>=PP.passos.length)PP.done=true;}
+function passoTick(){const p=passoAtual();if(!p||PP.cena!==cenaPP())return;if(p.ok&&p.ok()){passoAvanca(p.ex);if(!$('#passp').hidden)desenhaPasso();}}
+function passoConfere(){const p=passoAtual();if(!p)return;
+  if(p.num!==undefined){const v=parseNum($('#pp-v').value)*UM[$('#pp-u').value];if(isFinite(v)&&Math.abs(v-p.num)<=Math.abs(p.num)*.03)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Confira a conta, as unidades e os prefixos.'};}}
+  else if(p.sel){const v=$('#pp-s').value;if(v!==''&&+v===p.ans)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Não é essa. Releia o passo.'};}}
+  desenhaPasso();}
+function passoHTML(){if(!PP||PP.cena!==cenaPP())return `<p class="task">O passo a passo resolve o circuito que está aberto, uma conta de cada vez, e pede as manobras na cena. Ele começa com valores próprios. Para outro circuito, escolha-o na cena antes de começar.</p><button class="bt" data-a="ppNovo">começar com este circuito</button>`;
+  let h=`<p class="nota">${PP.nome} · erros: ${PP.errs}</p><ol class="passos">${PP.passos.map((p,i)=>`<li class="${PP.done||i<PP.i?'feito':i===PP.i?'agora':''}">${p.t}</li>`).join('')}</ol>`;
+  if(PP.fb)h+=`<p class="fb ${PP.fb.ok?'ok':'no'}">${PP.fb.t}</p>`;
+  if(PP.done)return h+`<p class="task">Roteiro concluído com ${PP.errs} erro${PP.errs===1?'':'s'}.</p><button class="bt" data-a="ppNovo">recomeçar</button>`;
+  const p=PP.passos[PP.i];h+=`<h3>${PP.i+1}. ${p.t}</h3><p class="task">${p.tx}</p>`;
+  if(p.num!==undefined)h+=`<div class="fld"><span>valor</span><span><input id="pp-v" inputmode="decimal" autocomplete="off"> <select id="pp-u">${p.un.map(u=>`<option>${u}</option>`).join('')}</select></span></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else if(p.sel)h+=`<div class="fld"><span>resposta</span><select id="pp-s"><option value="">escolha…</option>${p.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else h+='<p class="nota">Faça isso na cena; o passo avança sozinho.</p>';
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="ppNovo">recomeçar</button></p>';}
+function desenhaPasso(){const a=document.activeElement,keep=a&&a.id==='pp-v'?a.value:null;$('#pass-c').innerHTML=ovH(passoHTML());const i=$('#pp-v');if(i){if(keep!==null)i.value=keep;i.focus();}}
+
+
+/* ---------- desafio ---------- */
+// tarefa: {title, tab, setup(), text, fields:[{label,units}|{label,sel}], check(a)→[{name,ok,msg}], ans()}
+/* ---------- desafio ---------- */
+const dentro_=(a,b,tol)=>isFinite(a)&&Math.abs(a/b-1)<=tol;
+const cr=(name,ok,msg)=>({name,ok:!!ok,msg});
+function tarefaA(){const dev=pick(['triac','triac','scr']),rede=pick([127,220]),load=pick([100,500,1000]),pct=dev==='scr'?pick([10,20,25,30,40]):pick([20,30,40,50,60,70,80]),Pt=load*pct/100;
+  let best=0,bd=1e9;for(let a=0;a<=180;a++){const d=Math.abs(load*frac(dev,a)-Pt);if(d<bd){bd=d;best=a;}}
+  return {title:'Potência por ângulo de fase',tab:'fase',livre:true,setup:()=>Object.assign(F,{dev,alpha:0,rede,load}),
+    text:`Com ${dev==='scr'?'um SCR (só os semiciclos positivos)':'um TRIAC'} na rede de ${rede} V, ajuste o ângulo de disparo para entregar ${fP(Pt)} a uma resistência de ${load} W. Depois informe o ângulo.`,
+    fields:[{label:'ângulo α',units:['°']}],
+    check(a){const al=a[0],P=isFinite(al)?load*frac(dev,Math.max(0,Math.min(180,al))):NaN;return [cr('potência na carga',dentro_(P,Pt,.03),`Com α = ${isFinite(al)?nf(al,0):'—'}°, a carga recebe ${fP(P)}. Quanto mais tarde o disparo, menor a potência.`)];},
+    sol:[best],ans:()=>`α ≈ ${best}° (${fP(load*frac(dev,best))}).`};}
+const TAREFAS={
+  ang:tarefaA,ang2:tarefaA,
+  rg(){const igt=pick([200e-6,5e-3,10e-3]),vgt=pick([1,1.5]),vs=pick([5,12,24]),rgk=1000,RGc=(vs-vgt)/(2*igt+vgt/rgk),RG=abaixo(RGc);
+    return {title:'Resistor de porta do SCR',tab:'scr',setup:()=>Object.assign(SC,{load:'lamp',vsig:5,RG:2700,RGK:1000,on:false,pulse:0,brk:false,ruido:null}),
+      text:`Calcule RG de um SCR com IGT = ${fI(igt)} e VGT = ${nf(vgt,1)} V, disparado por ${vs} V, com RGK = 1 kΩ. Informe IRGK, o RG calculado e o valor comercial.`,
+      fields:[{label:'IRGK',units:['mA','µA']},{label:'RG calculado',units:['Ω','kΩ']},{label:'valor comercial',units:['Ω','kΩ']}],
+      check(a){return [cr('IRGK',dentro_(a[0],vgt/rgk,.02),'IRGK = VGT ÷ RGK.'),cr('RG',dentro_(a[1],RGc,.02),'RG = (Vsinal − VGT) ÷ (2 · IGT + IRGK).'),cr('valor comercial',dentro_(a[2],RG,.001),'Escolha o valor comercial imediatamente menor (série E12).')];},
+      sol:[vgt/rgk,RGc,RG],ans:()=>`IRGK = ${fI(vgt/rgk)}; RG = ${fR(RGc)} → ${fR(RG)}.`};},
+  ih(){const ih=pick([5e-3,10e-3,20e-3]),V=pick([12,24]),R=pick([100,470,1000,2200,4700]),I=V/R,fica=I>ih;
+    return {title:'Travamento',tab:'scr',setup:()=>Object.assign(SC,{on:false,pulse:0,brk:false,ruido:null}),
+      text:`Um SCR com IH = ${fI(ih)} alimenta, em ${V} V CC, uma carga de ${fR(R)}. Qual é a corrente da carga e o que acontece depois do pulso de disparo?`,
+      fields:[{label:'corrente da carga',units:['mA','A']},{label:'depois do pulso',sel:['continua conduzindo','desliga']}],
+      check(a){return [cr('corrente',dentro_(a[0],I,.02),'I = V ÷ R.'),cr('travamento',a[1]===(fica?0:1),fica?'Acima de IH, o SCR fica travado.':'Abaixo de IH, desliga quando o pulso acaba.')];},sol:[I,fica?0:1],ans:()=>`I = ${fI(I)}: ${fica?'continua':'desliga'}.`};},
+  opto(){const rede=pick([127,220]),vs=pick([3.3,5]),Il=pick([1,2,3,5]),RLc=(vs-1.2)/.017,RDm=Math.SQRT2*rede,okRL=r=>{const i=(vs-1.2)/r;return i>=.015&&i<=.02;};
+    const L=[47,56,68,82,100,120,150,180,220,270],D=[100,150,180,220,270,330,360,470],K=Object.keys(TRIACS);
+    return {title:'TRIAC com optoacoplador',tab:'opto',setup:()=>Object.assign(O,{vsig:vs,RLED:1000,rede,RD:47,Iload:Il,triac:'bt136'}),
+      text:`Acionar uma carga de ${nf(Il,1)} A na rede de ${rede} V com MOC3021 (IFT = 15 mA, VF ≈ 1,2 V, ITSM = 1 A) a partir de ${nf(vs,1)} V. Escolha RLED (IF entre 15 mA e 20 mA), RD e o menor TRIAC da lista que atende.`,
+      fields:[{label:'RLED',sel:L.map(fR)},{label:'RD',sel:D.map(fR)},{label:'TRIAC',sel:K.map(k=>TRIACS[k].n)}],
+      check(a){const rl=L[a[0]],rd=D[a[1]],tk=K[a[2]],t=TRIACS[tk];return [cr('RLED',!!rl&&okRL(rl),`RLED = (Vsinal − VF) ÷ IF ≈ ${fR(RLc)}; IF entre 15 mA e 20 mA.`),cr('RD',!!rd&&rd>=RDm*.999&&rd<=RDm*1.6,`RD ≥ √2 · Vef ÷ ITSM = ${fR(RDm)}; use o valor logo acima.`),cr('TRIAC',!!tk&&tk===K.find(k=>TRIACS[k].i>=2*Il&&TRIACS[k].v>=(rede>200?600:400)),`O menor que tenha corrente eficaz ≥ ${fI(2*Il)} e tensão ≥ ${rede>200?600:400} V.`)];},
+      sol:[L.indexOf(L.find(okRL)),D.indexOf(D.find(r=>r>=RDm*.999)),K.indexOf(K.find(k=>TRIACS[k].i>=2*Il&&TRIACS[k].v>=(rede>200?600:400)))],
+      ans:()=>`RLED ≈ ${fR(RLc)}; RD ≥ ${fR(RDm)}; TRIAC ≥ ${fI(2*Il)} e ${rede>200?600:400} V.`};}};
+const ORDEM=['ang','ang2','rg','ih','opto'];
+const DES_INTRO='Cinco tarefas por rodada: ajustar o ângulo de disparo para a potência pedida (duas vezes; a cena fica livre), calcular o resistor de porta de um SCR, prever o travamento pela corrente de manutenção e dimensionar o acionamento de um TRIAC por optoacoplador.';
+function limpaDes(){S.congela=false;}
+function novaRodada(){S.des={items:ORDEM.map(k=>TAREFAS[k]()),k:0,res:[],last:null,done:false};carregaTarefa();}
+function carregaTarefa(){const t=S.des.items[S.des.k];fecha();limpaDes();t.setup();S.cena=t.tab;atualiza();}
+function desHTML(){const D=S.des;if(!D)return `<p class="task">${DES_INTRO}</p><button class="bt" data-a="desNovo">começar a rodada</button>`;
+  const N_=D.items.length,ok=D.res.filter(Boolean).length;let h=`<div class="placar"><span>tarefa ${Math.min(D.k+1,N_)} de ${N_}</span><span>acertos: ${ok}</span></div>`;
+  if(D.done)return h+`<p class="task">Rodada concluída: ${ok} de ${N_}.</p><button class="bt" data-a="desNovo">nova rodada</button><button class="bt" data-a="desSai">sair do desafio</button>`;
+  const t=D.items[D.k];h+=`<h3>${t.title}</h3><p class="task">${t.text}</p>`;
+  if(!D.last)h+=t.fields.map((f,i)=>`<div class="fld"><span>${f.label}</span>${f.sel?`<select id="df-${i}"><option value="">escolha…</option>${f.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select>`:`<span><input id="df-${i}" inputmode="decimal" autocomplete="off"> <select id="du-${i}">${f.units.map(u=>`<option>${u}</option>`).join('')}</select></span>`}</div>`).join('')+'<button class="bt" data-a="desConf">conferir</button>';
+  else h+=D.last.map(c=>`<div class="crit ${c.ok?'ok':'no'}"><span class="ic">${c.ok?'✓':'✗'}</span><span><b>${c.name}</b>${c.ok?'':' · '+c.msg}</span></div>`).join('')+`<p class="nota">${t.ans()}</p><button class="bt" data-a="desProx">${D.k<N_-1?'próxima tarefa':'ver o resultado'}</button>`;
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="desSai">sair do desafio</button></p>';}
+function desenhaDes(){$('#des-c').innerHTML=ovH(desHTML());}
+
+/* ---------- laço principal ---------- */
+// o gráfico é percorrido em cerca de 6 s, qualquer que seja a constante de tempo; "tempo real" só em janelas de 1 s ou mais
+function janela(){const c=CENA();return c.janela?c.janela():1;}
+function subtabs(){const el=$('#subtabs'),c=CENA(),t=travado();let h='';
+  if(!t&&c.sub)h=c.sub().map(x=>x==='|'?'<span class="sep"></span>':`<button data-s="${x[0]}" data-v="${x[1]}" aria-pressed="${!!x[3]}">${x[2]}</button>`).join('');
+  el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
+function dicas(){const c=CENA(),t=travado();let hb='';
+  if(!t&&c.dicas)hb=c.dicas();
+  if(!c.estatico&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':'atalhos:'}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+function atualiza(){C=cores();subtabs();cena();grafico();textos();dicas();
+  document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
+  passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}
+let tAnt=performance.now(),acT=0;
+// só redesenha quando o tempo corre; nas cenas estáticas, quem redesenha são os eventos (clique, ajuste, hover)
+function quadro(now){dtR=Math.min(.05,Math.max(0,(now-tAnt)/1000));tAnt=now;const c=CENA();
+  const roda=!S.pausa&&!S.congela&&!c.estatico&&!!c.avanca;
+  if(roda){const W=janela(),rate=S.real&&W>=1?1:W/6;c.avanca(rate*dtR);}
+  const extra=c.anima&&c.anima(dtR);
+  if(roda||extra){C=cores();cena();grafico();acT+=dtR;if(acT>.15){acT=0;textos();dicas();passoTick();}}
+  requestAnimationFrame(quadro);}
+const cv=$('#cir');
+const sob=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-TR.ox)/TR.k,y=(e.clientY-r.top-TR.oy)/TR.k;return HIT.find(h=>x>=h.x-4&&x<=h.x+h.w+4&&y>=h.y-4&&y<=h.y+h.h+4)||null;};
+cv.addEventListener('mousemove',e=>{const h0=sob(e),c_=CENA(),dr=!!(h0&&c_.arrasta&&c_.arrasta(h0.k,null)),h=dr?null:h0,mud=(h&&h.k)!==(HOV&&HOV.k);HOV=h;cv.style.cursor=travado()?'default':dr?'grab':h?'pointer':'default';if(mud)cena();});
+cv.addEventListener('mouseleave',()=>{if(HOV){HOV=null;cena();}});
+cv.addEventListener('click',e=>{const h=sob(e);if(!h){fecha();cena();return;}if(SEL&&casa(SEL,h)){fecha();cena();return;}if(CENA().arrasta&&CENA().arrasta(h.k,null)){cena();return;}abre(h.k);cena();});
+$('#ctx').addEventListener('toggle',e=>{if(e.target.dataset.k==='tab')tabAberto=e.target.open;else ctxAberto=e.target.open;},true);
+$('#subtabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b||travado())return;const c=CENA();if(c.subAge)c.subAge(b.dataset.s,b.dataset.v);
+  fecha();$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#hint').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='pausa')S.pausa=!S.pausa;else if(a==='real')S.real=!S.real;
+  else if(!travado()){const c=CENA();if(c.acao)c.acao(a,b);fecha();}
+  $('#hint').dataset.h='';atualiza();redesenhaPop();});
+const pop=$('#pop');
+pop.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)age(b.dataset.a,b.dataset.v,b.dataset.d,b.dataset.k);});
+pop.addEventListener('change',e=>{const t=e.target;if(t.matches('select[data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+pop.addEventListener('input',e=>{const t=e.target;if(t.matches('input[type=range][data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+document.addEventListener('pointerdown',e=>{if(pop.hidden)return;if(pop.contains(e.target)||e.target===cv)return;fecha();cena();});
+$('#cenas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.des&&!S.des.done)return;fecha();S.cena=b.dataset.v;$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#desp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const D=S.des;
+  if(b.dataset.a==='desNovo')novaRodada();
+  else if(b.dataset.a==='desSai'){S.des=null;limpaDes();fecha();}
+  else if(b.dataset.a==='desConf'){const t=D.items[D.k],a=t.fields.map((f,i)=>f.sel?($('#df-'+i).value===''?-1:+$('#df-'+i).value):parseNum($('#df-'+i).value)*UM[$('#du-'+i).value]);
+    const cr=t.check(a);D.res[D.k]=cr.every(c=>c.ok);D.last=cr;}
+  else if(b.dataset.a==='desProx'){if(D.k<D.items.length-1){D.k++;D.last=null;carregaTarefa();}else{D.done=true;limpaDes();}}
+  $('#hint').dataset.h='';atualiza();desenhaDes();});
+$('#passp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ppNovo')passoInicia();else if(b.dataset.a==='ppConf')passoConfere();});
+$('#passp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,select')){e.preventDefault();passoConfere();}});
+const GAV={help:['#helpb','#help-x'],calcp:['#calcb','#calc-x'],desp:['#desb','#des-x'],passp:['#passb','#pass-x']};
+function gaveta(id,abrir){Object.keys(GAV).forEach(x=>{const on=x===id&&abrir;$('#'+x).hidden=!on;$(GAV[x][0]).setAttribute('aria-expanded',String(on));});
+  if(abrir){fecha();if(id==='calcp')calcula();if(id==='desp')desenhaDes();if(id==='passp')desenhaPasso();$(GAV[id][1]).focus();}}
+Object.entries(GAV).forEach(([id,[b,x]])=>{$(b).addEventListener('click',()=>gaveta(id,$('#'+id).hidden));$(x).addEventListener('click',()=>gaveta(id,false));});
+['#gtabs','#ztabs'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;S.g[S.cena]=b.dataset.v;grafico();dicas();}));
+$('#entrar').addEventListener('click',entra);$('#gr').addEventListener('click',entra);$('#zx').addEventListener('click',sai);
+const zg=$('#zg'),zpos=e=>{const r=zg.getBoundingClientRect();ZM.mx=(e.clientX-r.left-ZT.ox)/ZT.k;ZM.my=(e.clientY-r.top-ZT.oy)/ZT.k;};
+zg.addEventListener('pointermove',e=>{zpos(e);grafico();});
+zg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){ZM.mx=ZM.my=null;grafico();}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden){fecha();cena();}else if(Object.keys(GAV).some(x=>!$('#'+x).hidden))gaveta('',false);else if(ZM.on)sai();});
+$('#fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});});
+document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'sair da tela cheia':'tela cheia';setTimeout(atualiza,50);});
+$('#tema').addEventListener('click',()=>{const f=!tema();document.documentElement.className=f?'fosforo':'papel';try{localStorage.setItem(CHAVE_TEMA,f?'fosforo':'papel');}catch(e){}atualiza();});
+addEventListener('resize',()=>{atualiza();if(SEL)posiciona();});
+/* ---------- arrastar (opcional): CENA().arrasta(k,p) devolve true se o hit k se arrasta; p = ponto na cena, ou null só para perguntar ---------- */
+let arr=null;
+function arrasta(e){const r=cv.getBoundingClientRect();CENA().arrasta(arr,{x:(e.clientX-r.left-TR.ox)/TR.k,y:(e.clientY-r.top-TR.oy)/TR.k});fecha();atualiza();}
+cv.addEventListener('pointerdown',e=>{const h=sob(e),c=CENA();if(!h||!c.arrasta||!c.arrasta(h.k,null)||travado())return;arr=h.k;try{cv.setPointerCapture(e.pointerId);}catch(_){}arrasta(e);e.preventDefault();});
+cv.addEventListener('pointermove',e=>{if(arr)arrasta(e);});
+['pointerup','pointercancel'].forEach(v=>cv.addEventListener(v,()=>{if(arr&&CENA().solta){CENA().solta(arr);atualiza();}arr=null;}));
+atualiza();requestAnimationFrame(quadro);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(atualiza);
+</script>
+</body>
+</html>
