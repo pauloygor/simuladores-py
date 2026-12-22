@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MQTT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Padrão dos simuladores: uma cena por circuito; cada componente abre os próprios ajustes ao ser clicado.
+   Temas papel e fósforo; coluna lateral com estado, avisos, contexto e gráfico; gavetas de ajuda, contas, passo a passo e desafio. */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#8c8c8c;--line:#e4e4e4;--hot:#ff3d00;
+  --ft:'Instrument Serif',Georgia,'Times New Roman',serif;--fm:'DM Mono',ui-monospace,Menlo,Consolas,monospace}
+html.fosforo{color-scheme:dark;--bg:#020a04;--ink:#2fdc62;--mute:#1c9447;--line:#0f5a28;--hot:#c9ffd8;--ft:VT323,ui-monospace,monospace;--fm:VT323,ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--fm);display:flex;flex-direction:column;overflow:hidden}
+html.fosforo body{text-shadow:0 0 7px rgba(60,255,120,.55)}
+button,input,select{font:inherit;color:inherit;background:none}
+select{background:var(--bg)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between;padding:14px 20px 6px}
+h1{font:400 1.75rem/1 var(--ft);margin:0;letter-spacing:-.01em}
+/* link de volta para a página inicial dos simuladores */
+.volta{display:block;font-size:.76rem;color:var(--mute);text-decoration:none;margin-bottom:5px}.volta:hover{color:var(--ink)}html.fosforo .volta{font-size:1.05rem}
+html.fosforo h1{font-size:2rem;letter-spacing:.04em}
+.ctl{display:flex;gap:10px;align-items:center}
+.rb{width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);cursor:pointer;font-size:1.05rem;line-height:1;padding:0}
+.rb:hover,.rb[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+html.fosforo .rb{border-radius:0;font-size:1.4rem}
+.lk{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.lk:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .ctl{font-size:1.3rem}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,440px);overflow:hidden;border-top:1px solid var(--line)}
+.stage{min-width:0;min-height:0;position:relative}
+#cir{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+html.fosforo .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+.hint{position:absolute;left:20px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:.82rem;color:var(--mute);z-index:2}
+.hint button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.hint button:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .hint{font-size:1.15rem}
+footer{display:flex;flex-direction:column;gap:14px;padding:12px 20px 18px;border-left:1px solid var(--line);overflow-y:auto;min-height:0}
+.ctx{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:.84rem;line-height:1.42;color:var(--mute)}
+.ctx summary{cursor:pointer;color:var(--ink);font-weight:500;list-style:none}.ctx summary::-webkit-details-marker{display:none}.ctx summary::before{content:'+ ';color:var(--mute)}.ctx details[open] summary::before{content:'− '}.ctx details[open] summary{margin-bottom:4px}
+html.fosforo .ctx{font-size:1.18rem;line-height:1.1}
+.ctx details+details{margin-top:8px}.ctx table{width:100%;border-collapse:collapse;margin-top:4px}.ctx td{padding:3px 0;border-bottom:1px dotted var(--line);vertical-align:top}.ctx td+td{text-align:right;color:var(--ink);padding-left:10px;white-space:nowrap}.ctx td.h{color:var(--hot)}
+.cap{min-width:0;padding-top:6px}
+.cap h2{font:400 2.1rem/1.05 var(--ft);margin:0;letter-spacing:-.015em}
+.cap p{font:400 .9rem/1.5 var(--fm);margin:8px 0 0;max-width:56ch;text-wrap:pretty}
+html.fosforo .cap h2{font-size:2.4rem;letter-spacing:.03em}html.fosforo .cap p{font-style:normal;font-size:1.4rem;line-height:1.05}
+#av{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;max-width:52ch;font-size:.85rem;line-height:1.35}
+#av li{padding-left:14px;position:relative;color:var(--mute)}
+#av li::before{content:"";position:absolute;left:0;top:.5em;width:6px;height:6px;background:currentColor}
+#av li.q{color:var(--hot)}
+html.fosforo #av{font-size:1.2rem;line-height:1.05}
+.gbox[hidden]{display:none}
+.gbox{min-width:0;border-top:1px solid var(--line);padding-top:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;font-size:.92rem}
+.tabs button{border:0;border-bottom:1px solid transparent;padding:2px 0;cursor:pointer;color:var(--mute)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+html.fosforo .tabs{font-size:1.3rem}
+#gleg{font:400 .8rem/1.45 var(--fm);color:var(--mute);margin:6px 0 2px;min-height:2.5em}
+html.fosforo #gleg{font-style:normal;font-size:1.2rem;line-height:1.05}
+#gr{display:block;width:100%;cursor:zoom-in}
+.gtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+html.fosforo .gtop .lk{font-size:1.3rem}
+#zoom{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:16px 22px 14px}
+#zoom[hidden]{display:none}
+.zh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#zoom .tabs{font-size:1.05rem}html.fosforo #zoom .tabs{font-size:1.45rem}
+#zleg{font:400 .95rem/1.45 var(--fm);color:var(--mute);margin:8px 0 4px;max-width:80ch}
+html.fosforo #zleg{font-style:normal;font-size:1.45rem;line-height:1.05}
+.zc{flex:1;min-height:0;position:relative}
+#zg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+html.fosforo #zoom .zc::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}
+/* ajustes do componente */
+.pop{position:fixed;z-index:8;background:var(--bg);border:1px solid var(--ink);padding:12px 16px 14px;width:310px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+html.fosforo .pop{border-radius:0;box-shadow:0 0 0 1px var(--line),0 0 24px rgba(47,220,98,.15)}
+.pop[hidden]{display:none}
+.pop .ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.pop h3{font:400 1.55rem/1.05 var(--ft);margin:0}
+html.fosforo .pop h3{font-size:1.8rem}
+.pop small{display:block;color:var(--mute);font-size:.78rem;margin-bottom:4px}
+html.fosforo .pop small{font-size:1.1rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.row>span:first-child{color:var(--mute);white-space:nowrap}
+html.fosforo .row{font-size:1.25rem}
+.seg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:flex-end}
+.seg button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.seg button:hover{color:var(--ink);border-color:var(--ink)}
+.seg button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+.row select{border:0;border-bottom:1px solid var(--ink);padding:2px 0;text-align:right;border-radius:0;max-width:190px}
+.stp{display:flex;align-items:center;gap:8px}
+.stp button{border:1px solid var(--line);width:26px;height:24px;padding:0;cursor:pointer;line-height:1}
+.stp button:hover:not(:disabled){border-color:var(--ink)}
+.stp button:disabled{opacity:.3;cursor:default}
+.stp b{font-weight:400;min-width:4.6em;text-align:center}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--hot)}
+.row .val{min-width:4.6em;text-align:right;white-space:nowrap}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.pre button{border:1px solid var(--line);padding:3px 9px;border-radius:999px;cursor:pointer;font-size:.82rem;color:var(--mute)}
+.pre button:hover{border-color:var(--ink);color:var(--ink)}
+.pre button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+html.fosforo .pre button{border-radius:0;font-size:1.15rem}
+.nota{color:var(--mute);font-size:.8rem;line-height:1.35;margin:8px 0 0}
+html.fosforo .nota{font-size:1.15rem;line-height:1.05}
+/* painéis laterais: ajuda e cálculo */
+.dw{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);z-index:9;background:var(--bg);border-left:1px solid var(--ink);padding:20px 24px 40px;overflow:auto}
+.dw[hidden]{display:none}
+.dw .hh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.dw small{color:var(--mute);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.dw h2{font:400 2rem/1.05 var(--ft);margin:2px 0 0}
+.dw h3{font:500 1.25rem/1.2 var(--ft);margin:18px 0 6px}
+.dw p{font:400 1.1rem/1.45 var(--ft);margin:0 0 12px}
+.dw p.s{color:var(--mute);font-size:.95rem}
+html.fosforo .dw p{font-size:1.32rem;line-height:1.12}html.fosforo .dw h3{font-size:1.5rem}
+.conta{white-space:pre-wrap;font-size:.95rem;line-height:1.55;margin:10px 0 16px}
+.conta .c{color:var(--mute)}
+.conta .h{color:var(--hot)}
+html.fosforo .conta{font-size:1.3rem;line-height:1.15}
+#alvo{width:4em;border:0;border-bottom:1px solid var(--ink);text-align:center;border-radius:0;padding:2px 0}
+#usar{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%}
+#usar:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+#usar:disabled{opacity:.3;cursor:default}
+@media (max-width:1080px){
+  body{overflow:auto;height:auto;min-height:100%}
+  .workspace{display:block;overflow:visible}
+  .stage{height:64vh;min-height:360px}
+  footer{border-left:0;border-top:1px solid var(--line);overflow:visible;display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,520px);gap:14px 28px}
+  .gbox{border-top:0;padding-top:0}
+}
+@media (max-width:760px){
+  footer{grid-template-columns:1fr}
+  .hint{bottom:2px}
+}
+
+.cenas{position:absolute;left:20px;top:6px;z-index:2;font-size:.92rem}
+html.fosforo .cenas{font-size:1.3rem}
+.subtabs{position:absolute;left:20px;top:36px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.subtabs[hidden]{display:none}
+.subtabs button{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;color:var(--mute);cursor:pointer;background:var(--bg)}
+.subtabs button:hover{border-color:var(--ink);color:var(--ink)}
+.subtabs button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+.subtabs .sep{width:1px;height:14px;background:var(--line);margin:0 2px}
+html.fosforo .subtabs{top:42px}
+html.fosforo .subtabs button{border-radius:0;font-size:1.12rem}
+#desb[aria-expanded="true"]{color:var(--hot);border-color:var(--hot)}
+.task{font:400 1.1rem/1.45 var(--ft);margin:6px 0 10px}
+html.fosforo .task{font-size:1.32rem;line-height:1.12}
+.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.fld>span{color:var(--mute)}
+.fld select,.fld input{border:0;border-bottom:1px solid var(--ink);padding:2px 0;border-radius:0;max-width:230px;text-align:right}
+.fld input{width:6em}
+#desp .fld select{max-width:300px}
+@media (min-width:1100px){#desp,#passp{width:clamp(370px,30.6vw,440px)}}
+html.fosforo .fld{font-size:1.25rem}
+.crit{display:flex;gap:8px;margin:6px 0;font-size:.88rem;line-height:1.35}
+.crit b{font-weight:500}
+.crit .ic{width:1em;flex:none}
+.crit.ok .ic{color:var(--ink)}.crit.no .ic,.crit.no b{color:var(--hot)}
+html.fosforo .crit{font-size:1.2rem;line-height:1.05}
+.dw .bt{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%;margin-top:10px}
+.dw .bt:hover{background:var(--ink);color:var(--bg)}
+.placar{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem;margin:6px 0}
+html.fosforo .placar{font-size:1.2rem}
+#gt{font:600 .78rem/1 var(--fm);color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin:4px 0 0}
+html.fosforo #gt{font-size:1.1rem}
+
+.passos{margin:8px 0 12px;padding-left:1.4em;font-size:.84rem;color:var(--mute);line-height:1.5}
+.passos li.feito{color:var(--ink)}.passos li.feito::marker{content:'✓ '}
+.passos li.agora{color:var(--hot)}
+html.fosforo .passos{font-size:1.15rem;line-height:1.1}
+.fb{font-size:.9rem;margin:6px 0;padding-left:10px;border-left:2px solid var(--ink)}
+.fb.no{color:var(--hot);border-color:var(--hot)}
+html.fosforo .fb{font-size:1.25rem}
+@media (max-width:760px){.stage{overflow-x:auto;overflow-y:hidden}#cir{right:auto}.cenas{position:sticky;left:0;top:0;padding:6px 20px 0;width:max-content;max-width:100vw}}
+.ov,.ovg{position:relative}.ov[data-ob]{text-decoration:none}.ovg[data-ob]{border-top:0;padding-top:0}.ov[data-ob]::before,.ovg[data-ob]::before{content:'';position:absolute;left:.07em;right:.07em;top:var(--ot);border-top:1px solid currentColor;pointer-events:none}.ovg[data-ob]::before{left:0;right:0}.ovg{border-top:1px solid currentColor;padding-top:3px}.ov{text-decoration:overline;text-decoration-thickness:1px;text-underline-offset:0;margin:0 .04em}
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl"><a class="volta" href="index.html">← simuladores</a><h1>MQTT</h1></div>
+  <div class="ctl">
+    <button class="lk" id="passb" aria-expanded="false" aria-controls="passp">passo a passo</button>
+    <button class="lk" id="desb" aria-expanded="false" aria-controls="desp">desafio</button>
+    <button class="rb" id="calcb" aria-expanded="false" aria-controls="calcp" title="As contas">n</button>
+    <button class="rb" id="helpb" aria-expanded="false" aria-controls="help" title="Como funciona">?</button>
+    <button class="lk" id="fs">tela cheia</button>
+    <button class="lk" id="tema">fósforo</button>
+  </div>
+</header>
+<div class="workspace">
+<main class="stage" id="stage">
+  <nav class="tabs cenas" id="cenas" aria-label="circuito"><button data-v="pub">publicar e assinar</button><button data-v="top">tópicos</button><button data-v="qos">QoS</button><button data-v="ret">retida e testamento</button><button data-v="pac">pacote</button></nav>
+  <div class="subtabs" id="subtabs" hidden aria-label="modo do circuito"></div>
+  <canvas id="cir" role="img" aria-label="circuito"></canvas>
+  <div class="hint" id="hint"></div>
+</main>
+<footer>
+  <div class="cap"><h2 id="cap-h"></h2><p id="cap-p"></p><ul id="av"></ul><div class="ctx" id="ctx"></div></div>
+  <div class="gbox"><div class="gtop"><div class="tabs" id="gtabs"></div><button class="lk" id="entrar" title="Ver o gráfico em detalhe">entrar no gráfico ⤢</button></div><p id="gleg"></p><canvas id="gr" role="img" aria-label="gráfico"></canvas></div>
+</footer>
+</div>
+<section id="zoom" hidden aria-label="gráfico em detalhe">
+  <div class="zh"><div class="tabs" id="ztabs"></div><button class="rb" id="zx" title="Voltar ao circuito">−</button></div>
+  <p id="zleg"></p>
+  <div class="zc"><canvas id="zg" role="img" aria-label="gráfico em detalhe"></canvas></div>
+  <p class="nota" id="zdica"></p>
+</section>
+<div class="pop" id="pop" hidden role="dialog" aria-label="ajustes do componente"></div>
+<aside class="dw" id="calcp" hidden aria-label="As contas">
+  <div class="hh"><div><small>as contas</small><h2 id="calc-h">Carga</h2></div><button class="lk" id="calc-x">fechar</button></div>
+  <div id="calc-c"></div>
+</aside>
+<aside class="dw" id="passp" hidden aria-label="Passo a passo">
+  <div class="hh"><div><small>passo a passo</small><h2 id="pass-h">Uma conta de cada vez</h2></div><button class="lk" id="pass-x">fechar</button></div>
+  <div id="pass-c"></div>
+</aside>
+<aside class="dw" id="desp" hidden aria-label="Desafio">
+  <div class="hh"><div><small>desafio</small><h2>Cinco tarefas</h2></div><button class="lk" id="des-x">fechar</button></div>
+  <div id="des-c"></div>
+</aside>
+<aside class="dw" id="help" hidden aria-label="Como funciona">
+  <div class="hh"><div><small>como funciona</small><h2>MQTT</h2></div><button class="lk" id="help-x">fechar</button></div>
+  <h3>Como usar</h3>
+  <p>Em “publicar e assinar”, escolha tópico e mensagem, publique e veja quem recebe; mude o filtro de cada aparelho ou desligue-o. Em “tópicos”, escreva um filtro e compare nível por nível. Em “QoS”, clique numa seta para perder aquele pacote. Em “retida e testamento”, ligue e desligue aparelho e painel, ou corte a energia. Em “pacote”, clique num byte para saber o que ele é. O botão n mostra as contas; o passo a passo e o desafio ficam no alto.</p>
+  <h3>Publicar e assinar</h3>
+  <p>Ninguém fala direto com ninguém: todos se ligam ao broker. Quem publica escolhe um tópico; quem assina escolhe um filtro. O broker manda uma cópia a cada aparelho ligado cujo filtro combina. Exemplo: casa/sala/temp chega a quem assinou casa/+/temp.</p>
+  <h3>Tópicos</h3>
+  <p>Os níveis são separados por barra. No filtro, + aceita um nível qualquer e # aceita tudo o que vem abaixo, só no fim. Não se publica com curinga. Exemplo: casa/# pega casa/quarto/cama/luz; casa/+/luz não pega.</p>
+  <h3>QoS</h3>
+  <p>0 é no máximo uma vez, com um pacote. 1 é pelo menos uma vez, com dois. 2 é exatamente uma vez, com quatro. Do sensor ao broker vale o QoS da publicação; do broker ao painel, o menor entre publicação e assinatura.</p>
+  <h3>Retida e testamento</h3>
+  <p>Com “reter”, o broker guarda a última mensagem do tópico e a entrega a quem assinar depois. O testamento é deixado no CONNECT e publicado se o aparelho sumir sem se despedir. O broker espera 1,5 vez o keep alive. Exemplo: 15 s → 22,5 s.</p>
+  <h3>Pacote</h3>
+  <p>Um byte de tipo e marcas, um a quatro bytes com o que falta, e o resto. Exemplo: “25.0” em casa/sala/temp, com QoS 0, dá 1 + 1 + 2 + 14 + 4 = 22 bytes.</p>
+  <h3>Simplificações</h3>
+  <p class="s">Vale para o MQTT 3.1.1. Cada aparelho tem um só filtro. Na aba do QoS, a perda de um pacote representa uma queda da ligação naquele ponto, com sessão guardada, e o broker só repassa a mensagem depois de terminar a troca com o sensor. Na aba da retida, o tempo dos pacotes é ignorado e as mensagens guardadas para o painel usam QoS 1. Os tamanhos não contam TCP, IP nem Wi-Fi. No desafio, só o prazo aceita 2 % de diferença.</p>
+  <h3>Vocabulário</h3>
+  <p class="s">broker · publicar · assinar · tópico · filtro · curinga · QoS · PUBLISH · PUBACK · PUBREC · PUBREL · PUBCOMP · DUP · mensagem retida · testamento (last will) · keep alive · sessão · TLS</p>
+</aside>
+<script>
+
+'use strict';
+/* ===== MODELO: troque o nome da chave do tema por simulador (ex.: 'tr-tema', 'ci-tema') ===== */
+// mesma chave da página inicial (index.html): o tema escolhido vale para todos os simuladores do site
+const CHAVE_TEMA='sim-tema';
+const $=s=>document.querySelector(s);
+const tema=()=>document.documentElement.classList.contains('fosforo');
+try{if(localStorage.getItem(CHAVE_TEMA)==='fosforo')document.documentElement.className='fosforo';}catch(e){}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const vir=s=>String(s).replace('.',',');
+const sig3=(x,n)=>vir(+x.toPrecision(n||3));
+function si(v,u,n){if(!isFinite(v))return '—';if(Math.abs(v)<1e-13)v=0;const a=Math.abs(v);const P=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+  let m=[1,''];if(a>0)m=P.find(p=>a>=p[0]*.99995)||P[P.length-1];return sig3(v/m[0],n||3)+' '+m[1]+u;}
+const fV=v=>!isFinite(v)?'—':Math.abs(v)<1e-4?'0,00 V':Math.abs(v)<.1?si(v,'V'):vir(Math.abs(v)<10?v.toFixed(2):Math.abs(v)<100?v.toFixed(1):v.toFixed(0))+' V';
+const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v,'H'),fQ=v=>si(v,'C'),fW=v=>si(v,'J'),fHz=v=>si(v,'Hz');
+const fR=r=>r===Infinity?'sem':si(r,'Ω');
+const fE=v=>vir(+v.toFixed(1))+' V';
+const pct=x=>vir(Math.round(x*100))+'%';
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'mΩ':1e-3,'MΩ':1e6,'(número)':1,'ns':1e-9,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
+  'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3,'°C':1,'LSB':1,'dB':1,'código':1,'níveis':1,'%':.01,'°':1,'dB':1,'(sem unidade)':1,'°C':1,'m/s':1,'cm':.01,'rpm':1,'bytes':1,'m':1};
+const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
+const nice=x=>{const e=10**Math.floor(Math.log10(x)),m=x/e;return (m<=1?1:m<=2?2:m<=5?5:10)*e;};
+
+/* ---------- listas de valores ---------- */
+const E12=[10,12,15,18,22,27,33,39,47,56,68,82];
+const RLIST=[10,100,1000,10000,100000].flatMap(d=>E12.map(m=>m*d)).filter(r=>r>=100).concat([1e6]);
+const CLIST=[1e-9,1e-8,1e-7,1e-6,1e-5,1e-4,1e-3].flatMap(d=>[1,2.2,4.7].map(m=>+(m*d).toPrecision(3)));
+const ELIST=[];for(let v=1;v<=30.001;v+=.5)ELIST.push(+v.toFixed(1));
+const FLIST=[.1,1,10,100,1000].flatMap(d=>[1,2,5].map(m=>+(m*d).toPrecision(3))).concat([10000]);
+const PWMF=[50,100,245,490,980,2000,5000,10000,20000,50000];
+const LLIST=[.01,.022,.047,.1,.22,.47,1];
+const RLR=[10,22,47,70,100,120,220,400,470,1000];
+const CPLIST=[1e-10,4.7e-10,1e-9,4.7e-9];
+const ACLIST=[1e-8,2.2e-8,4.7e-8,1e-7,2.2e-7,4.7e-7,1e-6,2e-6,2.2e-6,4.7e-6,1e-5,2.2e-5,4.7e-5,1e-4,2.2e-4,4.7e-4,1e-3];
+const ALLIST=[.001,.0022,.0047,.01,.015,.022,.047,.1,.22,.47];
+const VTLIST=[6.3,10,16,25,35,50,63,100];
+const ix=(L,v)=>{let b=0,bd=1e99;L.forEach((x,i)=>{const d=x>0&&v>0?Math.abs(Math.log(x/v)):Math.abs(x-v)*1e3;if(d<bd){bd=d;b=i;}});return b;};
+
+/* ---------- linha do tempo de um capacitor ---------- */
+// Cada manobra abre um trecho: vC tende a vf com constante tau a partir de v0. A corrente sai da fonte do trecho (vs) pelo R do trecho.
+const linha=()=>({t:0,segs:[],win:null,tEv:null});
+const vSeg=(s,t)=>s.tau===Infinity?s.v0:s.tau<=0?s.vf:s.vf+(s.v0-s.vf)*Math.exp(-(t-s.t0)/s.tau);
+const iSeg=(s,t)=>s.ifix!==undefined?s.ifix:s.R===Infinity?0:(s.vs-vSeg(s,t))/s.R;
+function segEm(o,t){const S_=o.segs;if(!S_.length)return null;let lo=0,hi=S_.length-1;if(t<S_[0].t0)return null;while(lo<hi){const m=(lo+hi+1)>>1;if(S_[m].t0<=t)lo=m;else hi=m-1;}return S_[lo];}
+const vEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?vSeg(s,Math.max(t,s.t0)):0;};
+const iEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?iSeg(s,Math.max(t,s.t0)):0;};
+function trecho(o,p,v0){const v=v0!==undefined?v0:vEm(o,o.t);const s=Object.assign({t0:o.t,v0:v},p);if(s.tau===Infinity)s.vf=v;
+  const L=o.segs;if(L.length&&L[L.length-1].t0>=o.t)L.pop();L.push(s);
+  if(L.length>6000){const lim=o.t-(o.win?o.win.W:0)*1.6;let n=0;while(n<L.length-2&&L[n+1].t0<lim)n++;if(n)L.splice(0,n);}}
+// manobra: nova janela se a anterior acabou ou se a escala mudou muito
+function manobra(o,W){if(!o.win||o.t>=o.win.t0+o.win.W)o.win={t0:o.t,W};o.tEv=o.t;}
+const desde=o=>o.tEv==null?0:o.t-o.tEv;
+
+/* ---------- desenho: base ---------- */
+function cores(){const f=tema();return {ink:f?'#2fdc62':'#111',mute:f?'#1c9447':'#8c8c8c',dim:f?'#0f5a28':'#d6d6d6',band:f?'#062312':'#f4f4f4',hot:f?'#c9ffd8':'#ff3d00',bg:f?'#020a04':'#fff',
+  carga:f?'rgba(201,255,216,':'rgba(255,61,0,',lamp:f?'#c9ffd8':'#ffc400',mono:f?'VT323,monospace':'"DM Mono",ui-monospace,monospace',text:f?'VT323,monospace':'"Instrument Serif",Georgia,serif',fs:f?1.28:1,f};}
+let C=cores();
+
+/* barra de negação: A̅ e (A · B)̅ viram barra desenhada (canvas) ou span com overline (HTML) */
+function ovPartes(s){const b=[],m=[],gr=[];for(const c of s){if(c==='\u0305'){const n=b.length;if(!n)continue;if(b[n-1]==='}'){const i=b.lastIndexOf('{');if(i>=0){b.splice(n-1,1);b.splice(i,1);m.splice(n-1,1);m.splice(i,1);gr.push([i,n-3]);}}else if(b[n-1]===')'){let d=0,i=n-1;for(;i>=0;i--){if(b[i]===')')d++;else if(b[i]==='('){d--;if(!d)break;}}if(i>=0)gr.push([i+1,n-2]);}else m[n-1]=1;}else b.push(c);}return {b,m,gr};}
+function ovTxt(g,s,x,y,maxw){const {b,m,gr}=ovPartes(s),t=b.join(''),W=g.measureText(t).width,al=g.textAlign,sc=maxw&&W>maxw?maxw/W:1;
+  const x0=al==='center'?x-W*sc/2:al==='right'||al==='end'?x-W*sc:x,hz=parseFloat(g.font)||12;g.save();g.translate(x0,y);g.scale(sc,1);g.textAlign='left';g.fillText(t,0,0);
+  g.strokeStyle=g.fillStyle;g.lineWidth=Math.max(1,hz/14);g.setLineDash([]);const yb=-hz*.56,gap=hz*.08,X=i=>g.measureText(t.slice(0,i)).width;
+  const traco=(i,j,yy)=>{g.beginPath();g.moveTo(X(i)+gap,yy);g.lineTo(X(j+1)-gap,yy);g.stroke();};
+  m.forEach((v,i)=>{if(v)traco(i,i,yb);});gr.forEach(([i,j])=>{const tem=m.slice(i,j+1).some(Boolean);traco(i,j,tem?yb-hz*.16:yb);});g.restore();}
+const ovEsc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function ovH(h){h=String(h);if(h.indexOf('\u0305')<0)return h;
+  h=h.replace(/(<option[^>]*>)([^<]*)(<\/option>)/g,(q,a,t,c)=>a+t.replace(/\{([^{}]*)\}\u0305/g,"$1'").replace(/\(([^()]*)\)\u0305/g,"($1)'").replace(/(\S)\u0305/g,"$1'")+c);
+  h=h.replace(/\{([^{}<>]*)\}\u0305/g,'<span class="ov">$1</span>');h=h.replace(/\(([^()<>]*)\)\u0305/g,(q,a)=>'(<span class="'+(a.indexOf('\u0305')>=0?'ovg':'ov')+'">'+a+'</span>)');return h.replace(/([^\s<>;])\u0305/g,'<span class="ov">$1</span>');}
+const ovT=t=>ovH(ovEsc(t));
+// barra no HTML presa à linha de base (não depende da altura da fonte nem do espaçamento entre linhas)
+const ovCx=document.createElement('canvas').getContext('2d');
+function ovFix(){document.querySelectorAll('.ov,.ovg').forEach(e=>{if(!e.getClientRects().length)return;const z=document.createElement('i');z.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline';e.appendChild(z);
+  const d=z.getBoundingClientRect().top-e.getClientRects()[0].top;z.remove();const cs=getComputedStyle(e),fz=parseFloat(cs.fontSize)||14;ovCx.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const cap=ovCx.measureText('H').actualBoundingBoxAscent||fz*.7,gap=Math.max(1.5,fz*.09),extra=e.classList.contains('ovg')?Math.max(3,fz*.16):0;
+  e.style.setProperty('--ot',(d-cap-gap-extra)+'px');e.dataset.ob='1';});}
+{let pend=0;const ob=new MutationObserver(()=>agenda()),liga=()=>ob.observe(document.body,{childList:true,subtree:true,characterData:true}),
+  agenda=()=>{if(pend)return;pend=1;requestAnimationFrame(()=>{pend=0;ob.disconnect();ovFix();ob.takeRecords();liga();});};
+  liga();document.addEventListener('toggle',agenda,true);document.addEventListener('click',()=>setTimeout(agenda,30),true);addEventListener('resize',agenda);if(document.fonts){document.fonts.addEventListener('loadingdone',agenda);document.fonts.ready.then(agenda);}agenda();}
+function mk(g){return {
+  T:(s,x,y,sz,col,al,f,maxw)=>{g.font=`${sz*C.fs}px ${f||C.mono}`;g.fillStyle=col||C.ink;g.textAlign=al||'center';g.textBaseline='middle';if(String(s).indexOf('\u0305')>=0){ovTxt(g,String(s),x,y,maxw);return;}if(maxw){const w=g.measureText(s).width;if(w>maxw){g.save();g.translate(x,y);g.scale(maxw/w,1);g.fillText(s,0,0);g.restore();return;}}g.fillText(s,x,y);},
+  L:(p,col,lw,dash)=>{g.strokeStyle=col;g.lineWidth=lw||1.6;g.setLineDash(dash||[]);g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([]);},
+  P:(x,y,r,col)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=col;g.fill();},
+  B:(x,y,w,h)=>{g.fillStyle=C.bg;g.fillRect(x,y,w,h);}};}
+function prep(cv,vw,vh){const w=cv.getBoundingClientRect().width||600,k=Math.min(1.2,w/vw),h=Math.round(vh*k),d=Math.min(2,devicePixelRatio||1);cv.style.height=h+'px';
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  const g=cv.getContext('2d');g.setTransform(d*k,0,0,d*k,(w-vw*k)/2*d,0);g.fillStyle=C.bg;g.fillRect(-2000,-10,6000,4000);return g;}
+let HIT=[],TR={k:1,ox:0,oy:0},HOV=null,SEL=null;
+function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas').offsetHeight||24)+(sub&&!sub.hidden?(sub.offsetHeight||28)+16:10);
+  // no celular a cena fica larga e rola de lado, para o texto do esquema continuar legível
+  if(matchMedia('(max-width:760px)').matches){const w=Math.max(st.clientWidth,860),h=Math.round(tp+w/vw*vh+64);cv.style.width=w+'px';if(Math.abs(st.offsetHeight-h)>2)st.style.height=h+'px';}
+  else{if(st.style.height)st.style.height='';cv.style.width='';cv.style.height='';}
+  const r=cv.getBoundingClientRect(),W=r.width||800,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
+const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+const casa=(a,r)=>a&&a.k===r.k;
+function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
+  g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
+
+/* ---------- componentes ---------- */
+function resZ(g,x0,y0,x1,y1,col){const n=6,dx=(x1-x0)/n,dy=(y1-y0)/n,len=Math.hypot(x1-x0,y1-y0),nx=-(y1-y0)/len*7,ny=(x1-x0)/len*7;
+  g.strokeStyle=col||C.ink;g.lineWidth=1.6;g.beginPath();g.moveTo(x0,y0);for(let i=0;i<n;i++){g.lineTo(x0+dx*(i+.25)+nx,y0+dy*(i+.25)+ny);g.lineTo(x0+dx*(i+.75)-nx,y0+dy*(i+.75)-ny);}g.lineTo(x1,y1);g.stroke();}
+// calor no resistor: fundo laranja proporcional a P ÷ Pnominal
+function resH(g,u,x,y,calor){u.B(x-40,y-11,80,22);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-38,y-10,76,20);g.globalAlpha=1;}resZ(g,x-36,y,x+36,y);u.L([[x-40,y],[x-36,y]],C.ink);u.L([[x+36,y],[x+40,y]],C.ink);}
+function resV(g,u,x,y,calor){u.B(x-11,y-40,22,80);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-10,y-38,20,76);g.globalAlpha=1;}resZ(g,x,y-36,x,y+36);u.L([[x,y-40],[x,y-36]],C.ink);u.L([[x,y+36],[x,y+40]],C.ink);}
+// bateria vertical: placa longa (positivo) em cima
+function fonteV(g,u,x,y,txt,sub){u.B(x-24,y-18,48,36);u.L([[x-20,y-6],[x+20,y-6]],C.ink,2);u.L([[x-10,y+6],[x+10,y+6]],C.ink,5);u.T('+',x+26,y-14,13,C.mute);
+  u.T(txt,x-30,y-6,15,C.ink,'right');if(sub)u.T(sub,x-30,y+12,12,C.mute,'right');}
+function chaveH(g,u,x1,x2,y,fech,lab,sub){u.B(x1-3,y-30,x2-x1+6,36);u.P(x1,y,3.6,C.ink);u.P(x2,y,3.6,C.ink);
+  if(fech)u.L([[x1,y],[x2,y]],C.ink,2.6);else u.L([[x1,y],[x2-6,y-24]],C.ink,2.6);u.T(lab,(x1+x2)/2,y+18,14,C.ink);if(sub)u.T(sub,(x1+x2)/2,y+34,11.5,fech?C.hot:C.mute);}
+// capacitor com as placas horizontais, num fio vertical; frac é a carga relativa, para pintar entre as placas
+function capV(g,u,x,y,frac,pol){const w=44,gp=7;u.B(x-w/2-4,y-gp-4,w+8,2*gp+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-w/2+3,y-gp+2,w-6,2*gp-4);}
+  u.L([[x-w/2,y-gp],[x+w/2,y-gp]],C.ink,3);if(pol){g.beginPath();g.moveTo(x-w/2,y+gp+3);g.quadraticCurveTo(x,y+gp-5,x+w/2,y+gp+3);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-w/2-8,y-gp-6,13,C.ink);}
+  else u.L([[x-w/2,y+gp],[x+w/2,y+gp]],C.ink,3);
+  const n=Math.round(5*a);for(let k=0;k<n;k++){const xx=x-w/2+6+k*(w-12)/4;u.T(frac>0?'+':'−',xx,y-gp-8,10,C.hot);u.T(frac>0?'−':'+',xx,y+gp+9,10,C.hot);}}
+function capH(g,u,x,y,frac,pol){const h=44,gp=7;u.B(x-gp-4,y-h/2-4,2*gp+8,h+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-gp+2,y-h/2+3,2*gp-4,h-6);}
+  u.L([[x-gp,y-h/2],[x-gp,y+h/2]],C.ink,3);if(pol){g.beginPath();g.moveTo(x+gp+3,y-h/2);g.quadraticCurveTo(x+gp-5,y,x+gp+3,y+h/2);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-gp-8,y-h/2-6,13,C.ink);}
+  else u.L([[x+gp,y-h/2],[x+gp,y+h/2]],C.ink,3);}
+function bobV(g,u,x,y0,y1){u.B(x-12,y0,24,y1-y0);const n=4,h=(y1-y0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x,y0);for(let k=0;k<n;k++)g.arc(x,y0+h*k+h/2,h/2,-Math.PI/2,Math.PI/2,false);g.stroke();}
+function bobH(g,u,x0,x1,y){u.B(x0,y-14,x1-x0,16);const n=4,w=(x1-x0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x0,y);for(let k=0;k<n;k++)g.arc(x0+w*k+w/2,y,w/2,Math.PI,0,false);g.stroke();}
+// diodo vertical com o catodo para cima; zener com o catodo para baixo
+function diodoV(g,u,x,y){u.B(x-12,y-12,24,24);g.beginPath();g.moveTo(x-10,y+9);g.lineTo(x+10,y+9);g.lineTo(x,y-8);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-10,y-8],[x+10,y-8]],C.ink,1.8);}
+function zenerV(g,u,x,y){u.B(x-14,y-12,28,24);g.beginPath();g.moveTo(x-10,y-8);g.lineTo(x+10,y-8);g.lineTo(x,y+9);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-14,y+5],[x-10,y+9],[x+10,y+9],[x+14,y+13]],C.ink,1.8);}
+function tbj(g,u,x,y,morto){g.beginPath();g.arc(x,y,24,0,7);g.fillStyle=morto?C.band:C.bg;g.fill();g.strokeStyle=morto?C.hot:C.ink;g.lineWidth=1.6;g.stroke();
+  u.L([[x-8,y-13],[x-8,y+13]],C.ink,3);u.L([[x-30,y],[x-8,y]],C.ink,1.6);u.L([[x-8,y-6],[x+10,y-20],[x+10,y-30]],C.ink,1.6);u.L([[x-8,y+6],[x+10,y+20],[x+10,y+30]],C.ink,1.6);
+  const a=Math.atan2(10,14),bx=x+8,by=y+18;g.beginPath();g.moveTo(bx,by);g.lineTo(bx-8*Math.cos(a-.45),by-8*Math.sin(a-.45));g.lineTo(bx-8*Math.cos(a+.45),by-8*Math.sin(a+.45));g.closePath();g.fillStyle=C.ink;g.fill();}
+function lampada(g,u,x,y,on){if(on){const gr=g.createRadialGradient(x,y,4,x,y,46);gr.addColorStop(0,C.lamp);gr.addColorStop(1,C.f?'rgba(201,255,216,0)':'rgba(255,196,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,46,0,7);g.fill();}
+  g.beginPath();g.arc(x,y,16,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-11,y-11],[x+11,y+11]],on?C.lamp:C.ink,1.6);u.L([[x-11,y+11],[x+11,y-11]],on?C.lamp:C.ink,1.6);}
+function vazio(g,u,x,y,w,h,t){g.setLineDash([4,4]);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();g.setLineDash([]);u.T(t,x+w/2,y+h/2,10.5,C.mute,'center',C.mono,w-6);}
+// caixa de um gerador: ícone da onda conforme o ciclo ativo
+function caixaG(g,u,x,y,w,h,tit,D,on,linhas){g.strokeStyle=C.ink;g.lineWidth=1.6;u.B(x,y,w,h);g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();u.T(tit,x+w/2,y+16,15,C.mute,'center',C.text);
+  const x0=x+14,x1=x+w-14,yb=y+50,yt=y+32,n=3,p=(x1-x0)/n,pts=[[x0,yb]];if(D>=1)pts.push([x0,yt],[x1,yt]);else if(D<=0)pts.push([x1,yb]);else for(let k=0;k<n;k++){const a=x0+k*p;pts.push([a,yb],[a,yt],[a+p*D,yt],[a+p*D,yb]);}pts.push([x1,yb]);
+  u.L(pts,on?C.hot:C.mute,1.8);(linhas||[]).forEach((l,i)=>u.T(l,x+w/2,y+70+i*17,i?12:14,i?C.mute:C.ink,'center',C.mono,w-8));}
+// rótulos: nome em cima, valores embaixo; corrente nos fios em laranja
+const F1=14,F2=12.5;
+function lab(u,x,y,linhas,al,mw){linhas.filter(Boolean).forEach((l,i)=>{const [t,k]=Array.isArray(l)?l:[l,i?'v':'n'];u.T(t,x,y+i*17,i===0?F1:F2,k==='h'?C.hot:k==='n'?C.ink:C.mute,al||'left',C.mono,mw||190);});}
+function cur(u,x,y,i,seta,al){if(!(Math.abs(i)>1e-9))return;u.T(`${seta} ${fI(Math.abs(i))}`,x,y,F2,C.hot,al||'left');}
+function leituras(u,x,y,w,linhas){linhas.filter(Boolean).forEach(([a,b,q],i)=>{const yy=y+i*21;u.T(a,x,yy,12.5,C.mute,'left',C.mono,w*.52);u.T(b,x+w,yy,13,q?C.hot:C.ink,'right',C.mono,w*.44);});}
+// pontos de corrente: andam pelo fio com velocidade proporcional à corrente relativa
+const FX={};let dtR=0;
+function fluxo(g,key,pts,rel){if(!isFinite(rel)||Math.abs(rel)<.004)return;const sp=24;FX[key]=((FX[key]||0)+Math.sign(rel)*Math.min(1,Math.sqrt(Math.abs(rel)))*80*dtR)%sp;
+  let L=0;const seg=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(l);L+=l;}
+  g.fillStyle=C.hot;g.globalAlpha=.85;for(let s=((FX[key]%sp)+sp)%sp;s<L;s+=sp){let r=s,i=0;while(i<seg.length-1&&r>seg[i]){r-=seg[i];i++;}const f=r/seg[i],a=pts[i],b=pts[i+1];g.beginPath();g.arc(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,2.4,0,7);g.fill();}g.globalAlpha=1;}
+
+/* ---------- gráficos ---------- */
+// GB é a área do gráfico. No rodapé ele é pequeno; em "entrar no gráfico" o mesmo gráfico abre grande, com grade e leitura sob o mouse.
+let GB={},ZM={on:false,mx:null,my:null},ZT={k:1,ox:0,oy:0};
+function prepZoom(cv){const r=cv.getBoundingClientRect(),W=r.width||900,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const vw=980,vh=Math.max(380,Math.min(640,vw*H/W)),k=Math.min(W/vw,H/vh),ox=(W-vw*k)/2,oy=(H-vh*k)/2;ZT={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return {g,vh};}
+function quadroG(){if(ZM.on){const {g,vh}=prepZoom($('#zg'));GB={x0:96,x1:950,yT:40,yB:vh-62,det:true,mx:ZM.mx,my:ZM.my};return g;}
+  GB={x0:62,x1:470,yT:24,yB:226,det:false,mx:null,my:null};return prep($('#gr'),480,262);}
+const leg=t=>{$(ZM.on?'#zleg':'#gleg').innerHTML=ovT(t);};
+const fs=()=>GB.det?12.5:10;
+const dentroX=()=>GB.det&&GB.mx!=null&&GB.mx>=GB.x0&&GB.mx<=GB.x1&&GB.my>=GB.yT-10&&GB.my<=GB.yB;
+function caixa(g,u,linhas,x,y){linhas=linhas.filter(Boolean);g.font=`${13*C.fs}px ${C.mono}`;const w=Math.max(...linhas.map(l=>g.measureText(l.t||l).width))+20,h=linhas.length*20+12;
+  let bx=x+18,by=y-h-12;if(bx+w>GB.x1)bx=x-18-w;if(by<GB.yT-6)by=y+14;if(by+h>GB.yB)by=GB.yB-h;
+  g.fillStyle=C.bg;g.fillRect(bx,by,w,h);g.strokeStyle=C.ink;g.lineWidth=1;g.strokeRect(bx,by,w,h);linhas.forEach((l,n)=>u.T(l.t||l,bx+10,by+16+n*20,13,l.c||C.ink,'left'));}
+function etiqueta(g,u,t,x,y,al,col){const z=GB.det?13:11;g.font=`${z*C.fs}px ${C.mono}`;const w=g.measureText(t).width,x0=al==='right'?x-w:al==='center'?x-w/2:x;g.fillStyle=C.bg;g.globalAlpha=.88;g.fillRect(x0-3,y-9,w+6,18);g.globalAlpha=1;u.T(t,x,y,z,col||C.hot,al||'left');}
+// interpolação numa série ordenada pelo tempo
+function valEm(pts,t){if(!pts.length)return NaN;let lo=0,hi=pts.length-1;if(t<pts[0][0]||t>pts[hi][0])return NaN;while(hi-lo>1){const m=(lo+hi)>>1;if(pts[m][0]<=t)lo=m;else hi=m;}const a=pts[lo],b=pts[hi];return b[0]===a[0]?b[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}
+// amostra uma função no tempo, com pontos extras nas manobras (para os degraus ficarem retos)
+function amostra(ta,tb,n,fn,quebras,ini){if(ini!==undefined)ta=Math.max(ta,ini);if(!(tb>ta))return [];const ts=[];for(let k=0;k<=n;k++)ts.push(ta+(tb-ta)*k/n);const e=(tb-ta)*1e-7;
+  (quebras||[]).forEach(t=>{if(t>ta&&t<tb){ts.push(t-e,t);}});ts.sort((a,b)=>a-b);return ts.map(t=>[t,fn(t)]);}
+const quebrasDe=(o,ta,tb)=>o.segs.filter(s=>s.t0>ta&&s.t0<tb).map(s=>s.t0);
+const ini=o=>o.segs.length?o.segs[0].t0:Infinity;
+/* gráfico no tempo, com um ou dois painéis empilhados que dividem o eixo do tempo
+   p: {lab,un,min,max,ser:[{n,c,d,pts}],refs:[{y,t}]} · o.mk: marcas de τ a partir de um instante */
+function plotT(o){const g=quadroG(),u=mk(g),np=o.panels.length,gap=GB.det?40:26,H=(GB.yB-GB.yT-gap*(np-1))/np,X=t=>GB.x0+(t-o.t0)/o.W*(GB.x1-GB.x0);
+  const dt=nice(o.W/(GB.det?10:5)),off=o.zero===undefined?o.t0:o.zero;
+  o.panels.forEach((p,k)=>{const yT=GB.yT+k*(H+gap),yB=yT+H,Y=v=>yB-(v-p.min)/(p.max-p.min)*H;p.Y=Y;p.yT=yT;p.yB=yB;
+    if(GB.det){g.strokeStyle=C.f?'#0a3a1a':'#ececec';g.lineWidth=1;g.beginPath();for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);g.moveTo(x,yT);g.lineTo(x,yB);}for(let q=1;q<4;q++){const y=yT+q*H/4;g.moveTo(GB.x0,y);g.lineTo(GB.x1,y);}g.stroke();}
+    u.L([[GB.x0,yT],[GB.x0,yB],[GB.x1,yB]],C.mute,1);if(p.min<0&&p.max>0)u.L([[GB.x0,Y(0)],[GB.x1,Y(0)]],C.dim,1);
+    const nt=GB.det||np===1?4:2;for(let q=0;q<=nt;q++){const v=p.min+q*(p.max-p.min)/nt;u.T(p.fy?p.fy(v):si(v,p.un,2),GB.x0-6,Y(v),fs(),C.mute,'right');}
+    u.T(p.lab,GB.x0+6,yT-(GB.det?14:9),GB.det?13:10.5,C.mute,'left',C.text);
+    g.save();g.beginPath();g.rect(GB.x0,yT-4,GB.x1-GB.x0,H+8);g.clip();
+    (p.refs||[]).forEach(r=>{const y=Y(r.y);u.L([[GB.x0,y],[GB.x1,y]],r.c||C.mute,1,[4,4]);if(r.t&&GB.det)etiqueta(g,u,r.t,GB.x1-4,y-9,'right',r.c||C.mute);});
+    p.ser.forEach(s=>{if(s.pts.length<2)return;u.L(s.pts.map(q=>[X(q[0]),Y(q[1])]),s.c,s.w||(GB.det?2:1.7),s.d);});
+    p.ser.forEach(s=>{const q=s.pts[s.pts.length-1];if(q&&o.ponto)u.P(X(q[0]),Y(q[1]),GB.det?4.5:3.4,s.c);});
+    g.restore();
+    let lx=GB.x1;[...p.ser].reverse().forEach(s=>{if(!s.n)return;g.font=`${(GB.det?13:10.5)*C.fs}px ${C.mono}`;const w=g.measureText(s.n).width;lx-=w+(GB.det?30:22);u.L([[lx,yT-(GB.det?14:9)],[lx+(GB.det?16:12),yT-(GB.det?14:9)]],s.c,2,s.d);u.T(s.n,lx+(GB.det?20:15),yT-(GB.det?14:9),GB.det?13:10.5,s.c,'left');});});
+  for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);if(x<GB.x0-1)continue;u.T((o.fx||fT)(Math.abs(t)<dt*1e-6?0:t),x,GB.yB+(GB.det?16:12),fs(),C.mute);}
+  u.T(o.xlab||'t',GB.x1,GB.yB+(GB.det?36:26),GB.det?13:10.5,C.mute,'right',C.text);
+  if(o.mk){const m=o.mk;for(let k=1;k<=5;k++){const x=X(m.t+k*m.tau);if(x>GB.x1)break;u.L([[x,GB.yT],[x,GB.yB]],C.dim,1,[3,4]);u.T(k+'τ',x+3,GB.yT+6,fs(),C.mute,'left');}
+    if(m.y!=null){const p=o.panels[0],y=p.Y(m.y);u.L([[X(m.t),y],[GB.x1,y]],C.dim,1,[6,4]);etiqueta(g,u,m.yt,GB.x1-4,y-9,'right',C.mute);}}
+  (o.notas||[]).forEach(nt=>{const p=o.panels[nt.p||0];etiqueta(g,u,nt.t,Math.min(GB.x1-4,Math.max(GB.x0+4,X(nt.x)+(nt.dx||0))),Math.max(p.yT+8,p.Y(nt.y)+(nt.dy||0)),nt.al||'left',nt.c||C.hot);});
+  if(o.vazio)u.T(o.vazio,(GB.x0+GB.x1)/2,o.panels[0].yT+(o.panels[0].yB-o.panels[0].yT)/2,GB.det?16:12,C.mute,'center',C.text);
+  if(dentroX()){const t=o.t0+(GB.mx-GB.x0)/(GB.x1-GB.x0)*o.W,x=GB.mx;u.L([[x,GB.yT],[x,GB.yB]],C.mute,1);
+    const lin=[{t:(o.xlab||'t')+' = '+(o.fx||fT)(t-off)}];o.panels.forEach(p=>p.ser.forEach(s=>{const v=valEm(s.pts,t);if(isFinite(v))lin.push({t:`${s.n||p.lab} = ${p.fy?p.fy(v):si(v,p.un,4)}`,c:s.c});}));if(lin.length>1)caixa(g,u,lin,x,GB.my);}
+  return g;}
+
+const serV=(n,c,pts,d)=>({n,c,pts,d});
+/* ---------- ajustes do componente ---------- */
+const bt=(a,v,t,on,extra)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}"${extra||''}>${t}</button>`;
+const seg=(a,ops,cur)=>`<div class="seg">${ops.map(([v,t])=>bt(a,v,t,String(v)===String(cur))).join('')}</div>`;
+const sel=(a,ops,cur,k)=>`<select data-a="${a}"${k!==undefined?` data-k="${k}"`:''}>${ops.map(([v,t])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`).join('')}</select>`;
+const row=(l,h)=>`<div class="row"><span>${l}</span>${h}</div>`;
+const topo=(sm,t)=>`<div class="ph"><div><small>${sm}</small><h3>${t}</h3></div><button class="lk" data-a="fecha">fechar</button></div>`;
+const nota=t=>`<p class="nota">${t}</p>`;
+function lst(k,l){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);return row(l,`<div class="stp"><button data-a="ld" data-k="${k}" data-d="-1" aria-label="menos"${i<=0?' disabled':''}>−</button><b>${fm(o[f])}</b><button data-a="ld" data-k="${k}" data-d="1" aria-label="mais"${i>=L.length-1?' disabled':''}>+</button></div>`)
+  +row('',`<input type="range" data-a="lv" data-k="${k}" min="0" max="${L.length-1}" value="${i}" aria-label="${l}">`);}
+const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v=>bt('set',v,fm(v),near(o[f],v),` data-k="${k}"`)).join('')}</div>`;};
+/* ---------- controles visíveis na cena (Paulo: tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
+   btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
+   btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
+function btn(g,u,k,x,y,w,h,txt,on,dis){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
+  u.T(txt,x+w/2,y+h/2,13,dis?C.dim:on?C.hot:C.ink,'center',C.mono,w-14);if(!dis)hit('b:'+k,x,y,w,h);}
+function pills(g,u,k,x,y,w,ops,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');const n=ops.length,bw=(w-(n-1)*6)/n;ops.forEach(([v,t,on,dis],i)=>btn(g,u,k+'-'+v,x+i*(bw+6),y,bw,28,t,on,dis));}
+function stpDes(g,u,x,y,w,lab,val,k1,k2,d1,d2){u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,30);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,30,15);g.stroke();
+  u.T('−',x+17,y+15,18,d1?C.dim:C.ink);u.T('+',x+w-17,y+15,18,d2?C.dim:C.ink);u.T(val,x+w/2,y+15,14,C.ink,'center',C.mono,w-76);if(!d1)hit(k1,x,y,34,30);if(!d2)hit(k2,x+w-34,y,34,30);}
+const stp=(g,u,k,x,y,w,lab,val)=>stpDes(g,u,x,y,w,lab,val,'b:'+k+'-','b:'+k+'+');
+function stpPK(g,u,k,x,y,w,lab){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);stpDes(g,u,x,y,w,lab,fm(o[f]),'pk:'+k+':-1','pk:'+k+':1',i<=0,i>=L.length-1);}
+function btnPop(g,u,k,x,y,w,txt,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,28);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,28,6);g.stroke();
+  u.T(txt,x+12,y+14,13,C.ink,'left',C.mono,w-36);u.T('▾',x+w-14,y+14,13,C.mute);hit(k,x,y,w,28);}
+
+
+/* ===================== MQTT =====================
+   Abas: publicar e assinar · tópicos (filtros) · QoS (pacotes e perdas) · retida e testamento · pacote (bytes). MQTT 3.1.1. */
+const S={cena:'pub',sub:{},g:{},real:false,pausa:false,des:null,congela:false};
+const oc=()=>!!(S.des&&!S.des.done&&!S.des.last),q=s=>oc()?'?':s;
+const livreT=()=>oc()&&!!(S.des.items[S.des.k]||{}).livre,esc_=()=>oc()&&!livreT();
+const VW=900,fsz=()=>GB.det?13:10.5;
+const nf=(v,d)=>vir(Number(v).toFixed(d)).replace('-','−');
+const h2=v=>'0x'+(v&255).toString(16).toUpperCase().padStart(2,'0'),bin=(v,n)=>(v>>>0).toString(2).padStart(n||8,'0').slice(-(n||8));
+const fTp=v=>nf(v,1)+' °C';
+function setaP(g,pts,c,tr){g.strokeStyle=c;g.fillStyle=c;g.lineWidth=1.8;g.setLineDash(tr||[]);g.beginPath();g.moveTo(...pts[0]);pts.slice(1).forEach(p=>g.lineTo(...p));g.stroke();g.setLineDash([]);const f=pts[pts.length-1],p=pts[pts.length-2],a=Math.atan2(f[1]-p[1],f[0]-p[0]);g.beginPath();g.moveTo(...f);g.lineTo(f[0]-10*Math.cos(a-.4),f[1]-10*Math.sin(a-.4));g.lineTo(f[0]-10*Math.cos(a+.4),f[1]-10*Math.sin(a+.4));g.closePath();g.fill();}
+function escond(t){const g=quadroG();mk(g).T('escondido durante a tarefa',(GB.x0+GB.x1)/2,(GB.yT+GB.yB)/2,fsz(),C.mute);leg(t);}
+
+
+const bits=(v,n)=>Array.from({length:n||8},(_,i)=>v>>>((n||8)-1-i)&1),hx=v=>(v&255).toString(16).toUpperCase().padStart(2,'0'),esq=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const an_=(L,v,d)=>L[Math.max(0,Math.min(L.length-1,L.indexOf(v)+d))],lim_=(v,a,b)=>Math.max(a,Math.min(b,v)),RIT=['×1','×3','×8'],GB_det=()=>ZM.on,utf=s=>[...new TextEncoder().encode(s)];
+const pR=(g,u,x,y,v,lb)=>pills(g,u,'rit',x,y,150,RIT.map((t,i)=>[i,t,v===i]),lb===0?'':'ritmo');
+const inpT=(t,k,v,m)=>`<div class="row"><span>${t}</span><input type="text" data-k="${k}" value="${esq(v)}" maxlength="${m||8}" autocomplete="off" style="width:190px;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--mute);padding:5px 8px"></div>`;
+function linhasG(L,z,passo){const g=quadroG(),u=mk(g),x=GB.det?96:Math.max(4,GB.x0-34);let y=GB.yT+(GB.det?6:-4);L.forEach(([t,c,d])=>{if(d)u.L([[x,y+z*.9],[GB.x1,y+z*.9]],C.dim,1);u.T(t,x,y,z,c||C.ink,'left',C.mono,GB.x1-x);y+=passo;});return g;}
+const cor_=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
+const caixaT=(g,u,x,y,w,h_,t,on,cor)=>{g.setLineDash(on===false?[5,4]:[]);g.strokeStyle=cor||(on===false?C.mute:C.ink);g.lineWidth=cor?2.4:1.6;g.fillStyle=C.bg;g.beginPath();g.roundRect(x,y,w,h_,6);g.fill();g.stroke();g.setLineDash([]);if(t)u.T(t,x+14,y+18,13,on===false?C.mute:C.ink,'left');};
+// regra do MQTT 3.1.1: + vale um nível, # vale o resto (e o próprio nível de cima); $ no início não casa com curinga
+function casa_(f,t){const F=f.split('/'),T=t.split('/');if(t[0]==='$'&&(F[0]==='+'||F[0]==='#'))return false;for(let i=0;i<F.length;i++){if(F[i]==='#')return true;if(i>=T.length)return false;if(F[i]!=='+'&&F[i]!==T[i])return false;}return F.length===T.length;}
+function erroF(f){if(!f)return 'o filtro está vazio';const F=f.split('/');for(let i=0;i<F.length;i++){if(F[i].includes('#')&&(F[i]!=='#'||i<F.length-1))return '# só pode ser o último nível, sozinho';if(F[i].includes('+')&&F[i]!=='+')return '+ precisa ocupar o nível inteiro';}return null;}
+const bate=(f,t)=>!erroF(f)&&casa_(f,t),erroT=t=>!t?'o tópico está vazio':/[+#]/.test(t)?'não se publica com + nem #':null;
+
+/* ===================== ABA 1: PUBLICAR E ASSINAR ===================== */
+const cl0=()=>[{nm:'painel',f:'casa/+/temp',on:true},{nm:'celular',f:'casa/#',on:true},{nm:'lâmpada',f:'casa/sala/luz',on:true},{nm:'registro',f:'#',on:true}].map(c=>({...c,n:0,ult:null}));
+const PB={q:'sensor',t:'casa/sala/temp',m:'25.0',cl:cl0(),an:null,rit:1,his:[],env:null};
+function zeraP(){Object.assign(PB,{q:'sensor',t:'casa/sala/temp',m:'25.0',cl:cl0(),an:null,his:[],env:null});}
+const vai_=()=>PB.cl.map(c=>c.on&&bate(c.f,PB.t));
+function entrega(){const e=PB.env;if(!e||e.ok)return;e.ok=true;PB.cl.forEach((c,i)=>{if(e.v[i]){c.n++;c.ult=[e.t,e.m];}});PB.his.push(e);if(PB.his.length>9)PB.his.shift();}
+function anPB(dt){if(esc_()||PB.an==null)return true;PB.an+=dt*[.45,1.2,3.2][PB.rit];if(PB.an>=1.85)entrega();if(PB.an>=2.1)PB.an=null;return true;}
+const YC=[14,112,210,308];
+function cenaPB(){const VH=650,g=prepCena($('#cir'),VW,VH),u=mk(g),h=esc_(),e=PB.env,a=PB.an,V=a!=null?e.v:e&&e.ok?e.v:null;HIT=[];const cy=200;
+  u.L([[204,cy],[330,cy]],a!=null&&a<1?C.hot:C.ink,2);PB.cl.forEach((c,i)=>{const y=YC[i]+42;g.setLineDash(c.on?[]:[4,4]);u.L([[486,cy],[540,cy],[590,y],[620,y]],a!=null&&a>=1&&V[i]?C.hot:c.on?C.ink:C.dim,1.8);g.setLineDash([]);});
+  caixaT(g,u,24,cy-52,180,104,PB.q,true,a!=null&&a<1?C.hot:null);u.T('publica',38,cy-10,11,C.mute,'left');u.T(h?'?':PB.t,38,cy+12,12.5,C.ink,'left',C.mono,154);u.T(h?'':PB.m||'(vazia)',38,cy+34,14,C.hot,'left',C.mono,154);
+  caixaT(g,u,330,cy-66,156,132,'',true,a!=null&&a>=.9&&a<1.15?C.hot:null);u.T('broker',408,cy-36,16,C.ink);u.T('guarda quem',408,cy-6,11,C.mute);u.T('assinou o quê',408,cy+10,11,C.mute);if(!h)u.T(`${PB.cl.filter(c=>c.on).length} ligados`,408,cy+40,11.5,C.mute);
+  PB.cl.forEach((c,i)=>{const y=YC[i],r=V&&V[i]&&(a==null||a>1.85);caixaT(g,u,620,y,256,84,c.nm,c.on,r?C.hot:null);if(h&&!livreT())return;btn(g,u,'on-'+i,790,y+7,76,24,c.on?'ligado':'desligado',c.on);u.T('assina',634,y+44,11,C.mute,'left');g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(684,y+34,182,20,5);g.stroke();u.T(c.f+' ▾',692,y+45,11.5,erroF(c.f)?C.hot:C.ink,'left',C.mono,168);hit('p:f'+i,684,y+32,182,24);u.T(!c.on?'':c.ult?`${c.ult[0]}: ${c.ult[1]}`:'nada ainda',634,y+69,11.5,r?C.hot:C.mute,'left',C.mono,196);u.T(c.n?c.n+'×':'',866,y+69,11,C.mute,'right');});
+  if(a!=null&&!h){if(a<1)u.P(204+a*126,cy,7,C.hot);else if(a<1.85)PB.cl.forEach((c,i)=>{if(!V[i])return;const f=(a-1)/.85,L=[[486,cy],[540,cy],[590,YC[i]+42],[620,YC[i]+42]],k=Math.min(2,Math.floor(f*3)),r=f*3-k;u.P(L[k][0]+(L[k+1][0]-L[k][0])*r,L[k][1]+(L[k+1][1]-L[k][1])*r,7,C.hot);});}
+  if(!h){pills(g,u,'q',24,444,220,[['sensor','sensor',PB.q==='sensor'],['celular','celular',PB.q==='celular']],'quem publica');btnPop(g,u,'p:t',264,444,250,cor_(PB.t,25),'tópico');btnPop(g,u,'p:m',534,444,180,cor_(PB.m,16)||'(vazia)','mensagem');btn(g,u,'env',734,443,142,30,a!=null?'pular':'publicar',true);
+    pills(g,u,'ex',24,510,490,[['a','temperatura',false],['b','acender a luz',false],['c','ninguém assina',false]],'exemplos');pR(g,u,534,510,PB.rit);btn(g,u,'ze',734,509,142,30,'recomeçar');u.T('clique no filtro de cada aparelho para mudar o que ele assina',450,582,11,C.mute);}
+  desenhaSel(g);}
+function publica(){PB.env={q:PB.q,t:PB.t,m:PB.m,v:vai_(),ok:false};PB.an=0;}
+function botaoPB(k){const [a,b]=k.split('-');if(a==='rit'){PB.rit=+b;return;}if(k==='env'){if(PB.an!=null){entrega();PB.an=null;}else if(!erroT(PB.t))publica();return;}if(PB.an!=null){entrega();PB.an=null;}if(k==='ze'){zeraP();return;}if(a==='on'){PB.cl[+b].on=!PB.cl[+b].on;return;}PB.env=null;if(a==='q')PB.q=b;else if(a==='ex')Object.assign(PB,b==='a'?{q:'sensor',t:'casa/sala/temp',m:'25.0'}:b==='b'?{q:'celular',t:'casa/sala/luz',m:'liga'}:{q:'sensor',t:'rua/chuva',m:'sim'});}
+const TPS=['casa/sala/temp','casa/cozinha/temp','casa/sala/luz','casa/sala','rua/chuva'],FLS=['casa/sala/temp','casa/+/temp','casa/#','+/sala/+','#'];
+const preT=(L,k)=>`<div class="pre">${L.map(v=>bt('pv',esq(v),esq(v)||'vazia',false,` data-k="${k}"`)).join('')}</div>`;
+function popPB(k){if(esc_())return '';if(k==='p:t')return topo('onde a mensagem vai','tópico')+inpT('tópico','t',PB.t,40)+preT(TPS,'t')+(erroT(PB.t)?nota(erroT(PB.t)+'.'):'');if(k==='p:m')return topo('qualquer texto ou bytes','mensagem')+inpT('texto','m',PB.m,60)+preT(['25.0','liga','{"t":25.0,"u":60}'],'m');const m=k.match(/^p:f(\d)$/);if(m){const c=PB.cl[+m[1]],e=erroF(c.f);return topo('o que ele quer receber',c.nm)+inpT('filtro','f'+m[1],c.f,40)+preT(FLS,'f'+m[1])+nota(e?'Inválido: '+e+'.':'+ vale um nível; # vale tudo o que vem abaixo.');}return '';}
+function digitaPB(k,v){v=v.trim();if(k==='t')PB.t=v;else if(k==='m')PB.m=v;else PB.cl[+k[1]].f=v;PB.env=null;PB.an=null;}
+function gHis(){if(esc_())return escond('As últimas mensagens.');const D=GB_det(),L=[];PB.his.slice().reverse().forEach(e=>{L.push([`${e.q} → ${e.t}: ${e.m}`,C.ink]);const w=PB.cl.filter((c,i)=>e.v[i]).map(c=>c.nm);L.push(['  '+(w.length?w.join(', '):'ninguém recebeu'),w.length?C.mute:C.hot,1]);});if(!L.length){const g=quadroG();mk(g).T('clique em “publicar”',(GB.x0+GB.x1)/2,(GB.yT+GB.yB)/2,fsz(),C.mute);}else linhasG(L.slice(0,D?18:12),D?15:12.5,D?24:19);leg('Da mais nova para a mais antiga: quem publicou, onde e quem recebeu.');}
+function gLig(){if(esc_())return escond('Número de ligações.');const A=[],B=[];for(let n=2;n<=20;n++){A.push([n,n*(n-1)/2]);B.push([n,n]);}plotT({t0:2,W:18,panels:[{lab:'ligações',un:'',min:0,max:200,fy:v=>nf(v,0),ser:[serV('todos com todos',C.ink,A,[5,4]),serV('com broker',C.hot,B)]}],fx:v=>nf(v,0),xlab:'aparelhos'});leg('Sem broker, cada aparelho precisaria falar com todos os outros. Com ele, cada um mantém uma só ligação.');}
+const codPB=()=>{const f=(PB.cl.find(c=>c.nm===PB.q)||{}).f;return ['WiFiClient rede;','PubSubClient mqtt(rede);','','mqtt.setServer("192.168.0.10", 1883);',`mqtt.connect("${PB.q}");`,...(f?[`mqtt.setCallback(chegou);`,`mqtt.subscribe("${f}");`]:[]),`mqtt.publish("${PB.t}", "${PB.m.replace(/"/g,'\\"')}");`,'','// no loop(), sempre:','mqtt.loop();'];};
+function gCod(){if(esc_())return escond('O programa do aparelho.');const D=GB_det();linhasG(codPB().map(s=>[s,/^\/\//.test(s)?C.mute:C.ink]),D?16:13,D?28:20);leg(`O ${PB.q} em Arduino ou ESP32, com a biblioteca PubSubClient. ${PB.q==='celular'?'Ele também assina: chegou() roda a cada mensagem.':'mqtt.loop() mantém a ligação viva.'}`);}
+function textoPB(){if(esc_())return ['publicar e assinar','Quem publica não sabe quem recebe.'];const et=erroT(PB.t);if(et)return ['tópico inválido',`${et.charAt(0).toUpperCase()+et.slice(1)}. Os curingas só valem para assinar.`];const e=PB.env;if(PB.an!=null)return PB.an<1?['publicando',`O ${PB.q} entrega a mensagem ao broker e segue a vida. Ele não sabe quem vai receber, nem se há alguém.`]:['distribuindo','O broker compara o tópico com cada filtro e manda uma cópia a quem combina.'];
+  if(e&&e.ok){const w=PB.cl.filter((c,i)=>e.v[i]),d=PB.cl.filter(c=>!c.on&&bate(c.f,e.t));if(!w.length)return ['ninguém recebeu',d.length?`O filtro de ${d.map(c=>c.nm).join(' e ')} combina, mas o aparelho está desligado. A mensagem se perde: o broker não guarda nada por conta própria.`:'Nenhum filtro combina com esse tópico. O broker descarta a mensagem, e quem publicou não fica sabendo.'];return [w.length===1?'1 recebeu':`${w.length} receberam`,`${w.length===1?`Só ${w[0].nm}: o filtro dele combina`:`${w.map(c=>c.nm).join(', ')}: o filtro de cada um combina`} com ${e.t}.${e.q==='celular'&&e.v[1]?' O celular recebeu a própria mensagem, porque também assina esse tópico.':''}${d.length?` Desligado, ${d[0].nm} perdeu esta.`:''}`];}
+  return ['publicar e assinar','Todos se ligam só ao broker. Quem tem um dado publica num tópico; quem quer o dado assina um filtro. Dá para trocar ou acrescentar aparelhos sem mexer nos outros.'];}
+
+/* ===================== ABA 2: TÓPICOS ===================== */
+const TT=['casa','casa/sala/temp','casa/sala/umid','casa/sala/luz','casa/cozinha/temp','casa/cozinha/luz','casa/quarto/cama/luz','fabrica/linha1/temp','fabrica/linha1/motor/rpm','fabrica/linha2/temp','$SYS/broker/uptime'],TP={f:'casa/+/temp',sel:1,ex:'casa/sala/temp/max'};
+const LT=()=>[...TT,TP.ex];
+function cenaTT(){const VH=640,g=prepCena($('#cir'),VW,VH),u=mk(g),h=esc_(),er=erroF(TP.f),L=LT(),rh=33;HIT=[];u.T('tópicos publicados',24,18,12.5,C.ink,'left');if(!h)u.T(er?'filtro inválido':`${L.filter(t=>bate(TP.f,t)).length} de ${L.length} combinam`,420,18,11.5,er?C.hot:C.mute,'right');
+  L.forEach((t,i)=>{const y=34+i*rh,c=!h&&bate(TP.f,t),s=TP.sel===i;g.fillStyle=c?C.band:C.bg;g.strokeStyle=c?C.hot:C.dim;g.lineWidth=c?2.2:1;g.beginPath();g.roundRect(24,y,396,rh-6,5);g.fill();g.stroke();if(s&&!h){g.fillStyle=C.ink;g.fillRect(16,y+2,4,rh-10);}let x=38;t.split('/').forEach((n,k,a)=>{u.T(n+(k<a.length-1?' /':''),x,y+14,13,c?C.hot:C.ink,'left');x+=u.m?u.m(n+' / ',13):(n.length+3)*7.9;});if(!h){if(i===L.length-1)u.T('mudar ▾',408,y+14,10.5,C.mute,'right');if(i===L.length-1)hit('p:ex',340,y,80,rh-6);hit('b:sl-'+i,24,y,i===L.length-1?314:396,rh-6);}});
+  if(!h){// comparação nível a nível
+    const x0=470;u.T('filtro',x0,18,12.5,C.ink,'left');btnPop(g,u,'p:f',x0,34,406,TP.f||'(vazio)');u.T('comparar com '+L[TP.sel],x0,98,11.5,C.mute,'left',C.mono,406);
+    if(er)u.T(er,x0,132,12.5,C.hot,'left',C.mono,406);else{const F=TP.f.split('/'),T=L[TP.sel].split('/'),dl=L[TP.sel][0]==='$'&&(F[0]==='+'||F[0]==='#');let pare=false;const n=Math.max(F.length,T.length);for(let k=0;k<n&&!pare;k++){const y=116+k*46,f=F[k],t=T[k];let ok,m;if(k===0&&dl){ok=false;m='curinga não pega $';pare=true;}else if(f==='#'){ok=true;m='# aceita o resto';pare=true;}else if(f==null){ok=false;m='o tópico tem níveis a mais';pare=true;}else if(t==null){ok=false;m='faltam níveis no tópico';pare=true;if(F[k]==='#')ok=true;}else if(f==='+'){ok=true;m='+ aceita qualquer nome';}else{ok=f===t;m=ok?'igual':'diferente';if(!ok)pare=true;}
+      [[f==null?'–':f,x0],[f==='#'?(T.slice(k).join('/')||'(nada)'):t==null?'–':t,x0+112]].forEach(([s,x],j)=>{const w=104;g.fillStyle=C.bg;g.strokeStyle=ok?C.ink:C.hot;g.lineWidth=1.5;g.beginPath();g.rect(x,y,w,32);g.fill();g.stroke();u.T(s,x+w/2,y+17,12.5,j===0&&(f==='+'||f==='#')?C.hot:C.ink,'center',C.mono,w-8);});u.T(m,x0+230,y+17,11.5,ok?C.mute:C.hot,'left',C.mono,180);}
+      const c=bate(TP.f,L[TP.sel]);u.T(c?'combina: quem assinou recebe':'não combina',x0,116+Math.min(n,6)*46+16,14,c?C.ink:C.hot,'left');}
+    pills(g,u,'fx',24,474,852,[['casa/sala/temp','exato',0],['casa/+/temp','+ no meio',0],['casa/#','# no fim',0],['+/+/temp','dois +',0],['#','tudo',0],['casa/#/temp','# no meio',0]].map(([v,t])=>[v,t,TP.f===v]),'exemplos de filtro');u.T('clique num tópico para comparar nível por nível',450,540,11,C.mute);}
+  desenhaSel(g);}
+function botaoTT(k){if(k.startsWith('sl-'))TP.sel=+k.slice(3);else if(k.startsWith('fx-'))TP.f=k.slice(3);}
+function popTT(k){if(esc_())return '';if(k==='p:f'){const e=erroF(TP.f);return topo('o que se quer receber','filtro')+inpT('filtro','f',TP.f,40)+preT(['casa/+/temp','casa/#','+/linha1/#','casa/sala/+','$SYS/#'],'f')+nota(e?'Inválido: '+e+'.':'Maiúsculas e minúsculas são diferentes.');}if(k==='p:ex')return topo('último da lista','seu tópico')+inpT('tópico','ex',TP.ex,40)+preT(['casa/sala/temp/max','Casa/sala/temp','casa//temp','/casa/sala'],'ex')+(erroT(TP.ex)?nota('Inválido: '+erroT(TP.ex)+'.'):nota('Uma barra no início cria um nível vazio.'));return '';}
+function digitaTT(k,v){v=v.trim();if(k==='f')TP.f=v;else{TP.ex=v;TP.sel=TT.length;}}
+function gQt(){if(esc_())return escond('Quantos tópicos cada filtro pega.');const F=uniq_([TP.f,'casa/sala/temp','casa/+/temp','casa/#','+/+/temp','#']),L=LT(),g=quadroG(),u=mk(g),D=GB.det,x=D?96:Math.max(4,GB.x0-34),ps=(GB.yB-GB.yT)/F.length,z=D?15:12.5;F.forEach((f,i)=>{const n=L.filter(t=>bate(f,t)).length,y=GB.yT+i*ps+(D?12:4);u.T(f||'(vazio)',x,y,z,i?C.mute:C.hot,'left',C.mono,(GB.x1-x)*.7);u.T(erroF(f)?'inválido':n+'',GB.x1,y,z,C.ink,'right');g.fillStyle=i?C.ink:C.hot;g.fillRect(x,y+(D?14:9),n/L.length*(GB.x1-x),D?12:6);});leg('Tópicos da lista que cada filtro pega. O primeiro é o seu.');}
+const uniq_=L=>L.filter((x,i)=>L.indexOf(x)===i);
+function textoTT(){if(esc_())return ['tópicos','Compare nível por nível.'];const e=erroF(TP.f),t=LT()[TP.sel];if(e)return ['filtro inválido',`${e.charAt(0).toUpperCase()+e.slice(1)}. O broker recusa a assinatura.`];const et=TP.sel===TT.length&&erroT(t);if(et)return ['tópico inválido',`${et.charAt(0).toUpperCase()+et.slice(1)}. Os curingas só valem no filtro.`];if(TP.f==='#')return ['# pega tudo','Menos os tópicos que começam com $, que o broker usa para falar dele mesmo. Bom para depurar; ruim num aparelho pequeno, que vai receber todo o movimento da rede.'];if(TP.f.endsWith('#'))return ['# no fim',`${TP.f} pega todos os níveis abaixo, e também o próprio ${TP.f.slice(0,-2)||'nível'}.`];if(TP.f.includes('+'))return ['+ vale um nível','Aceita qualquer nome naquela posição, mas só um nível. O número de níveis precisa ser igual.'];return ['filtro exato','Sem curingas, o tópico precisa ser idêntico, inclusive nas maiúsculas.'];}
+
+/* ===================== ABA 3: QOS ===================== */
+const QS={p:1,s:1,per:[],t:null,an:false,rit:1};
+// monta a sequência; per: chaves dos pacotes perdidos
+function simQ(p,s,per){const P=[];const hop=(seg,q,x,y)=>{const ct={};let n=0;const env=(tp,ida)=>{ct[tp]=(ct[tp]||0)+1;const key=seg+tp+ct[tp],lost=per.includes(key);P.push({key,tp,de:ida?x:y,pa:ida?y:x,lost,dup:tp==='PUBLISH'&&ct[tp]>1,q,seg,rep:ct[tp]>1});return !lost;};
+    if(q===0){if(env('PUBLISH',1))n++;}else if(q===1){for(let k=0;k<8;k++){if(env('PUBLISH',1)){n++;P[P.length-1].che=n;if(env('PUBACK',0))break;}}}else{let r=false;for(let k=0;k<8;k++){if(env('PUBLISH',1)){P[P.length-1].che=r?-1:1;r=true;if(env('PUBREC',0))break;}}let l=false;for(let k=0;k<8;k++){if(env('PUBREL',1)){if(!l){l=true;n++;}if(env('PUBCOMP',0))break;}}}return n;};
+  const nb=hop('a',p,0,1),q=Math.min(p,s);let np=0;for(let k=0;k<nb;k++)np+=hop('b'+k,q,1,2);return {P,nb,np,q};}
+const simA=()=>simQ(QS.p,QS.s,QS.per),XQ=[120,450,780],NQ=['sensor','broker','painel'];
+const PLQ=14,TQ=4,byP=(tp,q)=>tp==='PUBLISH'?2+2+PLQ+(q?2:0)+TQ:4;
+function anQS(dt){if(esc_()||!QS.an)return true;QS.t+=dt*[.7,2,6][QS.rit];if(QS.t>=simA().P.length){QS.t=null;QS.an=false;}return true;}
+function cenaQS(){const VH=680,g=prepCena($('#cir'),VW,VH),u=mk(g),h=esc_(),R=simA(),P=R.P,ph=Math.min(38,392/Math.max(1,P.length)),y0=66;HIT=[];XQ.forEach((x,i)=>{caixaT(g,u,x-70,8,140,32,'',true);u.T(NQ[i],x,25,13,C.ink);u.L([[x,40],[x,y0+Math.max(P.length,4)*ph+8]],C.dim,1.6);});
+  if(!h){const ate=QS.t==null?P.length:Math.floor(QS.t);P.forEach((p,i)=>{if(i>ate)return;const y=y0+i*ph+ph*.55,x1=XQ[p.de],x2=XQ[p.pa],f=i===ate?QS.t-ate:1,d=Math.sign(x2-x1),fim=p.lost?.55:1,xx=x1+(x2-x1)*Math.min(f,fim),c=p.lost?C.hot:C.ink;if(f>.05){if(p.lost)u.L([[x1,y],[xx,y]],c,1.8);else setaP(g,[[x1,y],[xx,y]],c);}if(p.lost&&f>=fim){u.L([[xx-7,y-7],[xx+7,y+7]],C.hot,2.6);u.L([[xx-7,y+7],[xx+7,y-7]],C.hot,2.6);u.T('a ligação cai; ao voltar, '+(p.q?'reenvia':'não reenvia'),p.lost?xx+d*14:0,y,10,C.hot,d>0?'left':'right',C.mono,122);}
+      u.T(p.tp+(p.dup?' · DUP':''),x1+d*18,y-9,Math.min(12,ph*.42),p.rep?C.hot:C.ink,d>0?'left':'right');if(p.che&&!p.lost&&p.rep&&(p.q===2?p.che<0:true)&&f===1)u.T(p.q===2?'repetida: ignora':'chega de novo',x2+d*8,y,10,C.hot,d>0?'left':'right',C.mono,112);hit('b:x-'+p.key,Math.min(x1,x2)+20,y-ph/2,Math.abs(x2-x1)-40,ph);});
+    const by=P.reduce((a,p)=>a+byP(p.tp,p.q),0);leituras(u,24,498,400,[['QoS na entrega ao painel',R.q+''],['pacotes na rede',P.length+'']]);leituras(u,476,498,400,[['a mensagem chegou ao painel',R.np===0?'nenhuma vez':R.np===1?'1 vez':R.np+' vezes',R.np!==1],['bytes enviados',by+'']]);
+    pills(g,u,'p',24,566,190,[0,1,2].map(v=>[v,v+'',QS.p===v]),'QoS de quem publica');pills(g,u,'s',234,566,190,[0,1,2].map(v=>[v,v+'',QS.s===v]),'QoS de quem assina');btn(g,u,'go',444,565,140,30,QS.an?'pausar':QS.t!=null?'continuar':'enviar',true);btn(g,u,'ps',594,565,110,30,'um pacote');pR(g,u,724,566,QS.rit,0);
+    btn(g,u,'lp',24,618,400,28,'tirar as perdas',false,!QS.per.length);u.T('clique numa seta para perder aquele pacote',876,632,11,C.mute,'right');}
+  desenhaSel(g);}
+function botaoQS(k){if(k.startsWith('x-')){const c=k.slice(2);if(QS.per.includes(c))QS.per=QS.per.filter(x=>x!==c);else if(QS.per.length<3)QS.per.push(c);const K=simA().P.map(p=>p.key);QS.per=QS.per.filter(x=>K.includes(x));QS.t=null;QS.an=false;return;}const [a,b]=k.split('-');if(a==='rit'){QS.rit=+b;return;}if(k==='go'){if(QS.an)QS.an=false;else{if(QS.t==null)QS.t=0;QS.an=true;}return;}if(k==='ps'){QS.an=false;QS.t=QS.t==null?1:Math.floor(QS.t)+1;if(QS.t>=simA().P.length)QS.t=null;return;}
+  if(a==='p')QS.p=+b;else if(a==='s')QS.s=+b;QS.per=[];QS.t=null;QS.an=false;}
+function gEnt(){if(esc_())return escond('Cópias entregues conforme as perdas.');const f=F=>Array.from({length:41},(_,i)=>[i,F(1-i/100)]);plotT({t0:0,W:40,panels:[{lab:'cópias por mensagem, em média',un:'',min:0,max:3,fy:v=>nf(v,1),refs:[{y:1}],ser:[serV('QoS 0',C.mute,f(r=>r*r),[5,4]),serV('QoS 1',C.ink,f(r=>1/r/r)),serV('QoS 2',C.hot,f(()=>1))]}],fx:v=>nf(v,0)+' %',xlab:'pacotes perdidos'});leg('Com perdas, o QoS 0 entrega menos de uma cópia, o QoS 1 entrega às vezes duas, e o QoS 2 entrega sempre uma.');}
+function gByt(){if(esc_())return escond('Bytes em cada QoS.');const g=quadroG(),u=mk(g),D=GB.det,x=D?96:Math.max(4,GB.x0-34),V=[0,1,2].map(q=>{const R=simQ(q,q,[]);return [R.P.length,R.P.reduce((a,p)=>a+byP(p.tp,p.q),0)];}),ps=(GB.yB-GB.yT)/3,z=D?15:12.5;V.forEach(([n,b],q)=>{const y=GB.yT+q*ps+(D?20:10);u.T(`QoS ${q}: ${n} pacotes`,x,y,z,q===QS.p?C.hot:C.mute,'left');u.T(b+' bytes',GB.x1,y,z,C.ink,'right');g.fillStyle=q===QS.p?C.hot:C.ink;g.fillRect(x,y+(D?16:11),b/V[2][1]*(GB.x1-x),D?18:10);});leg('Sem perdas, do sensor ao painel, com o tópico casa/sala/temp e a mensagem 25.0.');}
+function textoQS(){if(esc_())return ['QoS','Conte os pacotes de cada trecho.'];const R=simA(),T={0:['no máximo uma vez','Envia e esquece. É o mais leve, e basta para medidas que se repetem: se uma falhar, a próxima corrige.'],1:['pelo menos uma vez','Quem envia guarda a mensagem até receber o PUBACK. Se ele não vem, manda de novo, com a marca DUP. A mensagem chega, mas pode chegar repetida.'],2:['exatamente uma vez','São quatro pacotes: PUBLISH, PUBREC, PUBREL e PUBCOMP. O número da mensagem fica guardado até o fim, e uma repetição é reconhecida.']};
+  if(QS.per.length){if(R.np===0)return ['mensagem perdida','Com QoS 0, ninguém percebe a falta. Não há confirmação nem nova tentativa.'];if(R.np>1)return ['mensagem repetida',`O que se perdeu foi a confirmação, não a mensagem. Quem enviou não tinha como saber, e mandou de novo. Se o painel soma ou aciona algo, ${R.np} cópias fazem diferença.`];return ['a perda foi corrigida',R.q===2?'O pacote foi reenviado, e a repetição, se houve, foi ignorada pelo número da mensagem.':'O pacote foi reenviado, e a mensagem chegou uma vez.'];}
+  if(QS.s!==QS.p&&R.q!==QS.p)return ['vale o menor',`Até o broker, vai QoS ${QS.p}. Dali ao painel, vale o que ele pediu ao assinar: QoS ${R.q}. São duas entregas separadas.`];if(QS.s>QS.p)return ['vale o menor',`O painel aceita até QoS ${QS.s}, mas a mensagem saiu com QoS ${QS.p}. Ela é entregue com ${R.q}.`];return T[QS.p];}
+
+/* ===================== ABA 4: RETIDA E TESTAMENTO ===================== */
+const KL=[5,10,15,30,60],RT={},TE_='casa/sala/temp',ES_='casa/sala/estado';
+function zeraR(){Object.assign(RT,{t:0,rit:RT.rit==null?1:RT.rit,K:15,lwt:true,ret:true,ses:false,ap:false,mudo:false,ult:0,pn:false,ass:false,g:{},fila:[],ev:[],ve:{},v:24,n:0});}
+zeraR();
+const EV=(de,pa,tx,q)=>{RT.ev.push({t:RT.t,de,pa,tx,q});if(RT.ev.length>60)RT.ev.shift();};
+function dist(tp,v){const nm=tp===TE_?'temp':'estado';if(RT.pn){EV(1,2,`PUBLISH ${nm} = ${v}`);RT.ve[tp]=v;}else if(RT.ses&&RT.ass)RT.fila.push([tp,v]);}
+function pubA(tp,v,r){EV(0,1,`PUBLISH ${tp===TE_?'temp':'estado'} = ${v||'(vazia)'}${r?' · reter':''}`);RT.ult=RT.t;if(r){if(v)RT.g[tp]=v;else delete RT.g[tp];}if(v||!r)dist(tp,v);}
+function cai(){RT.mudo=false;if(RT.lwtA){EV(1,1,'publica o testamento',1);RT.g[ES_]='fora do ar';dist(ES_,'fora do ar');}else EV(1,1,'dá o aparelho por perdido',1);}
+function acao_(k){if(k==='ap'){if(RT.ap){if(RT.lwtA)pubA(ES_,'desligado',true);EV(0,1,'DISCONNECT');RT.ap=false;}else{if(RT.mudo)cai();RT.lwtA=RT.lwt;RT.Ka=RT.K;EV(0,1,`CONNECT · keep alive ${RT.K} s${RT.lwt?' · testamento':''}`);EV(1,0,'CONNACK');RT.ap=true;RT.ult=RT.t;if(RT.lwt)pubA(ES_,'no ar',true);}}
+  else if(k==='fio'){if(!RT.ap)return;RT.ap=false;RT.mudo=true;EV(0,0,'sem energia',1);}else if(k==='pub'){if(!RT.ap)return;RT.v=24+(RT.n++%7)*.5;pubA(TE_,nf(RT.v,1),RT.ret);}else if(k==='limpa'){if(RT.ap)pubA(TE_,'',true);}
+  else if(k==='pn'){if(RT.pn){EV(2,1,'DISCONNECT');RT.pn=false;if(!RT.ses){RT.ass=false;RT.fila=[];}}else{EV(2,1,`CONNECT${RT.ses?' · guardar sessão':''}`);EV(1,2,'CONNACK');RT.pn=true;if(!(RT.ses&&RT.ass)){RT.ve={};EV(2,1,'SUBSCRIBE casa/sala/+');EV(1,2,'SUBACK');RT.ass=true;[TE_,ES_].forEach(tp=>{if(RT.g[tp]){EV(1,2,`PUBLISH ${tp===TE_?'temp':'estado'} = ${RT.g[tp]} · retida`);RT.ve[tp]=RT.g[tp];}});}const f=RT.fila;RT.fila=[];f.forEach(([tp,v])=>dist(tp,v));}}}
+function anRT(dt){if(esc_())return true;RT.t+=dt*[1,4,12][RT.rit];if(RT.ap&&RT.t-RT.ult>=RT.Ka){RT.ult=RT.t;EV(0,1,'PINGREQ');EV(1,0,'PINGRESP');}if(RT.mudo&&RT.t-RT.ult>=1.5*RT.Ka)cai();return true;}
+const mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`,XR=[190,470,740];
+function cenaRT(){const VH=730,g=prepCena($('#cir'),VW,VH),u=mk(g),h=esc_()&&!livreT();HIT=[];
+  caixaT(g,u,90,8,200,86,'aparelho',RT.ap);caixaT(g,u,350,8,240,86,'broker',true);caixaT(g,u,640,8,236,86,'painel',RT.pn);
+  if(!h){u.T(RT.ap?'no ar':RT.mudo?'sem energia':'desligado',276,26,11,RT.mudo?C.hot:C.mute,'right');u.T(RT.mudo?`último sinal há ${nf(RT.t-RT.ult,0)} s`:RT.ap?`próximo sinal em ${nf(Math.max(0,RT.Ka-(RT.t-RT.ult)),0)} s`:'',104,56,11,RT.mudo?C.hot:C.mute,'left');u.T('mensagens retidas',576,26,11,C.mute,'right');[[TE_,'temp'],[ES_,'estado']].forEach(([k,n],i)=>u.T(`${n}: ${RT.g[k]||'–'}`,364,52+i*22,12.5,RT.g[k]?C.ink:C.mute,'left'));if(RT.fila.length)u.T(`${RT.fila.length} na fila do painel`,576,74,11,C.hot,'right');
+    u.T(RT.pn?'ligado':'desligado',862,26,11,C.mute,'right');[[TE_,'temp'],[ES_,'estado']].forEach(([k,n],i)=>u.T(`${n}: ${RT.pn?(RT.ve[k]?RT.ve[k]+(k===TE_?' °C':''):'não sabe'):'–'}`,654,52+i*22,12.5,RT.pn?(RT.ve[k]?(RT.ve[k]==='fora do ar'?C.hot:C.ink):C.hot):C.mute,'left'));
+    u.T('relógio '+mmss(RT.t),24,110,11,C.mute,'left');const nl=12,ph=27,y0=122;XR.forEach(x=>u.L([[x,94],[x,y0+nl*ph+4]],C.dim,1.6));RT.ev.slice(-nl).forEach((e,i,a)=>{const y=y0+i*ph+17,nv=i===a.length-1;u.T(mmss(e.t),24,y,10.5,C.mute,'left');const x1=XR[e.de],x2=XR[e.pa];if(e.de===e.pa){g.fillStyle=C.bg;const w=e.tx.length*7+20;g.strokeStyle=C.hot;g.lineWidth=1.4;g.beginPath();g.roundRect(x1-w/2,y-13,w,22,5);g.fill();g.stroke();u.T(e.tx,x1,y-1,11,C.hot);}else{setaP(g,[[x1,y+3],[x2,y+3]],nv?C.ink:C.mute);const s=e.tx.length*6.4>262?10:11;u.T(e.tx,(x1+x2)/2,y-7,s,/fora do ar/.test(e.tx)?C.hot:nv?C.ink:C.mute,'center',C.mono,262);}});if(!RT.ev.length){u.B(330,238,280,24);u.T('comece ligando o aparelho ou o painel',470,250,12,C.mute);}
+    const yc=484;btn(g,u,'ap',24,yc,200,30,RT.ap?'desligar certo':'ligar o aparelho',!RT.ap);btn(g,u,'fio',234,yc,150,30,'cortar a energia',false,!RT.ap);btn(g,u,'pub',394,yc,190,30,'publicar a temperatura',RT.ap,!RT.ap);btn(g,u,'pn',594,yc,140,30,RT.pn?'desligar painel':'ligar painel',!RT.pn);btn(g,u,'ze',744,yc,132,30,'recomeçar');
+    pills(g,u,'ret',24,yc+66,200,[['1','reter',RT.ret],['0','não reter',!RT.ret]],'temperatura');pills(g,u,'lwt',244,yc+66,160,[['1','com',RT.lwt],['0','sem',!RT.lwt]],'testamento');stp(g,u,'K',424,yc+65,160,'keep alive',RT.K+' s');pills(g,u,'ses',604,yc+66,272,[['0','do zero',!RT.ses],['1','com o que perdeu',RT.ses]],'painel, ao voltar, começa');
+    pR(g,u,24,yc+124,RT.rit,0);btn(g,u,'limpa',244,yc+123,340,30,'apagar a temperatura retida',false,!RT.ap||!RT.g[TE_]);u.T('testamento e keep alive valem na próxima ligação',876,yc+139,11,C.mute,'right',C.mono,280);}
+  desenhaSel(g);}
+function botaoRT(k){const [a,b]=k.split('-');if(['ap','fio','pub','pn','limpa'].includes(k)){acao_(k);return;}if(k==='ze'){if(livreT())S.des.items[S.des.k].setup();else zeraR();return;}if(a==='ret')RT.ret=b==='1';else if(a==='lwt')RT.lwt=b==='1';else if(a==='ses'){RT.ses=b==='1';if(!RT.ses&&!RT.pn){RT.ass=false;RT.fila=[];}}else if(k==='K+'||k==='K-')RT.K=an_(KL,RT.K,k==='K+'?1:-1);else if(a==='rit')RT.rit=+b;}
+function gKA(){if(esc_())return escond('O prazo do keep alive.');const P=[],Q_=[];for(let k=5;k<=60;k++){P.push([k,1.5*k]);Q_.push([k,3600/k*4]);}plotT({t0:5,W:55,panels:[{lab:'demora para notar a queda',un:'s',min:0,max:100,fy:v=>nf(v,0)+' s',ser:[serV('',C.hot,P)]},{lab:'bytes de sinal de vida por hora',un:'',min:0,max:3000,fy:v=>nf(v,0),ser:[serV('',C.ink,Q_)]}],fx:v=>nf(v,0)+' s',xlab:'keep alive'});leg(`Com ${RT.K} s, o broker nota a queda em até ${nf(1.5*RT.K,1).replace(',0','')} s. Um valor menor avisa antes, mas gasta mais rede e bateria.`);}
+const codR=()=>['mqtt.setKeepAlive('+RT.K+');',...(RT.lwt?['mqtt.connect("aparelho",',`  "${ES_}", 1, true,`,'  "fora do ar");',`mqtt.publish("${ES_}", "no ar", true);`]:['mqtt.connect("aparelho");']),`mqtt.publish("${TE_}", "${nf(RT.v,1).replace(',','.')}"${RT.ret?', true':''});`,'','// no loop(), sempre:','mqtt.loop();   // manda o PINGREQ'];
+function gCodR(){if(esc_())return escond('O programa do aparelho.');const D=GB_det();linhasG(codR().map(s=>[s,/^\/\//.test(s)?C.mute:C.ink]),D?16:13,D?28:20);leg('No publish, o último true pede para reter. O testamento vai no connect: tópico, QoS, reter e mensagem.');}
+function textoRT(){if(esc_()&&!livreT())return ['retida e testamento','O broker espera uma vez e meia o keep alive.'];if(livreT())return ['prepare a rede','Ligue, publique e confira o que o painel mostra.'];const e=RT.ev[RT.ev.length-1];
+  if(RT.mudo)return ['o broker ainda não sabe',`O aparelho apagou sem avisar. A ligação parece viva, até passar uma vez e meia o keep alive sem sinal: ${nf(1.5*RT.Ka,1).replace(',0','')} s. O painel ainda mostra “${RT.ve[ES_]||'–'}”.`];if(!RT.ev.length)return ['quem chega depois','No MQTT, a mensagem vai só para quem está ligado na hora. A retida e o testamento cobrem dois casos: quem liga depois e quem cai sem avisar.'];
+  if(RT.g[ES_]==='fora do ar')return ['testamento publicado','Ao se ligar, o aparelho deixou uma mensagem pronta com o broker. Como ele sumiu sem se despedir, o broker a publicou. Retida, ela avisa também quem ligar depois.'];if(RT.pn&&!RT.ve[TE_])return ['o painel não sabe a temperatura',RT.n?'A temperatura foi publicada antes de ele chegar, e não ficou retida. Ele só vai saber na próxima.':'Ninguém publicou a temperatura ainda.'];
+  if(RT.fila.length)return ['guardando para o painel','A sessão dele ficou no broker. As mensagens entram numa fila, e ele recebe tudo ao voltar. Vale para QoS 1 e 2.'];if(e&&/retida/.test(e.tx))return ['o painel já sabe','Assim que assinou, recebeu a última mensagem retida de cada tópico. O broker guarda só uma por tópico, a mais nova.'];if(e&&/PING/.test(e.tx))return ['sinal de vida','Sem nada para dizer, o aparelho manda um PINGREQ de 2 bytes. É assim que o broker sabe que ele ainda está lá.'];
+  if(!RT.ap&&RT.g[ES_]==='desligado')return ['despedida','O aparelho avisou e mandou DISCONNECT. O broker joga o testamento fora, porque não foi uma queda.'];return RT.g[TE_]?['temperatura retida','O broker guarda uma cópia. Ligue o painel agora: ele recebe na hora, sem esperar a próxima medida.']:['em andamento','Publique a temperatura, ligue o painel e experimente cortar a energia.'];}
+
+/* ===================== ABA 5: PACOTE ===================== */
+const PKS=['CONNECT','CONNACK','PUBLISH','PUBACK','SUBSCRIBE','SUBACK','PINGREQ','DISCONNECT'],PK_={k:'PUBLISH',t:'casa/sala/temp',m:'25.0',q:0,r:false,d:false,id:'esp32',ka:60,sen:false};
+const rl=n=>{const o=[];do{let b=n%128;n=Math.floor(n/128);if(n)b|=128;o.push(b);}while(n);return o;},st_=s=>{const b=utf(s);return [b.length>>8,b.length&255,...b];};
+// monta o pacote: lista de campos [nome, bytes, explicação, texto?]
+function monP(o){const F=[],tp={CONNECT:1,CONNACK:2,PUBLISH:3,PUBACK:4,SUBSCRIBE:8,SUBACK:9,PINGREQ:12,DISCONNECT:14}[o.k];let fl=0;const S1=(n,s,e)=>{const b=st_(s);F.push(['tamanho',b.slice(0,2),`Quantos bytes tem o campo seguinte: ${b.length-2}.`]);F.push([n,b.slice(2),e,1]);};
+  if(o.k==='CONNECT'){S1('protocolo','MQTT','O nome do protocolo.');F.push(['versão',[4],'4 é o MQTT 3.1.1.']);F.push(['opções',[2|(o.sen?0xC0:0)],'Bits que dizem o que vem depois: sessão limpa, testamento, usuário e senha.']);F.push(['keep alive',[o.ka>>8,o.ka&255],`${o.ka} segundos.`]);S1('identificação',o.id,'O nome do aparelho. Não pode repetir: o broker derruba o mais antigo.');if(o.sen){S1('usuário','sensor','O usuário.');S1('senha','1234','A senha vai legível. Sem TLS (porta 8883), qualquer um na rede a lê.');}}
+  else if(o.k==='CONNACK')F.push(['sessão',[0],'1 se o broker lembrava deste aparelho.'],['resultado',[0],'0 é aceito. 5 é sem autorização.']);
+  else if(o.k==='PUBLISH'){fl=(o.d&&o.q?8:0)|o.q<<1|(o.r?1:0);S1('tópico',o.t,'Vai por extenso em toda mensagem. Tópico longo custa bytes sempre.');if(o.q)F.push(['número',[0,1],'Identifica a mensagem, para ligar à confirmação.']);if(o.m)F.push(['mensagem',utf(o.m),'Vai até o fim do pacote. O MQTT não olha o conteúdo: pode ser texto, JSON ou bytes.',1]);}
+  else if(o.k==='PUBACK')F.push(['número',[0,1],'O mesmo da mensagem confirmada.']);else if(o.k==='SUBSCRIBE'){fl=2;F.push(['número',[0,1],'Para ligar ao SUBACK.']);S1('filtro',o.t,'O que se quer receber. Aqui valem + e #.');F.push(['QoS',[o.q],'O maior QoS aceito.']);}else if(o.k==='SUBACK')F.push(['número',[0,1],'O mesmo do SUBSCRIBE.'],['QoS dado',[o.q],'O QoS concedido. 0x80 é recusa.']);
+  const n=F.reduce((a,f)=>a+f[1].length,0),R=rl(n);return [['tipo',[tp<<4|fl],`Os 4 bits altos dizem o tipo: ${tp} é ${o.k}. Os 4 baixos são marcas${o.k==='PUBLISH'?': DUP, QoS (2 bits) e reter':', fixas neste pacote'}.`],['quanto falta',R,`Faltam ${n} bytes. Usa 7 bits por byte; o bit alto avisa que há mais um.`],...F];}
+const byt_=F=>F.flatMap(f=>f[1]);
+function cenaPK(){const VH=650,g=prepCena($('#cir'),VW,VH),u=mk(g),h=esc_(),F=monP(PK_),nc=20,cw=42.6,rh=74,mx=100;HIT=[];const tot=byt_(F).length;u.T(PK_.k,24,16,14,C.ink,'left');
+  if(!h){let i=0;F.forEach((f,j)=>{const a=i;f[1].forEach((b,k)=>{if(i<mx){const r=Math.floor(i/nc),c=i%nc,x=24+c*cw,y=48+r*rh;g.fillStyle=j===0?C.ink:j%2?C.band:C.bg;g.strokeStyle=C.ink;g.lineWidth=1.2;g.beginPath();g.rect(x+1,y,cw-3,30);g.fill();g.stroke();u.T(hx(b),x+cw/2-.5,y+16,14,j===0?C.bg:C.ink);if(f[3]&&b>31&&b<127)u.T(String.fromCharCode(b),x+cw/2,y+42,12.5,C.hot);hit(`p:c${j}-${k}`,x,y,cw,46);if(k===0||c===0){const n=Math.min(f[1].length-k,nc-c),w=n*cw-4;u.L([[x+2,y-5],[x+w,y-5]],C.mute,1);u.T(k&&c===0?f[0]+' …':f[0],x+w/2+1,y-13,10,C.mute,'center',C.mono,w+(n===1?2:0));}}i++;});});if(tot>mx)u.T(`… e mais ${tot-mx} bytes`,876,48+5*rh-12,11.5,C.mute,'right');
+    const P=PK_.k==='PUBLISH',sb=PK_.k==='SUBSCRIBE',ut=P?utf(PK_.m).length:0;leituras(u,24,436,400,[['tamanho total',tot+' bytes'],P?['mensagem útil',`${ut} bytes · ${nf(ut/tot*100,0)} %`]:['quem envia',{CONNECT:'o aparelho',CONNACK:'o broker',PUBACK:'quem recebeu',SUBSCRIBE:'o aparelho',SUBACK:'o broker',PINGREQ:'o aparelho',DISCONNECT:'o aparelho'}[PK_.k]]]);
+    pills(g,u,'k',24,502,852,PKS.map(k=>[k,k,PK_.k===k]),'tipo de pacote');if(P||sb){btnPop(g,u,'p:t',24,564,240,cor_(PK_.t,24),sb?'filtro':'tópico');pills(g,u,'q',P?474:284,564,150,[0,1,2].map(v=>[v,v+'',PK_.q===v]),'QoS');}if(P){btnPop(g,u,'p:m',284,564,170,cor_(PK_.m,15)||'(vazia)','mensagem');pills(g,u,'r',644,564,110,[['1','reter',PK_.r]],'marcas');pills(g,u,'d',764,564,112,[['1','DUP',PK_.d&&PK_.q>0,!PK_.q]]);}if(PK_.k==='CONNECT'){btnPop(g,u,'p:id',24,564,220,PK_.id,'identificação');stp(g,u,'ka',264,563,180,'keep alive',PK_.ka+' s');pills(g,u,'sen',464,564,250,[['0','sem senha',!PK_.sen],['1','com senha',PK_.sen]],'acesso');}u.T('clique num byte para ver o que ele diz',450,630,11,C.mute);}
+  desenhaSel(g);}
+function botaoPK(k){const [a,b]=k.split('-');if(a==='k')PK_.k=b;else if(a==='q'){PK_.q=+b;}else if(a==='r')PK_.r=!PK_.r;else if(a==='d')PK_.d=!PK_.d;else if(a==='sen')PK_.sen=b==='1';else if(k==='ka+'||k==='ka-')PK_.ka=an_([10,30,60,300,600],PK_.ka,k==='ka+'?1:-1);}
+const LONGA='x'.repeat(200);
+function popPK(k){if(esc_())return '';if(k==='p:t')return topo('vai por extenso no pacote','tópico')+inpT('texto','t',PK_.t,60)+preT(['casa/sala/temp','t','casa/+/temp','fabrica/linha1/motor/rpm'],'t');if(k==='p:m')return topo('o conteúdo','mensagem')+inpT('texto','m',PK_.m,300)+preT(['25.0','{"t":25.0,"u":60}','25 °C'],'m')+`<div class="pre">${bt('pv',LONGA,'200 letras',false,' data-k="m"')}</div>`;if(k==='p:id')return topo('única na rede','identificação')+inpT('nome','id',PK_.id,23);
+  const m=k.match(/^p:c(\d+)-(\d+)$/),f=m&&monP(PK_)[+m[1]];if(f&&f[1][+m[2]]!=null){const b=f[1][+m[2]];return topo(`0x${hx(b)} · ${b}`,f[0])+`<div class="row"><span>em binário</span><span>${bits(b).join('')}</span></div>`+(f[3]&&b>31&&b<127?`<div class="row"><span>letra</span><span>${esq(String.fromCharCode(b))}</span></div>`:'')+nota(f[2]);}return '';}
+function digitaPK(k,v){if(k==='t')PK_.t=v.trim();else if(k==='m')PK_.m=v;else PK_.id=v.trim();}
+function gHttp(){if(esc_())return escond('MQTT e HTTP lado a lado.');const n=utf(PK_.m).length,q=`POST /${PK_.t} HTTP/1.1\r\nHost: broker.local\r\nContent-Type: text/plain\r\nContent-Length: ${n}\r\n\r\n`,r='HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n',a=utf(q).length+n,b=r.length,f=v=>byt_(monP({...PK_,k:'PUBLISH',q:v})).length+(v?4:0),L=[['MQTT, QoS 0',f(0)],['MQTT, QoS 1 com PUBACK',f(1)],['HTTP, pedido e resposta',a+b]],m=Math.max(...L.map(l=>l[1])),g=quadroG(),u=mk(g),D=GB.det,x=D?96:Math.max(4,GB.x0-34),ps=(GB.yB-GB.yT)/3,z=D?15:12.5;L.forEach(([t,v],i)=>{const y=GB.yT+i*ps+(D?20:10);u.T(t,x,y,z,C.mute,'left');u.T(v+' bytes',GB.x1,y,z,C.ink,'right');g.fillStyle=i<2?C.hot:C.ink;g.fillRect(x,y+(D?16:11),v/m*(GB.x1-x),D?18:10);});leg('Para mandar a mesma mensagem, sem contar TCP nem a abertura da ligação. O HTTP usado aqui é o mínimo; na prática, costuma ser maior.');}
+function gPri(){if(esc_())return escond('Os bits do primeiro byte.');const b=monP(PK_)[0][1][0],B=bits(b),g=quadroG(),u=mk(g),D=GB.det,x=D?96:Math.max(4,GB.x0-34),w=(GB.x1-x)/8,y=(GB.yT+GB.yB)/2-(D?40:24),hh=D?64:34;B.forEach((v,i)=>{g.fillStyle=i<4?C.band:C.bg;g.strokeStyle=C.ink;g.lineWidth=1.4;g.beginPath();g.rect(x+i*w,y,w-2,hh);g.fill();g.stroke();u.T(v+'',x+(i+.5)*w,y+hh/2+1,D?26:16,i>3&&v?C.hot:C.ink);});const z=D?14:11.5;u.T('tipo '+(b>>4),x+2*w,y-(D?18:12),z,C.mute);if(PK_.k==='PUBLISH')[['DUP',4.5],['QoS',6],['reter',7.5]].forEach(([t,p])=>u.T(t,x+p*w,y+hh+(D?20:13),z,C.mute));else u.T('fixos',x+6*w,y+hh+(D?20:13),z,C.mute);leg('O primeiro byte de todo pacote: o tipo e quatro marcas.');}
+function textoPK(){if(esc_())return ['pacote','Some os campos.'];const n=byt_(monP(PK_)).length;return {CONNECT:['CONNECT',PK_.sen?'O primeiro pacote da ligação. Usuário e senha vão legíveis: clique neles. Numa rede de verdade, use TLS.':'O primeiro pacote da ligação. Leva a identificação do aparelho, o keep alive e, se houver, o testamento e a senha.'],CONNACK:['CONNACK','A resposta do broker ao CONNECT: aceito ou o motivo da recusa.'],PUBLISH:n>129?['pacote maior','Passou de 127 bytes: o campo “quanto falta” agora usa dois bytes. Com quatro, chega a 256 MB.']:['PUBLISH',`São ${n} bytes ao todo. O que não é tópico nem mensagem soma só ${PK_.q?6:4} bytes. É por isso que o MQTT cabe em aparelhos pequenos e redes lentas.`],PUBACK:['PUBACK','Confirma uma mensagem de QoS 1. PUBREC, PUBREL e PUBCOMP têm o mesmo formato.'],SUBSCRIBE:['SUBSCRIBE','Pede as mensagens que combinam com o filtro, até o QoS indicado.'],SUBACK:['SUBACK','A resposta do broker ao SUBSCRIBE, com o QoS concedido.'],PINGREQ:['PINGREQ','O menor pacote: 2 bytes, só para dizer “estou aqui”. O broker devolve um PINGRESP igual, de tipo 13.'],DISCONNECT:['DISCONNECT','A despedida. O broker esquece o testamento e fecha a ligação.']}[PK_.k];}
+
+/* ===================== REGISTRO ===================== */
+const tb=(t,L)=>({t,L}),pvA=f=>(a,v,d,k)=>{if(a==='pv')f(k,v);};
+const CENAS={
+  pub:{desenha:cenaPB,estatico:true,anima:dt=>anPB(dt),grafs:[['hi','histórico'],['co','código'],['li','ligações']],gdraw:{hi:gHis,co:gCod,li:gLig},botao:botaoPB,popHTML:popPB,digita:digitaPB,age:pvA((k,v)=>digitaPB(k,v)),textos:textoPB,
+    tabela:()=>tb('Quem é quem',[['broker','recebe e distribui'],['quem publica','não sabe quem recebe'],['quem assina','não sabe quem enviou'],['porta comum','1883'],['porta com TLS','8883']]),
+    ctx:['Onde fica o broker?','Num computador da rede, num Raspberry Pi ou na nuvem. O Mosquitto é o mais usado para estudar. Se o broker para, todos param de conversar: ele é o ponto que precisa estar sempre ligado.'],
+    dicas:()=>'',calc:()=>{const h=esc_();return {t:'Contar ligações',L:[ln('todos com todos = n × (n − 1) ÷ 2','20 aparelhos: '+H('190')),ln('com broker = n','20 aparelhos: '+H('20')),ln('cópias desta mensagem',h?'?':H(vai_().filter(Boolean).length)+' de '+PB.cl.length)],p:'O broker manda uma cópia para cada aparelho ligado cujo filtro combina com o tópico.'};},
+    roteiro(){return {nome:'A mensagem e o broker',inicio(){zeraP();},passos:[
+      {t:'Publicar',tx:'Publique a temperatura e veja quem recebe.',ok:()=>PB.env&&PB.env.ok&&PB.env.t==='casa/sala/temp'},
+      {t:'Quantos',tx:'Quantos aparelhos receberam?',num:3,un:['(número)'],ex:'Painel, celular e registro.'},
+      {t:'Quem sabe',tx:'O sensor sabe quem recebeu?',sel:['não: ele só fala com o broker','sim, o broker avisa','só se for um'],ans:0},
+      {t:'Acender',tx:'Faça o celular publicar “liga” em casa/sala/luz.',ok:()=>PB.env&&PB.env.ok&&PB.env.q==='celular'&&PB.env.t==='casa/sala/luz'},
+      {t:'Desligado',tx:'Desligue o painel e publique a temperatura de novo.',ok:()=>!PB.cl[0].on&&PB.env&&PB.env.ok&&PB.env.t==='casa/sala/temp'},
+      {t:'O que se perde',tx:'O que acontece com a mensagem que o painel não recebeu?',sel:['para ele, está perdida','o sensor manda de novo','fica no sensor'],ans:0},
+      {t:'Mudar o filtro',tx:'Mude o filtro da lâmpada para que ela também receba a temperatura da sala.',ok:()=>bate(PB.cl[2].f,'casa/sala/temp')}]};}},
+  top:{desenha:cenaTT,estatico:true,grafs:[['qt','quantos combinam']],gdraw:{qt:gQt},botao:botaoTT,popHTML:popTT,digita:digitaTT,age:pvA((k,v)=>digitaTT(k,v)),textos:textoTT,
+    tabela:()=>tb('Regras',[['/','separa os níveis'],['+','um nível qualquer'],['#','todos abaixo, só no fim'],['$','reservado ao broker'],['maiúsculas','fazem diferença']]),
+    ctx:['Como escolher os tópicos?','Do geral para o particular: lugar, aparelho, medida. Assim, um + troca só o que interessa. Evite espaços, acentos e barra no início, e não ponha o valor no tópico: ele vai na mensagem.'],
+    dicas:()=>'',calc:()=>({t:'Comparar níveis',L:[ln('casa/+/temp e casa/sala/temp','casa = casa, + = sala, temp = temp: '+H('combina')),ln('casa/+/temp e casa/sala/temp/max','sobra um nível: '+H('não')),ln('casa/# e casa/quarto/cama/luz','# aceita o resto: '+H('combina')),ln('casa/# e casa','# aceita também nenhum nível: '+H('combina'))],p:'Compare da esquerda para a direita e pare na primeira diferença.'}),
+    roteiro(){return {nome:'Filtros e curingas',inicio(){Object.assign(TP,{f:'casa/sala/temp',sel:1,ex:'casa/sala/temp/max'});},passos:[
+      {t:'Todas as temperaturas',tx:'Escreva um filtro que pegue a temperatura da sala e da cozinha, e nada mais.',ok:()=>{const L=TT.filter(t=>bate(TP.f,t));return L.length===2&&L.includes('casa/sala/temp')&&L.includes('casa/cozinha/temp');}},
+      {t:'Um nível',tx:'casa/+/temp pega casa/sala/temp/max?',sel:['não: sobra um nível','sim','só com #'],ans:0},
+      {t:'Tudo da casa',tx:'Use um filtro que pegue tudo o que começa com casa.',ok:()=>TP.f==='casa/#'},
+      {t:'Contar',tx:'Quantos tópicos desta lista ele pega, contando “casa” e o último?',num:8,un:['(número)'],ex:'Sete da lista e casa/sala/temp/max.'},
+      {t:'Lugar errado',tx:'Experimente o exemplo “# no meio”.',ok:()=>TP.f==='casa/#/temp'},
+      {t:'Publicar com +',tx:'Dá para publicar em casa/+/luz e acender todas de uma vez?',sel:['não: curinga só vale para assinar','sim','só com QoS 2'],ans:0}]};}},
+  qos:{desenha:cenaQS,estatico:true,anima:dt=>anQS(dt),grafs:[['en','cópias × perdas'],['by','bytes']],gdraw:{en:gEnt,by:gByt},botao:botaoQS,popHTML:()=>'',textos:textoQS,
+    tabela:()=>tb('Os três níveis',[['QoS 0','no máximo uma vez · 1 pacote'],['QoS 1','pelo menos uma vez · 2 pacotes'],['QoS 2','exatamente uma vez · 4 pacotes'],['na entrega','vale o menor dos dois']]),
+    ctx:['O TCP já não garante isso?','Só enquanto a ligação está de pé. Se o Wi-Fi cai no meio, o aparelho não sabe se a última mensagem chegou. O QoS resolve isso: ao religar, reenvia o que ficou sem confirmação. A PubSubClient, usada no Arduino, só publica com QoS 0.'],
+    dicas:()=>'',calc:()=>{const h=esc_(),R=simA();return {t:'Contar pacotes',L:[ln('do sensor ao broker, QoS '+QS.p,h?'?':[1,2,4][QS.p]+' pacote'+(QS.p?'s':'')),ln('QoS da entrega = menor entre os dois',h?'?':`menor(${QS.p}, ${QS.s}) = ${H(R.q)}`),ln('do broker ao painel',h?'?':[1,2,4][R.q]+' pacote'+(R.q?'s':'')),ln('total sem perdas',h?'?':H([1,2,4][QS.p]+[1,2,4][R.q]))],p:'Cada perda acrescenta reenvios.'};},
+    roteiro(){return {nome:'Garantir a entrega',inicio(){Object.assign(QS,{p:0,s:0,per:[],t:null,an:false});},passos:[
+      {t:'Perder com QoS 0',tx:'Com QoS 0, clique na primeira seta para perder o PUBLISH.',ok:()=>QS.p===0&&QS.per.includes('aPUBLISH1')},
+      {t:'E agora',tx:'Quantas vezes a mensagem chegou ao painel?',num:0,un:['(número)'],ex:'Ninguém percebe a falta.'},
+      {t:'Subir para 1',tx:'Use QoS 1 nos dois lados e perca o primeiro PUBACK.',ok:()=>QS.p===1&&QS.s===1&&QS.per.includes('aPUBACK1')},
+      {t:'Duas vezes',tx:'Por que a mensagem chegou duas vezes?',sel:['o sensor não soube que ela tinha chegado e reenviou','o broker errou a conta','o painel pediu de novo'],ans:0},
+      {t:'Subir para 2',tx:'Use QoS 2 nos dois lados e perca o primeiro PUBREC.',ok:()=>QS.p===2&&QS.s===2&&QS.per.includes('aPUBREC1')},
+      {t:'Quem ignora',tx:'Como o broker sabe que é repetida?',sel:['pelo número da mensagem, que ele guardou','pelo horário','pelo tamanho'],ans:0},
+      {t:'Lados diferentes',tx:'Publicação com QoS 2 e assinatura com QoS 0: com que QoS o painel recebe?',num:0,un:['(número)'],ex:'Vale o menor.'}]};}},
+  ret:{desenha:cenaRT,estatico:true,anima:dt=>anRT(dt),grafs:[['ka','keep alive'],['co','código']],gdraw:{ka:gKA,co:gCodR},botao:botaoRT,popHTML:()=>'',textos:textoRT,
+    tabela:()=>tb('Para lembrar',[['mensagem retida','uma por tópico, a última'],['apagar a retida','publicar vazia, com reter'],['testamento','vai no CONNECT'],['é publicado','se cair sem DISCONNECT'],['prazo do broker','1,5 × keep alive']]),
+    ctx:['O que não se deve reter?','Comandos. Se “abrir o portão” ficar retido, o portão abre de novo cada vez que o aparelho religar. Retenha estados e medidas: ligado, desligado, 24 °C. Eles continuam verdadeiros até mudar.'],
+    dicas:()=>'',calc:()=>({t:'Prazo do broker',L:[ln('prazo = 1,5 × keep alive',H('')),ln(`com ${esc_()?'?':RT.K} s`,esc_()?'?':`1,5 × ${RT.K} = ${H(nf(1.5*RT.K,1).replace(',0','')+' s')}`),ln('sinais por hora',esc_()?'?':`3600 ÷ ${RT.K} = ${nf(3600/RT.K,0)}`)],p:'O prazo conta desde o último pacote que chegou, de qualquer tipo.'}),
+    roteiro(){return {nome:'Quem chega depois e quem cai',inicio(){zeraR();RT.ret=false;},passos:[
+      {t:'Sem reter',tx:'Ligue o aparelho, publique a temperatura sem reter e só depois ligue o painel.',ok:()=>RT.pn&&RT.n>0&&!RT.ve[TE_]},
+      {t:'Por que não sabe',tx:'Por que o painel não mostra a temperatura?',sel:['ela foi publicada antes de ele assinar','o tópico está errado','falta QoS 2'],ans:0},
+      {t:'Reter',tx:'Desligue o painel, publique a temperatura com reter e ligue o painel de novo.',ok:()=>RT.pn&&!!RT.ve[TE_]&&!!RT.g[TE_]},
+      {t:'O prazo',tx:'Com keep alive de 15 s, em quanto tempo o broker dá o aparelho por perdido?',num:22.5,un:['s'],ex:'1,5 × 15 = 22,5 s.'},
+      {t:'Cortar',tx:'Corte a energia do aparelho e espere o testamento.',ok:()=>RT.g[ES_]==='fora do ar'},
+      {t:'Quem publicou',tx:'Quem publicou “fora do ar”?',sel:['o broker, em nome do aparelho','o aparelho, antes de apagar','o painel'],ans:0}]};}},
+  pac:{desenha:cenaPK,estatico:true,grafs:[['ht','MQTT × HTTP'],['pr','primeiro byte']],gdraw:{ht:gHttp,pr:gPri},botao:botaoPK,popHTML:popPK,digita:digitaPK,age:pvA((k,v)=>digitaPK(k,v)),textos:textoPK,
+    tabela:()=>tb('Tipos de pacote',[['CONNECT · CONNACK','1 · 2'],['PUBLISH · PUBACK','3 · 4'],['PUBREC · PUBREL · PUBCOMP','5 · 6 · 7'],['SUBSCRIBE · SUBACK','8 · 9'],['PINGREQ · PINGRESP','12 · 13'],['DISCONNECT','14']]),
+    ctx:['O que o MQTT não protege?','O conteúdo. Tópico, mensagem e senha vão legíveis. Na rede de casa, para estudar, tudo bem. Fora dela, use TLS na porta 8883 e uma senha para cada aparelho.'],
+    dicas:()=>'',calc:()=>{const h=esc_(),a=utf(PK_.t).length,b=utf(PK_.m).length;return {t:'Tamanho do PUBLISH',L:[ln('tipo + quanto falta',h?'?':'1 + '+rl(2+a+b+(PK_.q?2:0)).length),ln('tamanho do tópico','2'),ln('tópico',h?'?':a+''),ln('número (só QoS 1 e 2)',h?'?':PK_.q?'2':'0'),ln('mensagem',h?'?':b+''),ln('total',h?'?':H(byt_(monP({...PK_,k:'PUBLISH'})).length+' bytes'))],p:'Letras acentuadas e o sinal ° ocupam 2 bytes cada.'};},
+    roteiro(){return {nome:'Dentro do pacote',inicio(){Object.assign(PK_,{k:'PUBLISH',t:'casa/sala/temp',m:'25.0',q:0,r:false,d:false,id:'esp32',ka:60,sen:false});},passos:[
+      {t:'Contar',tx:'Quantos bytes tem o PUBLISH de “25.0” em casa/sala/temp, com QoS 0? O tópico tem 14 letras.',num:22,un:['bytes'],ex:'1 + 1 + 2 + 14 + 4 = 22.'},
+      {t:'Com QoS 1',tx:'Mude para QoS 1 e veja o campo que aparece.',ok:()=>PK_.k==='PUBLISH'&&PK_.q===1},
+      {t:'O número',tx:'Para que serve o número da mensagem?',sel:['ligar a mensagem à confirmação','contar os aparelhos','dar prioridade'],ans:0},
+      {t:'Tópico curto',tx:'Troque o tópico por uma só letra.',ok:()=>PK_.t.length===1},
+      {t:'A senha',tx:'Abra o CONNECT com senha.',ok:()=>PK_.k==='CONNECT'&&PK_.sen},
+      {t:'Quem lê',tx:'Quem consegue ler essa senha, sem TLS?',sel:['qualquer um que capture a rede','só o broker','ninguém'],ans:0}]};}}};
+const CENA=()=>CENAS[S.cena];
+const cenaPP=()=>S.cena+(S.sub[S.cena]?'_'+S.sub[S.cena]:'');
+function cena(){CENA().desenha();}
+
+/* ---------- gráfico: abas e despacho ---------- */
+function grafico(){const c=CENA();$('.gbox').hidden=!c.grafs;if(!c.grafs)return;const L=c.grafs,cur=S.g[S.cena]||L[0][0],tk=cenaPP()+'|'+cur;
+  ['#gtabs','#ztabs'].forEach(id=>{const el=$(id);if(el.dataset.k!==tk){el.dataset.k=tk;el.innerHTML=L.map(([v,t])=>`<button data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('');}});
+  c.gdraw[cur]();
+  if(ZM.on)$('#zdica').textContent=c.estatico?'A figura acompanha os ajustes da cena.':'Passe o mouse sobre o gráfico para ler cada ponto, como com os cursores do osciloscópio.';}
+function entra(){fecha();ZM.on=true;ZM.mx=ZM.my=null;$('#zoom').hidden=false;grafico();$('#zx').focus();}
+function sai(){ZM.on=false;$('#zoom').hidden=true;grafico();}
+
+/* ---------- textos ---------- */
+const avisos=[];const av=(q,t)=>avisos.push([q?'q':'',t]);
+let ctxAberto=false,tabAberto=false;
+function textos(){avisos.length=0;let h,p;const c=CENA();
+  if(oc()){h='tarefa do desafio';p=S.congela?'O gráfico mostra o circuito com um valor escondido. Entre no gráfico e leia com o cursor o que a tarefa pede.':'Responda no painel do desafio. Os valores calculados ficam escondidos até você conferir; as medidas da cena e do gráfico continuam valendo.';}
+  else [h,p]=c.textos();
+  // tabela (opcional): c.tabela() devolve {t:título, L:[[rótulo, valor, destaque]]}; aparece fechada, como a pergunta de contexto
+  const tb=c.tabela?c.tabela():null,tt=tb?`<details data-k="tab"${tabAberto?' open':''}><summary>${tb.t}</summary><table>${tb.L.filter(Boolean).map(r=>`<tr><td>${r[0]}</td><td${r[2]?' class="h"':''}>${r[1]}</td></tr>`).join('')}</table></details>`:'';
+  const ch=tt+`<details data-k="ctx"${ctxAberto?' open':''}><summary>${c.ctx[0]}</summary>${c.ctx[1]}</details>`;
+  {const hh=ovT(h),pp=ovT(p);if($('#cap-h').innerHTML!==hh)$('#cap-h').innerHTML=hh;if($('#cap-p').dataset.h!==pp){$('#cap-p').innerHTML=pp;$('#cap-p').dataset.h=pp;}}
+  const ah=ovH((oc()?[]:avisos).map(([q,t])=>`<li class="${q}">${t}</li>`).join(''));if($('#av').innerHTML!==ah)$('#av').innerHTML=ah;
+  if($('#ctx').dataset.h!==ch){$('#ctx').innerHTML=ovH(ch);$('#ctx').dataset.h=ch;}}
+
+/* ---------- ajustes do componente ---------- */
+// valores ajustáveis: 'OBJ.campo': [objeto, campo, lista, formato]; depois de mudar, refaz(objeto) recomeça o trecho atual com os valores novos
+const PK={};
+function refaz(o){}
+function popHTML(k){return CENA().popHTML(k)||topo('','');}
+const travado=()=>!!(S.des&&!S.des.done&&!S.des.last&&!(S.des.items[S.des.k]||{}).livre);
+function abre(k){if(travado()){const sp=$('#hint span');if(sp)sp.textContent='durante a tarefa, responda no painel do desafio';return;}
+  if(k.startsWith('pk:')){const p=k.split(':'),[o,f,L]=PK[p[1]];o[f]=L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+p[2])))];refaz(o);fecha();atualiza();return;}
+  if(k.startsWith('b:')&&CENA().botao){fecha();CENA().botao(k.slice(2));atualiza();return;}
+  if((CENA().troca||[]).includes(k)){alterna(k);return;}
+  const pop=$('#pop');SEL={k};pop.innerHTML=ovH(popHTML(k));pop.hidden=false;posiciona();}
+function fecha(){$('#pop').hidden=true;SEL=null;}
+function posiciona(){const pop=$('#pop'),rs=HIT.filter(r=>casa(SEL,r));if(!rs.length){fecha();return;}const cv=$('#cir').getBoundingClientRect(),r=rs[0];
+  const rx=cv.left+TR.ox+r.x*TR.k,ry=cv.top+TR.oy+r.y*TR.k,rw=r.w*TR.k,rh=r.h*TR.k,pw=pop.offsetWidth,ph=pop.offsetHeight;
+  let left=rx+rw+14,top=ry+rh/2-ph/2;if(left+pw>innerWidth-8){left=rx-pw-14;if(left<8){left=rx+rw/2-pw/2;top=ry+rh+12;if(top+ph>innerHeight-8)top=ry-ph-12;}}
+  pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,left))+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,top))+'px';}
+function redesenhaPop(){if(SEL)$('#pop').innerHTML=ovH(popHTML(SEL.k));}
+// o range continua vivo durante o arrasto: troca só os outros blocos do popover
+function remendaPop(){const pop=$('#pop'),t=document.createElement('div');t.innerHTML=ovH(popHTML(SEL.k));const a=[...pop.children],b=[...t.children];if(a.length!==b.length){redesenhaPop();return;}
+  a.forEach((el,k)=>{if(!el.querySelector('input[type=range]'))el.replaceWith(b[k]);});}
+function alterna(k){if(travado())return;CENA().alterna(k);atualiza();redesenhaPop();}
+function age(a,v,d,k){
+  if(a==='fecha'){fecha();cena();return;}
+  if(a==='ld'||a==='lv'){const [o,f,L]=PK[k];o[f]=a==='lv'?L[+v]:L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+d)))];refaz(o);}
+  else if(a==='set'){const [o,f]=PK[k];o[f]=+v;refaz(o);}
+  else if(CENA().age)CENA().age(a,v,d,k);
+  atualiza();if(a==='lv'){remendaPop();return;}redesenhaPop();}
+
+/* ---------- as contas (botão τ) ---------- */
+const ln=(a,b)=>`${a}${b?`  <span class="c">${b}</span>`:''}`,H=t=>`<span class="h">${t}</span>`;
+function calcula(){if(oc()){$('#calc-h').textContent='Durante o desafio';$('#calc-c').innerHTML='<p>As contas ficam escondidas até você conferir a resposta da tarefa.</p>';return;}
+  const c=CENA().calc();$('#calc-h').textContent=c.t;$('#calc-c').innerHTML=ovH(`<div class="conta">${c.L.join('\n')}</div><p class="s">${c.p}</p>`);}
+
+/* ---------- passo a passo ---------- */
+// cada cena (e cada subaba) tem um roteiro; os números ficam congelados no início
+let PP=null;
+function roteiro(){return CENA().roteiro();}
+function passoInicia(){const R=roteiro();if(R.inicio)R.inicio();PP={cena:cenaPP(),nome:R.nome,passos:R.passos,i:0,errs:0,fb:null,done:false};fecha();atualiza();desenhaPasso();}
+const passoAtual=()=>PP&&!PP.done?PP.passos[PP.i]:null;
+function passoAvanca(ex){PP.fb={ok:true,t:ex||'Certo.'};PP.i++;if(PP.i>=PP.passos.length)PP.done=true;}
+function passoTick(){const p=passoAtual();if(!p||PP.cena!==cenaPP())return;if(p.ok&&p.ok()){passoAvanca(p.ex);if(!$('#passp').hidden)desenhaPasso();}}
+function passoConfere(){const p=passoAtual();if(!p)return;
+  if(p.num!==undefined){const v=parseNum($('#pp-v').value)*UM[$('#pp-u').value];if(isFinite(v)&&Math.abs(v-p.num)<=Math.abs(p.num)*.03)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Confira a conta, as unidades e os prefixos.'};}}
+  else if(p.sel){const v=$('#pp-s').value;if(v!==''&&+v===p.ans)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Não é essa. Releia o passo.'};}}
+  desenhaPasso();}
+function passoHTML(){if(!PP||PP.cena!==cenaPP())return `<p class="task">O passo a passo resolve o circuito que está aberto, uma conta de cada vez, e pede as manobras na cena. Ele começa com valores próprios. Para outro circuito, escolha-o na cena antes de começar.</p><button class="bt" data-a="ppNovo">começar com este circuito</button>`;
+  let h=`<p class="nota">${PP.nome} · erros: ${PP.errs}</p><ol class="passos">${PP.passos.map((p,i)=>`<li class="${PP.done||i<PP.i?'feito':i===PP.i?'agora':''}">${p.t}</li>`).join('')}</ol>`;
+  if(PP.fb)h+=`<p class="fb ${PP.fb.ok?'ok':'no'}">${PP.fb.t}</p>`;
+  if(PP.done)return h+`<p class="task">Roteiro concluído com ${PP.errs} erro${PP.errs===1?'':'s'}.</p><button class="bt" data-a="ppNovo">recomeçar</button>`;
+  const p=PP.passos[PP.i];h+=`<h3>${PP.i+1}. ${p.t}</h3><p class="task">${p.tx}</p>`;
+  if(p.num!==undefined)h+=`<div class="fld"><span>valor</span><span><input id="pp-v" inputmode="decimal" autocomplete="off"> <select id="pp-u">${p.un.map(u=>`<option>${u}</option>`).join('')}</select></span></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else if(p.sel)h+=`<div class="fld"><span>resposta</span><select id="pp-s"><option value="">escolha…</option>${p.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else h+='<p class="nota">Faça isso na cena; o passo avança sozinho.</p>';
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="ppNovo">recomeçar</button></p>';}
+function desenhaPasso(){const a=document.activeElement,keep=a&&a.id==='pp-v'?a.value:null;$('#pass-c').innerHTML=ovH(passoHTML());const i=$('#pp-v');if(i){if(keep!==null)i.value=keep;i.focus();}}
+
+
+/* ---------- desafio ---------- */
+// tarefa: {title, tab, setup(), text, fields:[{label,units}|{label,sel}], check(a)→[{name,ok,msg}], ans()}
+/* ---------- desafio ---------- */
+const dentro_=(a,b,tol)=>isFinite(a)&&(b===0?Math.abs(a)<1e-9:Math.abs(a/b-1)<=tol);
+const cr=(name,ok,msg)=>({name,ok:!!ok,msg});
+const mistura=L=>{const a=L.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const uni=L=>L.filter((x,i)=>L.indexOf(x)===i);
+const TAREFAS={
+  filtro(){const f=pick(['casa/+/temp','casa/#','+/linha1/#','casa/sala/+','+/+/temp','fabrica/+/temp']);const L=['casa/sala/temp','casa/cozinha/luz','casa/quarto/cama/luz','fabrica/linha1/temp','fabrica/linha1/motor/rpm','fabrica/linha2/temp','rua/chuva','casa/sala/temp/max','Casa/sala/temp'],s=mistura(L.filter(t=>bate(f,t))),n=mistura(L.filter(t=>!bate(f,t)));const c=s[0],op=mistura([c,...n.slice(0,3)]),op2=mistura([n[3],...s.slice(0,2)]);
+    return {title:'O que o filtro pega',tab:'top',setup(){Object.assign(TP,{f:'casa/sala/temp',sel:1,ex:'casa/sala/temp/max'});},text:`Um aparelho assina ${f}. Qual destes tópicos ele recebe? E qual destes ele não recebe?`,fields:[{label:'recebe',sel:op},{label:'não recebe',sel:op2}],
+      check(a){return [cr('recebe',bate(f,op[a[0]]||''),'Compare nível por nível.'),cr('não recebe',a[1]>=0&&!bate(f,op2[a[1]]||'x'),'+ vale um nível; # vale o resto.')];},sol:[op.indexOf(c),op2.indexOf(n[3])],ans:()=>`Recebe ${c}; não recebe ${n[3]}.`};},
+  conta(){const p=pick([0,1,2]),s=pick([0,1,2]),q=Math.min(p,s),n=[1,2,4][p]+[1,2,4][q];return {title:'Contar os pacotes',tab:'qos',setup(){Object.assign(QS,{p,s,per:[],t:null,an:false});},text:`Uma mensagem é publicada com QoS ${p}, e o painel assinou com QoS ${s}. Com que QoS ele recebe, e quantos pacotes andam na rede ao todo, sem perdas?`,fields:[{label:'QoS',units:['(número)']},{label:'pacotes',units:['(número)']}],
+      check(a){return [cr('QoS',a[0]===q,'Vale o menor dos dois.'),cr('pacotes',a[1]===n,'1, 2 ou 4 em cada trecho.')];},sol:[q,n],ans:()=>`QoS ${q}; ${[1,2,4][p]} + ${[1,2,4][q]} = ${n} pacotes.`};},
+  perda(){const c=pick([[0,'o PUBLISH',0],[1,'o PUBLISH',1],[1,'o PUBACK',2],[2,'o PUBREC',1],[2,'o PUBCOMP',1]]),op=['perdida','entregue uma vez','repetida'],r=c[2];return {title:'Um pacote se perde',tab:'qos',setup(){Object.assign(QS,{p:c[0],s:c[0],per:[],t:null,an:false});},text:`Com QoS ${c[0]} nos dois lados, ${c[1]} entre o sensor e o broker se perde uma vez. Quantas vezes o painel recebe a mensagem, e como ela fica?`,fields:[{label:'vezes',units:['(número)']},{label:'fica',sel:op}],
+      check(a){return [cr('vezes',a[0]===r,'Veja quem deixou de ser avisado.'),cr('situação',a[1]===r,'Só o QoS 1 pode repetir; só o 0 pode perder.')];},sol:[r,r],ans:()=>`${r} vez${r===1?'':'es'}: ${op[r]}.`};},
+  preparo(){const K=pick([10,30,60]);return {title:'O painel que chega depois',tab:'ret',livre:true,setup(){zeraR();RT.ret=false;RT.lwt=false;RT.K=K;},text:`Deixe tudo pronto para que o painel, ligado por último, mostre a temperatura e o estado “no ar” assim que entrar. O aparelho deve ter testamento. Com keep alive de ${K} s, em quanto tempo o broker notaria uma queda?`,fields:[{label:'prazo',units:['s','min']}],
+      check(a){return [cr('temperatura',RT.pn&&RT.ve[TE_]&&RT.g[TE_],'Publique com reter e ligue o painel depois.'),cr('testamento',RT.ap&&RT.lwtA&&RT.ve[ES_]==='no ar','Escolha “com” antes de ligar o aparelho.'),cr('prazo',dentro_(a[0],1.5*K,.02),'1,5 × keep alive.')];},prep(){zeraR();RT.K=K;acao_('ap');acao_('pub');acao_('pn');},sol:[1.5*K],ans:()=>`Com testamento e reter: 1,5 × ${K} = ${nf(1.5*K,0)} s.`};},
+  tam(){const t=pick(['casa/luz','sala/temp','jardim/umid','linha1/rpm','t']),m=pick(['liga','25.0','1','1480','desliga']),q=pick([0,1]),n=4+t.length+m.length+(q?2:0);return {title:'Tamanho do PUBLISH',tab:'pac',setup(){Object.assign(PK_,{k:'PUBLISH',t:'casa/sala/temp',m:'25.0',q:0,r:false,d:false});},text:`Um aparelho publica “${m}” em ${t}, com QoS ${q}. Quantos bytes tem o pacote PUBLISH inteiro?`,fields:[{label:'tamanho',units:['bytes','(número)']}],
+      check(a){return [cr('bytes',a[0]===n,`1 de tipo, 1 de quanto falta, 2 do tamanho do tópico, tópico${q?', 2 do número':''} e mensagem.`)];},sol:[n],ans:()=>`1 + 1 + 2 + ${t.length}${q?' + 2':''} + ${m.length} = ${n}.`};}};
+const ORDEM=['filtro','conta','perda','preparo','tam'];
+const DES_INTRO='Cinco tarefas por rodada: o que um filtro pega, contar pacotes, o efeito de uma perda, preparar a rede para quem chega depois (a cena fica livre) e o tamanho de um pacote.';
+function limpaDes(){S.congela=false;}
+function novaRodada(){S.des={items:ORDEM.map(k=>TAREFAS[k]()),k:0,res:[],last:null,done:false};carregaTarefa();}
+function carregaTarefa(){const t=S.des.items[S.des.k];fecha();limpaDes();t.setup();S.cena=t.tab;atualiza();}
+function desHTML(){const D=S.des;if(!D)return `<p class="task">${DES_INTRO}</p><button class="bt" data-a="desNovo">começar a rodada</button>`;
+  const N_=D.items.length,ok=D.res.filter(Boolean).length;let h=`<div class="placar"><span>tarefa ${Math.min(D.k+1,N_)} de ${N_}</span><span>acertos: ${ok}</span></div>`;
+  if(D.done)return h+`<p class="task">Rodada concluída: ${ok} de ${N_}.</p><button class="bt" data-a="desNovo">nova rodada</button><button class="bt" data-a="desSai">sair do desafio</button>`;
+  const t=D.items[D.k];h+=`<h3>${t.title}</h3><p class="task">${t.text}</p>`;
+  if(!D.last)h+=t.fields.map((f,i)=>`<div class="fld"><span>${f.label}</span>${f.sel?`<select id="df-${i}"><option value="">escolha…</option>${f.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select>`:`<span><input id="df-${i}" inputmode="decimal" autocomplete="off"> <select id="du-${i}">${f.units.map(u=>`<option>${u}</option>`).join('')}</select></span>`}</div>`).join('')+'<button class="bt" data-a="desConf">conferir</button>';
+  else h+=D.last.map(c=>`<div class="crit ${c.ok?'ok':'no'}"><span class="ic">${c.ok?'✓':'✗'}</span><span><b>${c.name}</b>${c.ok?'':' · '+c.msg}</span></div>`).join('')+`<p class="nota">${t.ans()}</p><button class="bt" data-a="desProx">${D.k<N_-1?'próxima tarefa':'ver o resultado'}</button>`;
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="desSai">sair do desafio</button></p>';}
+function desenhaDes(){$('#des-c').innerHTML=ovH(desHTML());}
+
+/* ---------- laço principal ---------- */
+// o gráfico é percorrido em cerca de 6 s, qualquer que seja a constante de tempo; "tempo real" só em janelas de 1 s ou mais
+function janela(){const c=CENA();return c.janela?c.janela():1;}
+function subtabs(){const el=$('#subtabs'),c=CENA(),t=travado();let h='';
+  if(!t&&c.sub)h=c.sub().map(x=>x==='|'?'<span class="sep"></span>':`<button data-s="${x[0]}" data-v="${x[1]}" aria-pressed="${!!x[3]}">${x[2]}</button>`).join('');
+  el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
+function dicas(){const c=CENA(),t=travado();let hb='';
+  if(!t&&c.dicas)hb=c.dicas();
+  if(!c.estatico&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':hb?'atalhos:':''}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+function atualiza(){C=cores();subtabs();cena();grafico();textos();dicas();
+  document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
+  passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}
+let tAnt=performance.now(),acT=0;
+// só redesenha quando o tempo corre; nas cenas estáticas, quem redesenha são os eventos (clique, ajuste, hover)
+function quadro(now){dtR=Math.min(.05,Math.max(0,(now-tAnt)/1000));tAnt=now;const c=CENA();
+  const roda=!S.pausa&&!S.congela&&!c.estatico&&!!c.avanca;
+  if(roda){const W=janela(),rate=S.real&&W>=1?1:W/6;c.avanca(rate*dtR);}
+  const extra=c.anima&&c.anima(dtR);
+  if(roda||extra){C=cores();cena();grafico();acT+=dtR;if(acT>.15){acT=0;textos();dicas();passoTick();}}
+  requestAnimationFrame(quadro);}
+const cv=$('#cir');
+const sob=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-TR.ox)/TR.k,y=(e.clientY-r.top-TR.oy)/TR.k;return HIT.find(h=>x>=h.x-4&&x<=h.x+h.w+4&&y>=h.y-4&&y<=h.y+h.h+4)||null;};
+cv.addEventListener('mousemove',e=>{const h0=sob(e),c_=CENA(),dr=!!(h0&&c_.arrasta&&c_.arrasta(h0.k,null)),h=dr?null:h0,mud=(h&&h.k)!==(HOV&&HOV.k);HOV=h;cv.style.cursor=travado()?'default':dr?'grab':h?'pointer':'default';if(mud)cena();});
+cv.addEventListener('mouseleave',()=>{if(HOV){HOV=null;cena();}});
+cv.addEventListener('click',e=>{const h=sob(e);if(!h){fecha();cena();return;}if(SEL&&casa(SEL,h)){fecha();cena();return;}if(CENA().arrasta&&CENA().arrasta(h.k,null)){cena();return;}abre(h.k);cena();});
+$('#ctx').addEventListener('toggle',e=>{if(e.target.dataset.k==='tab')tabAberto=e.target.open;else ctxAberto=e.target.open;},true);
+$('#subtabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b||travado())return;const c=CENA();if(c.subAge)c.subAge(b.dataset.s,b.dataset.v);
+  fecha();$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#hint').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='pausa')S.pausa=!S.pausa;else if(a==='real')S.real=!S.real;
+  else if(!travado()){const c=CENA();if(c.acao)c.acao(a,b);fecha();}
+  $('#hint').dataset.h='';atualiza();redesenhaPop();});
+const pop=$('#pop');
+pop.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)age(b.dataset.a,b.dataset.v,b.dataset.d,b.dataset.k);});
+pop.addEventListener('change',e=>{const t=e.target;if(t.matches('select[data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+pop.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[type=text]')){e.preventDefault();fecha();atualiza();}});
+pop.addEventListener('input',e=>{const t=e.target;if(t.matches('input[type=text][data-k]')){CENA().digita(t.dataset.k,t.value);atualiza();return;}if(t.matches('input[type=range][data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+document.addEventListener('pointerdown',e=>{if(pop.hidden)return;if(pop.contains(e.target)||e.target===cv)return;fecha();cena();});
+$('#cenas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.des&&!S.des.done)return;fecha();S.cena=b.dataset.v;$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#desp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const D=S.des;
+  if(b.dataset.a==='desNovo')novaRodada();
+  else if(b.dataset.a==='desSai'){S.des=null;limpaDes();fecha();}
+  else if(b.dataset.a==='desConf'){const t=D.items[D.k],a=t.fields.map((f,i)=>f.sel?($('#df-'+i).value===''?-1:+$('#df-'+i).value):parseNum($('#df-'+i).value)*UM[$('#du-'+i).value]);
+    const cr=t.check(a);D.res[D.k]=cr.every(c=>c.ok);D.last=cr;}
+  else if(b.dataset.a==='desProx'){if(D.k<D.items.length-1){D.k++;D.last=null;carregaTarefa();}else{D.done=true;limpaDes();}}
+  $('#hint').dataset.h='';atualiza();desenhaDes();});
+$('#passp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ppNovo')passoInicia();else if(b.dataset.a==='ppConf')passoConfere();});
+$('#passp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,select')){e.preventDefault();passoConfere();}});
+const GAV={help:['#helpb','#help-x'],calcp:['#calcb','#calc-x'],desp:['#desb','#des-x'],passp:['#passb','#pass-x']};
+function gaveta(id,abrir){Object.keys(GAV).forEach(x=>{const on=x===id&&abrir;$('#'+x).hidden=!on;$(GAV[x][0]).setAttribute('aria-expanded',String(on));});
+  if(abrir){fecha();if(id==='calcp')calcula();if(id==='desp')desenhaDes();if(id==='passp')desenhaPasso();$(GAV[id][1]).focus();}}
+Object.entries(GAV).forEach(([id,[b,x]])=>{$(b).addEventListener('click',()=>gaveta(id,$('#'+id).hidden));$(x).addEventListener('click',()=>gaveta(id,false));});
+['#gtabs','#ztabs'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;S.g[S.cena]=b.dataset.v;grafico();dicas();}));
+$('#entrar').addEventListener('click',entra);$('#gr').addEventListener('click',entra);$('#zx').addEventListener('click',sai);
+const zg=$('#zg'),zpos=e=>{const r=zg.getBoundingClientRect();ZM.mx=(e.clientX-r.left-ZT.ox)/ZT.k;ZM.my=(e.clientY-r.top-ZT.oy)/ZT.k;};
+zg.addEventListener('pointermove',e=>{zpos(e);grafico();});
+zg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){ZM.mx=ZM.my=null;grafico();}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden){fecha();cena();}else if(Object.keys(GAV).some(x=>!$('#'+x).hidden))gaveta('',false);else if(ZM.on)sai();});
+$('#fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});});
+document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'sair da tela cheia':'tela cheia';setTimeout(atualiza,50);});
+$('#tema').addEventListener('click',()=>{const f=!tema();document.documentElement.className=f?'fosforo':'papel';try{localStorage.setItem(CHAVE_TEMA,f?'fosforo':'papel');}catch(e){}atualiza();});
+addEventListener('resize',()=>{atualiza();if(SEL)posiciona();});
+/* ---------- arrastar (opcional): CENA().arrasta(k,p) devolve true se o hit k se arrasta; p = ponto na cena, ou null só para perguntar ---------- */
+let arr=null;
+function arrasta(e){const r=cv.getBoundingClientRect();CENA().arrasta(arr,{x:(e.clientX-r.left-TR.ox)/TR.k,y:(e.clientY-r.top-TR.oy)/TR.k});fecha();atualiza();}
+cv.addEventListener('pointerdown',e=>{const h=sob(e),c=CENA();if(!h||!c.arrasta||!c.arrasta(h.k,null)||travado())return;arr=h.k;try{cv.setPointerCapture(e.pointerId);}catch(_){}arrasta(e);e.preventDefault();});
+cv.addEventListener('pointermove',e=>{if(arr)arrasta(e);});
+['pointerup','pointercancel'].forEach(v=>cv.addEventListener(v,()=>{if(arr&&CENA().solta){CENA().solta(arr);atualiza();}arr=null;}));
+atualiza();requestAnimationFrame(quadro);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(atualiza);
+</script>
+</body>
+</html>

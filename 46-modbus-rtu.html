@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modbus RTU</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Padrão dos simuladores: uma cena por circuito; cada componente abre os próprios ajustes ao ser clicado.
+   Temas papel e fósforo; coluna lateral com estado, avisos, contexto e gráfico; gavetas de ajuda, contas, passo a passo e desafio. */
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#8c8c8c;--line:#e4e4e4;--hot:#ff3d00;
+  --ft:'Instrument Serif',Georgia,'Times New Roman',serif;--fm:'DM Mono',ui-monospace,Menlo,Consolas,monospace}
+html.fosforo{color-scheme:dark;--bg:#020a04;--ink:#2fdc62;--mute:#1c9447;--line:#0f5a28;--hot:#c9ffd8;--ft:VT323,ui-monospace,monospace;--fm:VT323,ui-monospace,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--fm);display:flex;flex-direction:column;overflow:hidden}
+html.fosforo body{text-shadow:0 0 7px rgba(60,255,120,.55)}
+button,input,select{font:inherit;color:inherit;background:none}
+select{background:var(--bg)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between;padding:14px 20px 6px}
+h1{font:400 1.75rem/1 var(--ft);margin:0;letter-spacing:-.01em}
+/* link de volta para a página inicial dos simuladores */
+.volta{display:block;font-size:.76rem;color:var(--mute);text-decoration:none;margin-bottom:5px}.volta:hover{color:var(--ink)}html.fosforo .volta{font-size:1.05rem}
+html.fosforo h1{font-size:2rem;letter-spacing:.04em}
+.ctl{display:flex;gap:10px;align-items:center}
+.rb{width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);cursor:pointer;font-size:1.05rem;line-height:1;padding:0}
+.rb:hover,.rb[aria-expanded="true"]{background:var(--ink);color:var(--bg)}
+html.fosforo .rb{border-radius:0;font-size:1.4rem}
+.lk{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.lk:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .ctl{font-size:1.3rem}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,440px);overflow:hidden;border-top:1px solid var(--line)}
+.stage{min-width:0;min-height:0;position:relative}
+#cir{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+html.fosforo .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+.hint{position:absolute;left:20px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:.82rem;color:var(--mute);z-index:2}
+.hint button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.hint button:hover{color:var(--ink);border-color:var(--ink)}
+html.fosforo .hint{font-size:1.15rem}
+footer{display:flex;flex-direction:column;gap:14px;padding:12px 20px 18px;border-left:1px solid var(--line);overflow-y:auto;min-height:0}
+.ctx{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:.84rem;line-height:1.42;color:var(--mute)}
+.ctx summary{cursor:pointer;color:var(--ink);font-weight:500;list-style:none}.ctx summary::-webkit-details-marker{display:none}.ctx summary::before{content:'+ ';color:var(--mute)}.ctx details[open] summary::before{content:'− '}.ctx details[open] summary{margin-bottom:4px}
+html.fosforo .ctx{font-size:1.18rem;line-height:1.1}
+.ctx details+details{margin-top:8px}.ctx table{width:100%;border-collapse:collapse;margin-top:4px}.ctx td{padding:3px 0;border-bottom:1px dotted var(--line);vertical-align:top}.ctx td+td{text-align:right;color:var(--ink);padding-left:10px;white-space:nowrap}.ctx td.h{color:var(--hot)}
+.cap{min-width:0;padding-top:6px}
+.cap h2{font:400 2.1rem/1.05 var(--ft);margin:0;letter-spacing:-.015em}
+.cap p{font:400 .9rem/1.5 var(--fm);margin:8px 0 0;max-width:56ch;text-wrap:pretty}
+html.fosforo .cap h2{font-size:2.4rem;letter-spacing:.03em}html.fosforo .cap p{font-style:normal;font-size:1.4rem;line-height:1.05}
+#av{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;max-width:52ch;font-size:.85rem;line-height:1.35}
+#av li{padding-left:14px;position:relative;color:var(--mute)}
+#av li::before{content:"";position:absolute;left:0;top:.5em;width:6px;height:6px;background:currentColor}
+#av li.q{color:var(--hot)}
+html.fosforo #av{font-size:1.2rem;line-height:1.05}
+.gbox[hidden]{display:none}
+.gbox{min-width:0;border-top:1px solid var(--line);padding-top:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;font-size:.92rem}
+.tabs button{border:0;border-bottom:1px solid transparent;padding:2px 0;cursor:pointer;color:var(--mute)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+html.fosforo .tabs{font-size:1.3rem}
+#gleg{font:400 .8rem/1.45 var(--fm);color:var(--mute);margin:6px 0 2px;min-height:2.5em}
+html.fosforo #gleg{font-style:normal;font-size:1.2rem;line-height:1.05}
+#gr{display:block;width:100%;cursor:zoom-in}
+.gtop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+html.fosforo .gtop .lk{font-size:1.3rem}
+#zoom{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:16px 22px 14px}
+#zoom[hidden]{display:none}
+.zh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#zoom .tabs{font-size:1.05rem}html.fosforo #zoom .tabs{font-size:1.45rem}
+#zleg{font:400 .95rem/1.45 var(--fm);color:var(--mute);margin:8px 0 4px;max-width:80ch}
+html.fosforo #zleg{font-style:normal;font-size:1.45rem;line-height:1.05}
+.zc{flex:1;min-height:0;position:relative}
+#zg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+html.fosforo #zoom .zc::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}
+/* ajustes do componente */
+.pop{position:fixed;z-index:8;background:var(--bg);border:1px solid var(--ink);padding:12px 16px 14px;width:310px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+html.fosforo .pop{border-radius:0;box-shadow:0 0 0 1px var(--line),0 0 24px rgba(47,220,98,.15)}
+.pop[hidden]{display:none}
+.pop .ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.pop h3{font:400 1.55rem/1.05 var(--ft);margin:0}
+html.fosforo .pop h3{font-size:1.8rem}
+.pop small{display:block;color:var(--mute);font-size:.78rem;margin-bottom:4px}
+html.fosforo .pop small{font-size:1.1rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.row>span:first-child{color:var(--mute);white-space:nowrap}
+html.fosforo .row{font-size:1.25rem}
+.seg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:flex-end}
+.seg button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
+.seg button:hover{color:var(--ink);border-color:var(--ink)}
+.seg button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+.row select{border:0;border-bottom:1px solid var(--ink);padding:2px 0;text-align:right;border-radius:0;max-width:190px}
+.stp{display:flex;align-items:center;gap:8px}
+.stp button{border:1px solid var(--line);width:26px;height:24px;padding:0;cursor:pointer;line-height:1}
+.stp button:hover:not(:disabled){border-color:var(--ink)}
+.stp button:disabled{opacity:.3;cursor:default}
+.stp b{font-weight:400;min-width:4.6em;text-align:center}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--hot)}
+.row .val{min-width:4.6em;text-align:right;white-space:nowrap}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.pre button{border:1px solid var(--line);padding:3px 9px;border-radius:999px;cursor:pointer;font-size:.82rem;color:var(--mute)}
+.pre button:hover{border-color:var(--ink);color:var(--ink)}
+.pre button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+html.fosforo .pre button{border-radius:0;font-size:1.15rem}
+.nota{color:var(--mute);font-size:.8rem;line-height:1.35;margin:8px 0 0}
+html.fosforo .nota{font-size:1.15rem;line-height:1.05}
+/* painéis laterais: ajuda e cálculo */
+.dw{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);z-index:9;background:var(--bg);border-left:1px solid var(--ink);padding:20px 24px 40px;overflow:auto}
+.dw[hidden]{display:none}
+.dw .hh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.dw small{color:var(--mute);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.dw h2{font:400 2rem/1.05 var(--ft);margin:2px 0 0}
+.dw h3{font:500 1.25rem/1.2 var(--ft);margin:18px 0 6px}
+.dw p{font:400 1.1rem/1.45 var(--ft);margin:0 0 12px}
+.dw p.s{color:var(--mute);font-size:.95rem}
+html.fosforo .dw p{font-size:1.32rem;line-height:1.12}html.fosforo .dw h3{font-size:1.5rem}
+.conta{white-space:pre-wrap;font-size:.95rem;line-height:1.55;margin:10px 0 16px}
+.conta .c{color:var(--mute)}
+.conta .h{color:var(--hot)}
+html.fosforo .conta{font-size:1.3rem;line-height:1.15}
+#alvo{width:4em;border:0;border-bottom:1px solid var(--ink);text-align:center;border-radius:0;padding:2px 0}
+#usar{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%}
+#usar:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+#usar:disabled{opacity:.3;cursor:default}
+@media (max-width:1080px){
+  body{overflow:auto;height:auto;min-height:100%}
+  .workspace{display:block;overflow:visible}
+  .stage{height:64vh;min-height:360px}
+  footer{border-left:0;border-top:1px solid var(--line);overflow:visible;display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,520px);gap:14px 28px}
+  .gbox{border-top:0;padding-top:0}
+}
+@media (max-width:760px){
+  footer{grid-template-columns:1fr}
+  .hint{bottom:2px}
+}
+
+.cenas{position:absolute;left:20px;top:6px;z-index:2;font-size:.92rem}
+html.fosforo .cenas{font-size:1.3rem}
+.subtabs{position:absolute;left:20px;top:36px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.subtabs[hidden]{display:none}
+.subtabs button{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;color:var(--mute);cursor:pointer;background:var(--bg)}
+.subtabs button:hover{border-color:var(--ink);color:var(--ink)}
+.subtabs button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+.subtabs .sep{width:1px;height:14px;background:var(--line);margin:0 2px}
+html.fosforo .subtabs{top:42px}
+html.fosforo .subtabs button{border-radius:0;font-size:1.12rem}
+#desb[aria-expanded="true"]{color:var(--hot);border-color:var(--hot)}
+.task{font:400 1.1rem/1.45 var(--ft);margin:6px 0 10px}
+html.fosforo .task{font-size:1.32rem;line-height:1.12}
+.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:.88rem}
+.fld>span{color:var(--mute)}
+.fld select,.fld input{border:0;border-bottom:1px solid var(--ink);padding:2px 0;border-radius:0;max-width:230px;text-align:right}
+.fld input{width:6em}
+#desp .fld select{max-width:300px}
+@media (min-width:1100px){#desp,#passp{width:clamp(370px,30.6vw,440px)}}
+html.fosforo .fld{font-size:1.25rem}
+.crit{display:flex;gap:8px;margin:6px 0;font-size:.88rem;line-height:1.35}
+.crit b{font-weight:500}
+.crit .ic{width:1em;flex:none}
+.crit.ok .ic{color:var(--ink)}.crit.no .ic,.crit.no b{color:var(--hot)}
+html.fosforo .crit{font-size:1.2rem;line-height:1.05}
+.dw .bt{border:1.5px solid var(--ink);padding:8px 14px;cursor:pointer;width:100%;margin-top:10px}
+.dw .bt:hover{background:var(--ink);color:var(--bg)}
+.placar{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem;margin:6px 0}
+html.fosforo .placar{font-size:1.2rem}
+#gt{font:600 .78rem/1 var(--fm);color:var(--mute);letter-spacing:.08em;text-transform:uppercase;margin:4px 0 0}
+html.fosforo #gt{font-size:1.1rem}
+
+.passos{margin:8px 0 12px;padding-left:1.4em;font-size:.84rem;color:var(--mute);line-height:1.5}
+.passos li.feito{color:var(--ink)}.passos li.feito::marker{content:'✓ '}
+.passos li.agora{color:var(--hot)}
+html.fosforo .passos{font-size:1.15rem;line-height:1.1}
+.fb{font-size:.9rem;margin:6px 0;padding-left:10px;border-left:2px solid var(--ink)}
+.fb.no{color:var(--hot);border-color:var(--hot)}
+html.fosforo .fb{font-size:1.25rem}
+@media (max-width:760px){.stage{overflow-x:auto;overflow-y:hidden}#cir{right:auto}.cenas{position:sticky;left:0;top:0;padding:6px 20px 0;width:max-content;max-width:100vw}}
+.ov,.ovg{position:relative}.ov[data-ob]{text-decoration:none}.ovg[data-ob]{border-top:0;padding-top:0}.ov[data-ob]::before,.ovg[data-ob]::before{content:'';position:absolute;left:.07em;right:.07em;top:var(--ot);border-top:1px solid currentColor;pointer-events:none}.ovg[data-ob]::before{left:0;right:0}.ovg{border-top:1px solid currentColor;padding-top:3px}.ov{text-decoration:overline;text-decoration-thickness:1px;text-underline-offset:0;margin:0 .04em}
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl"><a class="volta" href="index.html">← simuladores</a><h1>Modbus RTU</h1></div>
+  <div class="ctl">
+    <button class="lk" id="passb" aria-expanded="false" aria-controls="passp">passo a passo</button>
+    <button class="lk" id="desb" aria-expanded="false" aria-controls="desp">desafio</button>
+    <button class="rb" id="calcb" aria-expanded="false" aria-controls="calcp" title="As contas">0x</button>
+    <button class="rb" id="helpb" aria-expanded="false" aria-controls="help" title="Como funciona">?</button>
+    <button class="lk" id="fs">tela cheia</button>
+    <button class="lk" id="tema">fósforo</button>
+  </div>
+</header>
+<div class="workspace">
+<main class="stage" id="stage">
+  <nav class="tabs cenas" id="cenas" aria-label="circuito"><button data-v="per">pergunta e resposta</button><button data-v="val">valor nos registradores</button><button data-v="crc">CRC</button><button data-v="tmp">tempo na linha</button></nav>
+  <div class="subtabs" id="subtabs" hidden aria-label="modo do circuito"></div>
+  <canvas id="cir" role="img" aria-label="circuito"></canvas>
+  <div class="hint" id="hint"></div>
+</main>
+<footer>
+  <div class="cap"><h2 id="cap-h"></h2><p id="cap-p"></p><ul id="av"></ul><div class="ctx" id="ctx"></div></div>
+  <div class="gbox"><div class="gtop"><div class="tabs" id="gtabs"></div><button class="lk" id="entrar" title="Ver o gráfico em detalhe">entrar no gráfico ⤢</button></div><p id="gleg"></p><canvas id="gr" role="img" aria-label="gráfico"></canvas></div>
+</footer>
+</div>
+<section id="zoom" hidden aria-label="gráfico em detalhe">
+  <div class="zh"><div class="tabs" id="ztabs"></div><button class="rb" id="zx" title="Voltar ao circuito">−</button></div>
+  <p id="zleg"></p>
+  <div class="zc"><canvas id="zg" role="img" aria-label="gráfico em detalhe"></canvas></div>
+  <p class="nota" id="zdica"></p>
+</section>
+<div class="pop" id="pop" hidden role="dialog" aria-label="ajustes do componente"></div>
+<aside class="dw" id="calcp" hidden aria-label="As contas">
+  <div class="hh"><div><small>as contas</small><h2 id="calc-h">Carga</h2></div><button class="lk" id="calc-x">fechar</button></div>
+  <div id="calc-c"></div>
+</aside>
+<aside class="dw" id="passp" hidden aria-label="Passo a passo">
+  <div class="hh"><div><small>passo a passo</small><h2 id="pass-h">Uma conta de cada vez</h2></div><button class="lk" id="pass-x">fechar</button></div>
+  <div id="pass-c"></div>
+</aside>
+<aside class="dw" id="desp" hidden aria-label="Desafio">
+  <div class="hh"><div><small>desafio</small><h2>Cinco tarefas</h2></div><button class="lk" id="des-x">fechar</button></div>
+  <div id="des-c"></div>
+</aside>
+<aside class="dw" id="help" hidden aria-label="Como funciona">
+  <div class="hh"><div><small>como funciona</small><h2>Modbus RTU</h2></div><button class="lk" id="help-x">fechar</button></div>
+  <h3>Como usar</h3>
+  <p>Em “pergunta e resposta”, escolha endereço, função, início e quantidade ou valor, e envie. Clique num byte para ver o que ele diz, e na memória para mudar um valor. Em “valor nos registradores”, compare o tipo que o aparelho usa com o tipo que o mestre supõe. Em “CRC”, faça a conta um passo por vez e estrague um byte no receptor. Em “tempo na linha”, mude velocidade, quantidade e número de aparelhos. O botão 0x mostra as contas; o passo a passo e o desafio ficam no alto.</p>
+  <h3>O quadro</h3>
+  <p>Só o mestre começa. A pergunta leva endereço (1 a 247), função, dados e CRC. A resposta repete endereço e função. Exemplo: 01 03 00 00 00 02 C4 0B pede ao dispositivo 1 dois registradores, a partir do 0. O endereço 0 fala com todos, só para escrever, e ninguém responde.</p>
+  <h3>Funções e exceções</h3>
+  <p>01 lê bobinas, 03 lê registradores, 04 lê registradores de entrada, 05 escreve uma bobina, 06 escreve um registrador e 16 (0x10) escreve vários. Quando não pode atender, o dispositivo devolve a função mais 0x80 e um código: 1, função ilegal; 2, endereço ilegal; 3, valor ilegal. Exemplo: 01 83 02 C0 F1.</p>
+  <h3>Numeração</h3>
+  <p>Nos manuais, 40001 é o primeiro registrador e 00001 é a primeira bobina. No quadro, conta-se a partir de 0. Exemplo: 40108 → 107 → 00 6B.</p>
+  <h3>Valores</h3>
+  <p>Um registrador tem 16 bits. Negativos usam complemento de 2: −12 é 65 524, ou 0xFFF4. Casas decimais costumam vir como escala: 235 com escala 0,1 é 23,5. Inteiros de 32 bits e floats ocupam dois registradores, em ordem que varia com o fabricante.</p>
+  <h3>CRC</h3>
+  <p>São 16 bits calculados sobre todos os bytes anteriores, enviados com a parte baixa primeiro. Se não confere, o quadro é descartado em silêncio, e o mestre só percebe pelo tempo esgotado.</p>
+  <h3>Tempo</h3>
+  <p>Cada caractere tem 11 bits no formato padrão. Um silêncio de 3,5 caracteres separa os quadros, e uma pausa maior que 1,5 caractere no meio invalida o quadro. Exemplo: a 9 600 bits/s, 1,15 ms por caractere e 4,01 ms de silêncio.</p>
+  <h3>Simplificações</h3>
+  <p class="s">Cada dispositivo tem 16 registradores e 8 bobinas, e não aceita a função 04. As perguntas pedem no máximo 8 itens, contra 125 registradores ou 2000 bobinas na regra. A função 16 escreve até 4. O tempo de resposta do aparelho é fixo. Na aba do tempo, os caracteres de um quadro saem colados, exceto na pausa escolhida. No desafio, contas de tempo valem com até 2 % de diferença; as demais precisam do valor exato.</p>
+  <h3>Vocabulário</h3>
+  <p class="s">mestre (cliente) · dispositivo (servidor) · quadro · endereço · função · registrador · bobina · exceção · CRC · tempo esgotado · RTU · escala · complemento de 2 · ordem das palavras · varredura</p>
+</aside>
+<script>
+
+'use strict';
+/* ===== MODELO: troque o nome da chave do tema por simulador (ex.: 'tr-tema', 'ci-tema') ===== */
+// mesma chave da página inicial (index.html): o tema escolhido vale para todos os simuladores do site
+const CHAVE_TEMA='sim-tema';
+const $=s=>document.querySelector(s);
+const tema=()=>document.documentElement.classList.contains('fosforo');
+try{if(localStorage.getItem(CHAVE_TEMA)==='fosforo')document.documentElement.className='fosforo';}catch(e){}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const vir=s=>String(s).replace('.',',');
+const sig3=(x,n)=>vir(+x.toPrecision(n||3));
+function si(v,u,n){if(!isFinite(v))return '—';if(Math.abs(v)<1e-13)v=0;const a=Math.abs(v);const P=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+  let m=[1,''];if(a>0)m=P.find(p=>a>=p[0]*.99995)||P[P.length-1];return sig3(v/m[0],n||3)+' '+m[1]+u;}
+const fV=v=>!isFinite(v)?'—':Math.abs(v)<1e-4?'0,00 V':Math.abs(v)<.1?si(v,'V'):vir(Math.abs(v)<10?v.toFixed(2):Math.abs(v)<100?v.toFixed(1):v.toFixed(0))+' V';
+const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v,'H'),fQ=v=>si(v,'C'),fW=v=>si(v,'J'),fHz=v=>si(v,'Hz');
+const fR=r=>r===Infinity?'sem':si(r,'Ω');
+const fE=v=>vir(+v.toFixed(1))+' V';
+const pct=x=>vir(Math.round(x*100))+'%';
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'mΩ':1e-3,'MΩ':1e6,'(número)':1,'ns':1e-9,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
+  'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3,'°C':1,'LSB':1,'dB':1,'código':1,'níveis':1,'%':.01,'°':1,'dB':1,'(sem unidade)':1,'°C':1,'m/s':1,'cm':.01,'rpm':1,'bytes':1,'m':1};
+const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
+const nice=x=>{const e=10**Math.floor(Math.log10(x)),m=x/e;return (m<=1?1:m<=2?2:m<=5?5:10)*e;};
+
+/* ---------- listas de valores ---------- */
+const E12=[10,12,15,18,22,27,33,39,47,56,68,82];
+const RLIST=[10,100,1000,10000,100000].flatMap(d=>E12.map(m=>m*d)).filter(r=>r>=100).concat([1e6]);
+const CLIST=[1e-9,1e-8,1e-7,1e-6,1e-5,1e-4,1e-3].flatMap(d=>[1,2.2,4.7].map(m=>+(m*d).toPrecision(3)));
+const ELIST=[];for(let v=1;v<=30.001;v+=.5)ELIST.push(+v.toFixed(1));
+const FLIST=[.1,1,10,100,1000].flatMap(d=>[1,2,5].map(m=>+(m*d).toPrecision(3))).concat([10000]);
+const PWMF=[50,100,245,490,980,2000,5000,10000,20000,50000];
+const LLIST=[.01,.022,.047,.1,.22,.47,1];
+const RLR=[10,22,47,70,100,120,220,400,470,1000];
+const CPLIST=[1e-10,4.7e-10,1e-9,4.7e-9];
+const ACLIST=[1e-8,2.2e-8,4.7e-8,1e-7,2.2e-7,4.7e-7,1e-6,2e-6,2.2e-6,4.7e-6,1e-5,2.2e-5,4.7e-5,1e-4,2.2e-4,4.7e-4,1e-3];
+const ALLIST=[.001,.0022,.0047,.01,.015,.022,.047,.1,.22,.47];
+const VTLIST=[6.3,10,16,25,35,50,63,100];
+const ix=(L,v)=>{let b=0,bd=1e99;L.forEach((x,i)=>{const d=x>0&&v>0?Math.abs(Math.log(x/v)):Math.abs(x-v)*1e3;if(d<bd){bd=d;b=i;}});return b;};
+
+/* ---------- linha do tempo de um capacitor ---------- */
+// Cada manobra abre um trecho: vC tende a vf com constante tau a partir de v0. A corrente sai da fonte do trecho (vs) pelo R do trecho.
+const linha=()=>({t:0,segs:[],win:null,tEv:null});
+const vSeg=(s,t)=>s.tau===Infinity?s.v0:s.tau<=0?s.vf:s.vf+(s.v0-s.vf)*Math.exp(-(t-s.t0)/s.tau);
+const iSeg=(s,t)=>s.ifix!==undefined?s.ifix:s.R===Infinity?0:(s.vs-vSeg(s,t))/s.R;
+function segEm(o,t){const S_=o.segs;if(!S_.length)return null;let lo=0,hi=S_.length-1;if(t<S_[0].t0)return null;while(lo<hi){const m=(lo+hi+1)>>1;if(S_[m].t0<=t)lo=m;else hi=m-1;}return S_[lo];}
+const vEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?vSeg(s,Math.max(t,s.t0)):0;};
+const iEm=(o,t)=>{const s=segEm(o,t)||o.segs[0];return s?iSeg(s,Math.max(t,s.t0)):0;};
+function trecho(o,p,v0){const v=v0!==undefined?v0:vEm(o,o.t);const s=Object.assign({t0:o.t,v0:v},p);if(s.tau===Infinity)s.vf=v;
+  const L=o.segs;if(L.length&&L[L.length-1].t0>=o.t)L.pop();L.push(s);
+  if(L.length>6000){const lim=o.t-(o.win?o.win.W:0)*1.6;let n=0;while(n<L.length-2&&L[n+1].t0<lim)n++;if(n)L.splice(0,n);}}
+// manobra: nova janela se a anterior acabou ou se a escala mudou muito
+function manobra(o,W){if(!o.win||o.t>=o.win.t0+o.win.W)o.win={t0:o.t,W};o.tEv=o.t;}
+const desde=o=>o.tEv==null?0:o.t-o.tEv;
+
+/* ---------- desenho: base ---------- */
+function cores(){const f=tema();return {ink:f?'#2fdc62':'#111',mute:f?'#1c9447':'#8c8c8c',dim:f?'#0f5a28':'#d6d6d6',band:f?'#062312':'#f4f4f4',hot:f?'#c9ffd8':'#ff3d00',bg:f?'#020a04':'#fff',
+  carga:f?'rgba(201,255,216,':'rgba(255,61,0,',lamp:f?'#c9ffd8':'#ffc400',mono:f?'VT323,monospace':'"DM Mono",ui-monospace,monospace',text:f?'VT323,monospace':'"Instrument Serif",Georgia,serif',fs:f?1.28:1,f};}
+let C=cores();
+
+/* barra de negação: A̅ e (A · B)̅ viram barra desenhada (canvas) ou span com overline (HTML) */
+function ovPartes(s){const b=[],m=[],gr=[];for(const c of s){if(c==='\u0305'){const n=b.length;if(!n)continue;if(b[n-1]==='}'){const i=b.lastIndexOf('{');if(i>=0){b.splice(n-1,1);b.splice(i,1);m.splice(n-1,1);m.splice(i,1);gr.push([i,n-3]);}}else if(b[n-1]===')'){let d=0,i=n-1;for(;i>=0;i--){if(b[i]===')')d++;else if(b[i]==='('){d--;if(!d)break;}}if(i>=0)gr.push([i+1,n-2]);}else m[n-1]=1;}else b.push(c);}return {b,m,gr};}
+function ovTxt(g,s,x,y,maxw){const {b,m,gr}=ovPartes(s),t=b.join(''),W=g.measureText(t).width,al=g.textAlign,sc=maxw&&W>maxw?maxw/W:1;
+  const x0=al==='center'?x-W*sc/2:al==='right'||al==='end'?x-W*sc:x,hz=parseFloat(g.font)||12;g.save();g.translate(x0,y);g.scale(sc,1);g.textAlign='left';g.fillText(t,0,0);
+  g.strokeStyle=g.fillStyle;g.lineWidth=Math.max(1,hz/14);g.setLineDash([]);const yb=-hz*.56,gap=hz*.08,X=i=>g.measureText(t.slice(0,i)).width;
+  const traco=(i,j,yy)=>{g.beginPath();g.moveTo(X(i)+gap,yy);g.lineTo(X(j+1)-gap,yy);g.stroke();};
+  m.forEach((v,i)=>{if(v)traco(i,i,yb);});gr.forEach(([i,j])=>{const tem=m.slice(i,j+1).some(Boolean);traco(i,j,tem?yb-hz*.16:yb);});g.restore();}
+const ovEsc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function ovH(h){h=String(h);if(h.indexOf('\u0305')<0)return h;
+  h=h.replace(/(<option[^>]*>)([^<]*)(<\/option>)/g,(q,a,t,c)=>a+t.replace(/\{([^{}]*)\}\u0305/g,"$1'").replace(/\(([^()]*)\)\u0305/g,"($1)'").replace(/(\S)\u0305/g,"$1'")+c);
+  h=h.replace(/\{([^{}<>]*)\}\u0305/g,'<span class="ov">$1</span>');h=h.replace(/\(([^()<>]*)\)\u0305/g,(q,a)=>'(<span class="'+(a.indexOf('\u0305')>=0?'ovg':'ov')+'">'+a+'</span>)');return h.replace(/([^\s<>;])\u0305/g,'<span class="ov">$1</span>');}
+const ovT=t=>ovH(ovEsc(t));
+// barra no HTML presa à linha de base (não depende da altura da fonte nem do espaçamento entre linhas)
+const ovCx=document.createElement('canvas').getContext('2d');
+function ovFix(){document.querySelectorAll('.ov,.ovg').forEach(e=>{if(!e.getClientRects().length)return;const z=document.createElement('i');z.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline';e.appendChild(z);
+  const d=z.getBoundingClientRect().top-e.getClientRects()[0].top;z.remove();const cs=getComputedStyle(e),fz=parseFloat(cs.fontSize)||14;ovCx.font=`${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const cap=ovCx.measureText('H').actualBoundingBoxAscent||fz*.7,gap=Math.max(1.5,fz*.09),extra=e.classList.contains('ovg')?Math.max(3,fz*.16):0;
+  e.style.setProperty('--ot',(d-cap-gap-extra)+'px');e.dataset.ob='1';});}
+{let pend=0;const ob=new MutationObserver(()=>agenda()),liga=()=>ob.observe(document.body,{childList:true,subtree:true,characterData:true}),
+  agenda=()=>{if(pend)return;pend=1;requestAnimationFrame(()=>{pend=0;ob.disconnect();ovFix();ob.takeRecords();liga();});};
+  liga();document.addEventListener('toggle',agenda,true);document.addEventListener('click',()=>setTimeout(agenda,30),true);addEventListener('resize',agenda);if(document.fonts){document.fonts.addEventListener('loadingdone',agenda);document.fonts.ready.then(agenda);}agenda();}
+function mk(g){return {
+  T:(s,x,y,sz,col,al,f,maxw)=>{g.font=`${sz*C.fs}px ${f||C.mono}`;g.fillStyle=col||C.ink;g.textAlign=al||'center';g.textBaseline='middle';if(String(s).indexOf('\u0305')>=0){ovTxt(g,String(s),x,y,maxw);return;}if(maxw){const w=g.measureText(s).width;if(w>maxw){g.save();g.translate(x,y);g.scale(maxw/w,1);g.fillText(s,0,0);g.restore();return;}}g.fillText(s,x,y);},
+  L:(p,col,lw,dash)=>{g.strokeStyle=col;g.lineWidth=lw||1.6;g.setLineDash(dash||[]);g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.setLineDash([]);},
+  P:(x,y,r,col)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=col;g.fill();},
+  B:(x,y,w,h)=>{g.fillStyle=C.bg;g.fillRect(x,y,w,h);}};}
+function prep(cv,vw,vh){const w=cv.getBoundingClientRect().width||600,k=Math.min(1.2,w/vw),h=Math.round(vh*k),d=Math.min(2,devicePixelRatio||1);cv.style.height=h+'px';
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  const g=cv.getContext('2d');g.setTransform(d*k,0,0,d*k,(w-vw*k)/2*d,0);g.fillStyle=C.bg;g.fillRect(-2000,-10,6000,4000);return g;}
+let HIT=[],TR={k:1,ox:0,oy:0},HOV=null,SEL=null;
+function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas').offsetHeight||24)+(sub&&!sub.hidden?(sub.offsetHeight||28)+16:10);
+  // no celular a cena fica larga e rola de lado, para o texto do esquema continuar legível
+  if(matchMedia('(max-width:760px)').matches){const w=Math.max(st.clientWidth,860),h=Math.round(tp+w/vw*vh+64);cv.style.width=w+'px';if(Math.abs(st.offsetHeight-h)>2)st.style.height=h+'px';}
+  else{if(st.style.height)st.style.height='';cv.style.width='';cv.style.height='';}
+  const r=cv.getBoundingClientRect(),W=r.width||800,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
+const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+const casa=(a,r)=>a&&a.k===r.k;
+function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
+  g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
+
+/* ---------- componentes ---------- */
+function resZ(g,x0,y0,x1,y1,col){const n=6,dx=(x1-x0)/n,dy=(y1-y0)/n,len=Math.hypot(x1-x0,y1-y0),nx=-(y1-y0)/len*7,ny=(x1-x0)/len*7;
+  g.strokeStyle=col||C.ink;g.lineWidth=1.6;g.beginPath();g.moveTo(x0,y0);for(let i=0;i<n;i++){g.lineTo(x0+dx*(i+.25)+nx,y0+dy*(i+.25)+ny);g.lineTo(x0+dx*(i+.75)-nx,y0+dy*(i+.75)-ny);}g.lineTo(x1,y1);g.stroke();}
+// calor no resistor: fundo laranja proporcional a P ÷ Pnominal
+function resH(g,u,x,y,calor){u.B(x-40,y-11,80,22);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-38,y-10,76,20);g.globalAlpha=1;}resZ(g,x-36,y,x+36,y);u.L([[x-40,y],[x-36,y]],C.ink);u.L([[x+36,y],[x+40,y]],C.ink);}
+function resV(g,u,x,y,calor){u.B(x-11,y-40,22,80);if(calor>.03){g.globalAlpha=Math.min(.55,.12+.4*calor);g.fillStyle=C.hot;g.fillRect(x-10,y-38,20,76);g.globalAlpha=1;}resZ(g,x,y-36,x,y+36);u.L([[x,y-40],[x,y-36]],C.ink);u.L([[x,y+36],[x,y+40]],C.ink);}
+// bateria vertical: placa longa (positivo) em cima
+function fonteV(g,u,x,y,txt,sub){u.B(x-24,y-18,48,36);u.L([[x-20,y-6],[x+20,y-6]],C.ink,2);u.L([[x-10,y+6],[x+10,y+6]],C.ink,5);u.T('+',x+26,y-14,13,C.mute);
+  u.T(txt,x-30,y-6,15,C.ink,'right');if(sub)u.T(sub,x-30,y+12,12,C.mute,'right');}
+function chaveH(g,u,x1,x2,y,fech,lab,sub){u.B(x1-3,y-30,x2-x1+6,36);u.P(x1,y,3.6,C.ink);u.P(x2,y,3.6,C.ink);
+  if(fech)u.L([[x1,y],[x2,y]],C.ink,2.6);else u.L([[x1,y],[x2-6,y-24]],C.ink,2.6);u.T(lab,(x1+x2)/2,y+18,14,C.ink);if(sub)u.T(sub,(x1+x2)/2,y+34,11.5,fech?C.hot:C.mute);}
+// capacitor com as placas horizontais, num fio vertical; frac é a carga relativa, para pintar entre as placas
+function capV(g,u,x,y,frac,pol){const w=44,gp=7;u.B(x-w/2-4,y-gp-4,w+8,2*gp+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-w/2+3,y-gp+2,w-6,2*gp-4);}
+  u.L([[x-w/2,y-gp],[x+w/2,y-gp]],C.ink,3);if(pol){g.beginPath();g.moveTo(x-w/2,y+gp+3);g.quadraticCurveTo(x,y+gp-5,x+w/2,y+gp+3);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-w/2-8,y-gp-6,13,C.ink);}
+  else u.L([[x-w/2,y+gp],[x+w/2,y+gp]],C.ink,3);
+  const n=Math.round(5*a);for(let k=0;k<n;k++){const xx=x-w/2+6+k*(w-12)/4;u.T(frac>0?'+':'−',xx,y-gp-8,10,C.hot);u.T(frac>0?'−':'+',xx,y+gp+9,10,C.hot);}}
+function capH(g,u,x,y,frac,pol){const h=44,gp=7;u.B(x-gp-4,y-h/2-4,2*gp+8,h+8);const a=Math.min(1,Math.abs(frac));
+  if(a>.01){g.fillStyle=C.carga+(.1+.35*a)+')';g.fillRect(x-gp+2,y-h/2+3,2*gp-4,h-6);}
+  u.L([[x-gp,y-h/2],[x-gp,y+h/2]],C.ink,3);if(pol){g.beginPath();g.moveTo(x+gp+3,y-h/2);g.quadraticCurveTo(x+gp-5,y,x+gp+3,y+h/2);g.strokeStyle=C.ink;g.lineWidth=3;g.stroke();u.T('+',x-gp-8,y-h/2-6,13,C.ink);}
+  else u.L([[x+gp,y-h/2],[x+gp,y+h/2]],C.ink,3);}
+function bobV(g,u,x,y0,y1){u.B(x-12,y0,24,y1-y0);const n=4,h=(y1-y0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x,y0);for(let k=0;k<n;k++)g.arc(x,y0+h*k+h/2,h/2,-Math.PI/2,Math.PI/2,false);g.stroke();}
+function bobH(g,u,x0,x1,y){u.B(x0,y-14,x1-x0,16);const n=4,w=(x1-x0)/n;g.strokeStyle=C.ink;g.lineWidth=1.8;g.beginPath();g.moveTo(x0,y);for(let k=0;k<n;k++)g.arc(x0+w*k+w/2,y,w/2,Math.PI,0,false);g.stroke();}
+// diodo vertical com o catodo para cima; zener com o catodo para baixo
+function diodoV(g,u,x,y){u.B(x-12,y-12,24,24);g.beginPath();g.moveTo(x-10,y+9);g.lineTo(x+10,y+9);g.lineTo(x,y-8);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-10,y-8],[x+10,y-8]],C.ink,1.8);}
+function zenerV(g,u,x,y){u.B(x-14,y-12,28,24);g.beginPath();g.moveTo(x-10,y-8);g.lineTo(x+10,y-8);g.lineTo(x,y+9);g.closePath();g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-14,y+5],[x-10,y+9],[x+10,y+9],[x+14,y+13]],C.ink,1.8);}
+function tbj(g,u,x,y,morto){g.beginPath();g.arc(x,y,24,0,7);g.fillStyle=morto?C.band:C.bg;g.fill();g.strokeStyle=morto?C.hot:C.ink;g.lineWidth=1.6;g.stroke();
+  u.L([[x-8,y-13],[x-8,y+13]],C.ink,3);u.L([[x-30,y],[x-8,y]],C.ink,1.6);u.L([[x-8,y-6],[x+10,y-20],[x+10,y-30]],C.ink,1.6);u.L([[x-8,y+6],[x+10,y+20],[x+10,y+30]],C.ink,1.6);
+  const a=Math.atan2(10,14),bx=x+8,by=y+18;g.beginPath();g.moveTo(bx,by);g.lineTo(bx-8*Math.cos(a-.45),by-8*Math.sin(a-.45));g.lineTo(bx-8*Math.cos(a+.45),by-8*Math.sin(a+.45));g.closePath();g.fillStyle=C.ink;g.fill();}
+function lampada(g,u,x,y,on){if(on){const gr=g.createRadialGradient(x,y,4,x,y,46);gr.addColorStop(0,C.lamp);gr.addColorStop(1,C.f?'rgba(201,255,216,0)':'rgba(255,196,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,46,0,7);g.fill();}
+  g.beginPath();g.arc(x,y,16,0,7);g.fillStyle=C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.6;g.stroke();u.L([[x-11,y-11],[x+11,y+11]],on?C.lamp:C.ink,1.6);u.L([[x-11,y+11],[x+11,y-11]],on?C.lamp:C.ink,1.6);}
+function vazio(g,u,x,y,w,h,t){g.setLineDash([4,4]);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();g.setLineDash([]);u.T(t,x+w/2,y+h/2,10.5,C.mute,'center',C.mono,w-6);}
+// caixa de um gerador: ícone da onda conforme o ciclo ativo
+function caixaG(g,u,x,y,w,h,tit,D,on,linhas){g.strokeStyle=C.ink;g.lineWidth=1.6;u.B(x,y,w,h);g.beginPath();g.roundRect(x,y,w,h,6);g.stroke();u.T(tit,x+w/2,y+16,15,C.mute,'center',C.text);
+  const x0=x+14,x1=x+w-14,yb=y+50,yt=y+32,n=3,p=(x1-x0)/n,pts=[[x0,yb]];if(D>=1)pts.push([x0,yt],[x1,yt]);else if(D<=0)pts.push([x1,yb]);else for(let k=0;k<n;k++){const a=x0+k*p;pts.push([a,yb],[a,yt],[a+p*D,yt],[a+p*D,yb]);}pts.push([x1,yb]);
+  u.L(pts,on?C.hot:C.mute,1.8);(linhas||[]).forEach((l,i)=>u.T(l,x+w/2,y+70+i*17,i?12:14,i?C.mute:C.ink,'center',C.mono,w-8));}
+// rótulos: nome em cima, valores embaixo; corrente nos fios em laranja
+const F1=14,F2=12.5;
+function lab(u,x,y,linhas,al,mw){linhas.filter(Boolean).forEach((l,i)=>{const [t,k]=Array.isArray(l)?l:[l,i?'v':'n'];u.T(t,x,y+i*17,i===0?F1:F2,k==='h'?C.hot:k==='n'?C.ink:C.mute,al||'left',C.mono,mw||190);});}
+function cur(u,x,y,i,seta,al){if(!(Math.abs(i)>1e-9))return;u.T(`${seta} ${fI(Math.abs(i))}`,x,y,F2,C.hot,al||'left');}
+function leituras(u,x,y,w,linhas){linhas.filter(Boolean).forEach(([a,b,q],i)=>{const yy=y+i*21;u.T(a,x,yy,12.5,C.mute,'left',C.mono,w*.52);u.T(b,x+w,yy,13,q?C.hot:C.ink,'right',C.mono,w*.44);});}
+// pontos de corrente: andam pelo fio com velocidade proporcional à corrente relativa
+const FX={};let dtR=0;
+function fluxo(g,key,pts,rel){if(!isFinite(rel)||Math.abs(rel)<.004)return;const sp=24;FX[key]=((FX[key]||0)+Math.sign(rel)*Math.min(1,Math.sqrt(Math.abs(rel)))*80*dtR)%sp;
+  let L=0;const seg=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(l);L+=l;}
+  g.fillStyle=C.hot;g.globalAlpha=.85;for(let s=((FX[key]%sp)+sp)%sp;s<L;s+=sp){let r=s,i=0;while(i<seg.length-1&&r>seg[i]){r-=seg[i];i++;}const f=r/seg[i],a=pts[i],b=pts[i+1];g.beginPath();g.arc(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,2.4,0,7);g.fill();}g.globalAlpha=1;}
+
+/* ---------- gráficos ---------- */
+// GB é a área do gráfico. No rodapé ele é pequeno; em "entrar no gráfico" o mesmo gráfico abre grande, com grade e leitura sob o mouse.
+let GB={},ZM={on:false,mx:null,my:null},ZT={k:1,ox:0,oy:0};
+function prepZoom(cv){const r=cv.getBoundingClientRect(),W=r.width||900,H=r.height||500,d=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
+  const vw=980,vh=Math.max(380,Math.min(640,vw*H/W)),k=Math.min(W/vw,H/vh),ox=(W-vw*k)/2,oy=(H-vh*k)/2;ZT={k,ox,oy};
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return {g,vh};}
+function quadroG(){if(ZM.on){const {g,vh}=prepZoom($('#zg'));GB={x0:96,x1:950,yT:40,yB:vh-62,det:true,mx:ZM.mx,my:ZM.my};return g;}
+  GB={x0:62,x1:470,yT:24,yB:226,det:false,mx:null,my:null};return prep($('#gr'),480,262);}
+const leg=t=>{$(ZM.on?'#zleg':'#gleg').innerHTML=ovT(t);};
+const fs=()=>GB.det?12.5:10;
+const dentroX=()=>GB.det&&GB.mx!=null&&GB.mx>=GB.x0&&GB.mx<=GB.x1&&GB.my>=GB.yT-10&&GB.my<=GB.yB;
+function caixa(g,u,linhas,x,y){linhas=linhas.filter(Boolean);g.font=`${13*C.fs}px ${C.mono}`;const w=Math.max(...linhas.map(l=>g.measureText(l.t||l).width))+20,h=linhas.length*20+12;
+  let bx=x+18,by=y-h-12;if(bx+w>GB.x1)bx=x-18-w;if(by<GB.yT-6)by=y+14;if(by+h>GB.yB)by=GB.yB-h;
+  g.fillStyle=C.bg;g.fillRect(bx,by,w,h);g.strokeStyle=C.ink;g.lineWidth=1;g.strokeRect(bx,by,w,h);linhas.forEach((l,n)=>u.T(l.t||l,bx+10,by+16+n*20,13,l.c||C.ink,'left'));}
+function etiqueta(g,u,t,x,y,al,col){const z=GB.det?13:11;g.font=`${z*C.fs}px ${C.mono}`;const w=g.measureText(t).width,x0=al==='right'?x-w:al==='center'?x-w/2:x;g.fillStyle=C.bg;g.globalAlpha=.88;g.fillRect(x0-3,y-9,w+6,18);g.globalAlpha=1;u.T(t,x,y,z,col||C.hot,al||'left');}
+// interpolação numa série ordenada pelo tempo
+function valEm(pts,t){if(!pts.length)return NaN;let lo=0,hi=pts.length-1;if(t<pts[0][0]||t>pts[hi][0])return NaN;while(hi-lo>1){const m=(lo+hi)>>1;if(pts[m][0]<=t)lo=m;else hi=m;}const a=pts[lo],b=pts[hi];return b[0]===a[0]?b[1]:a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}
+// amostra uma função no tempo, com pontos extras nas manobras (para os degraus ficarem retos)
+function amostra(ta,tb,n,fn,quebras,ini){if(ini!==undefined)ta=Math.max(ta,ini);if(!(tb>ta))return [];const ts=[];for(let k=0;k<=n;k++)ts.push(ta+(tb-ta)*k/n);const e=(tb-ta)*1e-7;
+  (quebras||[]).forEach(t=>{if(t>ta&&t<tb){ts.push(t-e,t);}});ts.sort((a,b)=>a-b);return ts.map(t=>[t,fn(t)]);}
+const quebrasDe=(o,ta,tb)=>o.segs.filter(s=>s.t0>ta&&s.t0<tb).map(s=>s.t0);
+const ini=o=>o.segs.length?o.segs[0].t0:Infinity;
+/* gráfico no tempo, com um ou dois painéis empilhados que dividem o eixo do tempo
+   p: {lab,un,min,max,ser:[{n,c,d,pts}],refs:[{y,t}]} · o.mk: marcas de τ a partir de um instante */
+function plotT(o){const g=quadroG(),u=mk(g),np=o.panels.length,gap=GB.det?40:26,H=(GB.yB-GB.yT-gap*(np-1))/np,X=t=>GB.x0+(t-o.t0)/o.W*(GB.x1-GB.x0);
+  const dt=nice(o.W/(GB.det?10:5)),off=o.zero===undefined?o.t0:o.zero;
+  o.panels.forEach((p,k)=>{const yT=GB.yT+k*(H+gap),yB=yT+H,Y=v=>yB-(v-p.min)/(p.max-p.min)*H;p.Y=Y;p.yT=yT;p.yB=yB;
+    if(GB.det){g.strokeStyle=C.f?'#0a3a1a':'#ececec';g.lineWidth=1;g.beginPath();for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);g.moveTo(x,yT);g.lineTo(x,yB);}for(let q=1;q<4;q++){const y=yT+q*H/4;g.moveTo(GB.x0,y);g.lineTo(GB.x1,y);}g.stroke();}
+    u.L([[GB.x0,yT],[GB.x0,yB],[GB.x1,yB]],C.mute,1);if(p.min<0&&p.max>0)u.L([[GB.x0,Y(0)],[GB.x1,Y(0)]],C.dim,1);
+    const nt=GB.det||np===1?4:2;for(let q=0;q<=nt;q++){const v=p.min+q*(p.max-p.min)/nt;u.T(p.fy?p.fy(v):si(v,p.un,2),GB.x0-6,Y(v),fs(),C.mute,'right');}
+    u.T(p.lab,GB.x0+6,yT-(GB.det?14:9),GB.det?13:10.5,C.mute,'left',C.text);
+    g.save();g.beginPath();g.rect(GB.x0,yT-4,GB.x1-GB.x0,H+8);g.clip();
+    (p.refs||[]).forEach(r=>{const y=Y(r.y);u.L([[GB.x0,y],[GB.x1,y]],r.c||C.mute,1,[4,4]);if(r.t&&GB.det)etiqueta(g,u,r.t,GB.x1-4,y-9,'right',r.c||C.mute);});
+    p.ser.forEach(s=>{if(s.pts.length<2)return;u.L(s.pts.map(q=>[X(q[0]),Y(q[1])]),s.c,s.w||(GB.det?2:1.7),s.d);});
+    p.ser.forEach(s=>{const q=s.pts[s.pts.length-1];if(q&&o.ponto)u.P(X(q[0]),Y(q[1]),GB.det?4.5:3.4,s.c);});
+    g.restore();
+    let lx=GB.x1;[...p.ser].reverse().forEach(s=>{if(!s.n)return;g.font=`${(GB.det?13:10.5)*C.fs}px ${C.mono}`;const w=g.measureText(s.n).width;lx-=w+(GB.det?30:22);u.L([[lx,yT-(GB.det?14:9)],[lx+(GB.det?16:12),yT-(GB.det?14:9)]],s.c,2,s.d);u.T(s.n,lx+(GB.det?20:15),yT-(GB.det?14:9),GB.det?13:10.5,s.c,'left');});});
+  for(let t=Math.ceil((o.t0-off)/dt)*dt;t<=o.t0-off+o.W*1.0001;t+=dt){const x=X(t+off);if(x<GB.x0-1)continue;u.T((o.fx||fT)(Math.abs(t)<dt*1e-6?0:t),x,GB.yB+(GB.det?16:12),fs(),C.mute);}
+  u.T(o.xlab||'t',GB.x1,GB.yB+(GB.det?36:26),GB.det?13:10.5,C.mute,'right',C.text);
+  if(o.mk){const m=o.mk;for(let k=1;k<=5;k++){const x=X(m.t+k*m.tau);if(x>GB.x1)break;u.L([[x,GB.yT],[x,GB.yB]],C.dim,1,[3,4]);u.T(k+'τ',x+3,GB.yT+6,fs(),C.mute,'left');}
+    if(m.y!=null){const p=o.panels[0],y=p.Y(m.y);u.L([[X(m.t),y],[GB.x1,y]],C.dim,1,[6,4]);etiqueta(g,u,m.yt,GB.x1-4,y-9,'right',C.mute);}}
+  (o.notas||[]).forEach(nt=>{const p=o.panels[nt.p||0];etiqueta(g,u,nt.t,Math.min(GB.x1-4,Math.max(GB.x0+4,X(nt.x)+(nt.dx||0))),Math.max(p.yT+8,p.Y(nt.y)+(nt.dy||0)),nt.al||'left',nt.c||C.hot);});
+  if(o.vazio)u.T(o.vazio,(GB.x0+GB.x1)/2,o.panels[0].yT+(o.panels[0].yB-o.panels[0].yT)/2,GB.det?16:12,C.mute,'center',C.text);
+  if(dentroX()){const t=o.t0+(GB.mx-GB.x0)/(GB.x1-GB.x0)*o.W,x=GB.mx;u.L([[x,GB.yT],[x,GB.yB]],C.mute,1);
+    const lin=[{t:(o.xlab||'t')+' = '+(o.fx||fT)(t-off)}];o.panels.forEach(p=>p.ser.forEach(s=>{const v=valEm(s.pts,t);if(isFinite(v))lin.push({t:`${s.n||p.lab} = ${p.fy?p.fy(v):si(v,p.un,4)}`,c:s.c});}));if(lin.length>1)caixa(g,u,lin,x,GB.my);}
+  return g;}
+
+const serV=(n,c,pts,d)=>({n,c,pts,d});
+/* ---------- ajustes do componente ---------- */
+const bt=(a,v,t,on,extra)=>`<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}"${extra||''}>${t}</button>`;
+const seg=(a,ops,cur)=>`<div class="seg">${ops.map(([v,t])=>bt(a,v,t,String(v)===String(cur))).join('')}</div>`;
+const sel=(a,ops,cur,k)=>`<select data-a="${a}"${k!==undefined?` data-k="${k}"`:''}>${ops.map(([v,t])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`).join('')}</select>`;
+const row=(l,h)=>`<div class="row"><span>${l}</span>${h}</div>`;
+const topo=(sm,t)=>`<div class="ph"><div><small>${sm}</small><h3>${t}</h3></div><button class="lk" data-a="fecha">fechar</button></div>`;
+const nota=t=>`<p class="nota">${t}</p>`;
+function lst(k,l){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);return row(l,`<div class="stp"><button data-a="ld" data-k="${k}" data-d="-1" aria-label="menos"${i<=0?' disabled':''}>−</button><b>${fm(o[f])}</b><button data-a="ld" data-k="${k}" data-d="1" aria-label="mais"${i>=L.length-1?' disabled':''}>+</button></div>`)
+  +row('',`<input type="range" data-a="lv" data-k="${k}" min="0" max="${L.length-1}" value="${i}" aria-label="${l}">`);}
+const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v=>bt('set',v,fm(v),near(o[f],v),` data-k="${k}"`)).join('')}</div>`;};
+/* ---------- controles visíveis na cena (Paulo: tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
+   btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
+   btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
+function btn(g,u,k,x,y,w,h,txt,on,dis){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
+  u.T(txt,x+w/2,y+h/2,13,dis?C.dim:on?C.hot:C.ink,'center',C.mono,w-14);if(!dis)hit('b:'+k,x,y,w,h);}
+function pills(g,u,k,x,y,w,ops,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');const n=ops.length,bw=(w-(n-1)*6)/n;ops.forEach(([v,t,on,dis],i)=>btn(g,u,k+'-'+v,x+i*(bw+6),y,bw,28,t,on,dis));}
+function stpDes(g,u,x,y,w,lab,val,k1,k2,d1,d2){u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,30);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,30,15);g.stroke();
+  u.T('−',x+17,y+15,18,d1?C.dim:C.ink);u.T('+',x+w-17,y+15,18,d2?C.dim:C.ink);u.T(val,x+w/2,y+15,14,C.ink,'center',C.mono,w-76);if(!d1)hit(k1,x,y,34,30);if(!d2)hit(k2,x+w-34,y,34,30);}
+const stp=(g,u,k,x,y,w,lab,val)=>stpDes(g,u,x,y,w,lab,val,'b:'+k+'-','b:'+k+'+');
+function stpPK(g,u,k,x,y,w,lab){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);stpDes(g,u,x,y,w,lab,fm(o[f]),'pk:'+k+':-1','pk:'+k+':1',i<=0,i>=L.length-1);}
+function btnPop(g,u,k,x,y,w,txt,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,28);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,28,6);g.stroke();
+  u.T(txt,x+12,y+14,13,C.ink,'left',C.mono,w-36);u.T('▾',x+w-14,y+14,13,C.mute);hit(k,x,y,w,28);}
+
+
+/* ===================== MODBUS RTU =====================
+   Abas: pergunta e resposta (quadros, funções, exceções, memória) · valor nos registradores (tipos e ordem das palavras) · CRC passo a passo · tempo na linha. */
+const S={cena:'per',sub:{},g:{},real:false,pausa:false,des:null,congela:false};
+const oc=()=>!!(S.des&&!S.des.done&&!S.des.last),q=s=>oc()?'?':s;
+const livreT=()=>oc()&&!!(S.des.items[S.des.k]||{}).livre,esc_=()=>oc()&&!livreT();
+const VW=900,fsz=()=>GB.det?13:10.5;
+const nf=(v,d)=>vir(Number(v).toFixed(d)).replace('-','−');
+const h2=v=>'0x'+(v&255).toString(16).toUpperCase().padStart(2,'0'),bin=(v,n)=>(v>>>0).toString(2).padStart(n||8,'0').slice(-(n||8));
+const fTp=v=>nf(v,1)+' °C';
+function setaP(g,pts,c,tr){g.strokeStyle=c;g.fillStyle=c;g.lineWidth=1.8;g.setLineDash(tr||[]);g.beginPath();g.moveTo(...pts[0]);pts.slice(1).forEach(p=>g.lineTo(...p));g.stroke();g.setLineDash([]);const f=pts[pts.length-1],p=pts[pts.length-2],a=Math.atan2(f[1]-p[1],f[0]-p[0]);g.beginPath();g.moveTo(...f);g.lineTo(f[0]-10*Math.cos(a-.4),f[1]-10*Math.sin(a-.4));g.lineTo(f[0]-10*Math.cos(a+.4),f[1]-10*Math.sin(a+.4));g.closePath();g.fill();}
+function escond(t){const g=quadroG();mk(g).T('escondido durante a tarefa',(GB.x0+GB.x1)/2,(GB.yT+GB.yB)/2,fsz(),C.mute);leg(t);}
+
+const bits=v=>Array.from({length:8},(_,i)=>v>>(7-i)&1);
+const hx=v=>(v&255).toString(16).toUpperCase().padStart(2,'0'),h4=v=>'0x'+(v&65535).toString(16).toUpperCase().padStart(4,'0'),hi=v=>v>>8&255,lo=v=>v&255;
+const crc16=B=>{let c=0xFFFF;B.forEach(b=>{c^=b;for(let i=0;i<8;i++)c=c&1?(c>>1)^0xA001:c>>1;});return c;},comC=B=>{const c=crc16(B);return [...B,lo(c),hi(c)];};
+const an_=(L,v,d)=>L[Math.max(0,Math.min(L.length-1,L.indexOf(v)+d))],lim_=(v,a,b)=>Math.max(a,Math.min(b,v));
+// caixas de bytes com o nome dos campos embaixo
+function caixas(g,u,B,cs,x,y,bw,o){cs.forEach((c,j)=>{for(let i=c.i;i<c.i+c.n;i++){const xx=x+i*bw,on=o.vai===i,ap=o.ate==null||i<=o.ate;g.fillStyle=on?C.hot:c.t==='d'?C.band:C.bg;g.strokeStyle=ap?C.ink:C.dim;g.lineWidth=1.3;g.beginPath();g.rect(xx+1,y,bw-3,30);g.fill();g.stroke();if(ap)u.T(o.oc?'?':hx(B[i]),xx+bw/2-.5,y+16,Math.min(14.5,bw*.38),on?C.bg:o.ruim===i?C.hot:c.t==='c'?C.mute:C.ink);if(o.hit&&ap)hit(o.hit+i,xx,y,bw,30);}
+  const a=x+c.i*bw+2,b=x+(c.i+c.n)*bw-4,ap=o.ate==null||c.i<=o.ate;u.L([[a,y+36],[b,y+36]],ap?C.mute:C.dim,1);if(ap){u.T(c.nome,(a+b)/2,y+46,10,C.mute,'center',C.mono,c.n*bw+ (c.n<2?-3:-4));if(c.v!=null&&!o.oc)u.T(c.v,(a+b)/2,y+61,11.5,c.q?C.hot:C.ink,'center',C.mono,c.n*bw-2);}});}
+
+/* ===================== ABA 1: PERGUNTA E RESPOSTA ===================== */
+const FN={1:'ler bobinas',3:'ler registradores',4:'ler entradas',5:'escrever 1 bobina',6:'escrever 1 registrador',16:'escrever vários'},EXC={1:'função ilegal',2:'endereço ilegal',3:'valor ilegal'};
+const NR=16,NC=8,mem0=()=>[null,{r:[235,612,1750,60,0,0,120,45,80,0,0,300,17,5,0,1],c:[1,0,0,1,0,1,0,0]},{r:[1200,850,0,0,60,10,0,0,0,220,221,219,0,0,3,2],c:[0,0,1,0,0,0,0,1]},{r:[0,100,200,300,400,500,600,700,800,900,1000,1100,1200,1300,1400,1500],c:[0,0,0,0,0,0,0,0]}];
+const PE={id:1,f:3,ini:0,n:2,v:[1500,750,300,100],lig:1,rd:0,rit:1,mem:mem0(),tr:null,his:[],cel:[]};
+const ehLe=f=>f===1||f===3||f===4,nmax=()=>PE.f===16?4:8;
+function zeraP(){Object.assign(PE,{id:1,f:3,ini:0,n:2,v:[1500,750,300,100],lig:1,rd:0,mem:mem0(),tr:null,his:[],cel:[]});}
+// pergunta (sem ruído) a partir dos controles
+function perg(o){const c=[o.id,o.f,hi(o.ini),lo(o.ini)];if(o.f===5)c.push(o.lig?255:0,0);else if(o.f===6)c.push(hi(o.v[0]),lo(o.v[0]));else c.push(hi(o.n),lo(o.n));if(o.f===16){c.push(2*o.n);o.v.slice(0,o.n).forEach(v=>c.push(hi(v),lo(v)));}return comC(c);}
+// o que o dispositivo faz com uma pergunta válida: {a: resposta sem CRC, w: escrita, cel: células tocadas}
+function atende(o,mem){const ex=k=>({a:[o.id,o.f|128,k],ex:k,cel:[]});if(o.f===4)return ex(1);const bob=o.f===1||o.f===5,T=bob?NC:NR,n=o.f===5||o.f===6?1:o.n;if(n<1)return ex(3);if(o.ini+n>T)return ex(2);const cel=Array.from({length:n},(_,i)=>(bob?'c':'r')+(o.ini+i));
+  if(o.f===3)return {a:[o.id,3,2*n,...mem.r.slice(o.ini,o.ini+n).flatMap(v=>[hi(v),lo(v)])],cel};
+  if(o.f===1){const b=[0];mem.c.slice(o.ini,o.ini+n).forEach((v,i)=>{b[0]|=v<<i;});return {a:[o.id,1,1,...b],cel};}
+  if(o.f===5)return {a:[o.id,5,hi(o.ini),lo(o.ini),o.lig?255:0,0],cel,w:()=>{mem.c[o.ini]=o.lig?1:0;}};
+  if(o.f===6)return {a:[o.id,6,hi(o.ini),lo(o.ini),hi(o.v[0]),lo(o.v[0])],cel,w:()=>{mem.r[o.ini]=o.v[0];}};
+  return {a:[o.id,16,hi(o.ini),lo(o.ini),hi(n),lo(n)],cel,w:()=>{for(let i=0;i<n;i++)mem.r[o.ini+i]=o.v[i];}};}
+function montaT(){const o={id:PE.id,f:PE.f,ini:PE.ini,n:PE.n,v:PE.v.slice(),lig:PE.lig},Q=perg(o),nq=Q.length,t={o,Q,q:Q.slice(),t:0,feito:false,fim:false,a:null,A:null,rq:-1,ra:-1,ex:0};if(PE.rd===1){t.rq=3;t.q[3]^=4;}
+  const boa=PE.rd!==1,al=o.id===0?[1,2,3]:o.id<4?[o.id]:[];t.al=boa?al:[];t.R=t.al.map(i=>atende(o,PE.mem[i]));if(boa&&o.id>0&&o.id<4){t.A=comC(t.R[0].a);t.ex=t.R[0].ex||0;t.a=t.A.slice();if(PE.rd===2){t.ra=Math.min(3,t.a.length-3);t.a[t.ra]^=16;}}
+  t.i0=nq+4;t.W=t.a?t.i0+t.a.length+2:o.id===0?nq+5:nq+16;t.res=o.id===0?(ehLe(o.f)?'nada':!boa||t.R[0].ex?'perdida':'todos'):!t.a?(PE.rd===1?'crcq':'ausente'):PE.rd===2?'crca':t.ex?'exc':'ok';return t;}
+function aplicaT(t){if(t.feito)return;t.feito=true;PE.cel=[];if(t.o.id===0&&ehLe(t.o.f))return;t.R.forEach(r=>{if(r.w)r.w();PE.cel=r.cel.slice();});}
+function fimT(t){aplicaT(t);if(t.fim)return;t.fim=true;t.t=t.W;PE.his.push({q:t.q,a:t.a,m:{ok:'certo',exc:'exceção '+t.ex,ausente:'tempo esgotado',crcq:'tempo esgotado',crca:'CRC não confere',todos:'sem resposta (todos)',perdida:'sem resposta',nada:'sem resposta'}[t.res],r:t.res!=='ok'&&t.res!=='todos'});if(PE.his.length>9)PE.his.shift();}
+const corr=()=>PE.tr&&!PE.tr.fim;
+function anP(dt){const t=PE.tr;if(esc_()||!corr())return true;t.t+=dt*[2.2,6,18][PE.rit];if(t.t>=t.Q.length)aplicaT(t);if(t.t>=t.W)fimT(t);return true;}
+// campos de um quadro, para os rótulos
+function camposQ(o,B){const n=B.length,L=[{i:0,n:1,nome:'endereço',v:o.id},{i:1,n:1,nome:'função',v:hx(o.f)},{i:2,n:2,nome:'início',v:o.ini}];if(o.f===5)L.push({i:4,n:2,nome:'valor',v:o.lig?'ligar':'desligar',t:'d'});else if(o.f===6)L.push({i:4,n:2,nome:'valor',v:o.v[0],t:'d'});else L.push({i:4,n:2,nome:'quantidade',v:o.n});if(o.f===16){L.push({i:6,n:1,nome:'bytes',v:2*o.n});for(let i=0;i<o.n;i++)L.push({i:7+2*i,n:2,nome:'valor '+(i+1),v:o.v[i],t:'d'});}L.push({i:n-2,n:2,nome:'CRC',t:'c'});return L;}
+function camposA(o,A,ex){const n=A.length,L=[{i:0,n:1,nome:'endereço',v:A[0]},{i:1,n:1,nome:'função',v:ex?'+ 0x80':hx(o.f),q:!!ex}];if(ex)L.push({i:2,n:1,nome:'código',v:ex,q:true,t:'d'});else if(o.f===3){L.push({i:2,n:1,nome:'bytes',v:A[2]});for(let i=0;i<o.n;i++)L.push({i:3+2*i,n:2,nome:'reg. '+(o.ini+i),v:A[3+2*i]<<8|A[4+2*i],t:'d'});}else if(o.f===1)L.push({i:2,n:1,nome:'bytes',v:1},{i:3,n:1,nome:'bobinas',v:'',t:'d'});else if(o.f===16)L.push({i:2,n:2,nome:'início',v:o.ini},{i:4,n:2,nome:'quantidade',v:o.n});else L.push({i:2,n:2,nome:'início',v:o.ini},{i:4,n:2,nome:'valor',v:o.f===5?(o.lig?'ligar':'desligar'):o.v[0],t:'d'});L.push({i:n-2,n:2,nome:'CRC',t:'c'});return L;}
+const PEX=[24,318,512,706];
+function cenaPE(){const VH=720,g=prepCena($('#cir'),VW,VH),u=mk(g),h=esc_(),t=PE.tr,on=corr(),o=t?t.o:PE,Q=t?t.q:perg(PE),nq=Q.length,yb=100;HIT=[];
+  // barramento e aparelhos
+  const fq=on&&t.t<nq,fa=on&&t.a&&t.t>=t.i0&&t.t<t.i0+t.a.length;u.L([[30,yb-4],[870,yb-4]],fq||fa?C.hot:C.ink,2);u.L([[30,yb+4],[870,yb+4]],fq||fa?C.hot:C.ink,2);u.T('RS-485',232,yb-16,10.5,C.mute);
+  PEX.forEach((x,i)=>{const w=i?170:180,fala=i===0?fq:fa&&i===o.id,alvo=i&&(o.id===i||o.id===0);u.L([[x+w/2-6,72],[x+w/2-6,yb-4]],fala?C.hot:C.ink,1.5);u.L([[x+w/2+6,72],[x+w/2+6,yb+4]],fala?C.hot:C.ink,1.5);g.strokeStyle=fala?C.hot:C.ink;g.lineWidth=fala?2.4:1.5;g.fillStyle=C.bg;g.beginPath();g.roundRect(x,10,w,62,6);g.fill();g.stroke();u.T(i?'dispositivo '+i:'mestre',x+w/2,30,13.5,fala?C.hot:C.ink);
+    let s=i?'ouvindo':'pronto';if(t&&!h){const dq=t.t>=nq;if(i===0)s=fq?'pergunta':t.fim?{ok:'recebeu',exc:'recebeu um erro',ausente:'tempo esgotado',crcq:'tempo esgotado',crca:'CRC não confere',todos:'não espera resposta',perdida:'não espera resposta',nada:'não espera resposta'}[t.res]:fa?'recebe':'espera';else s=!dq?'recebe':t.rq>=0?'CRC errado: ignora':!alvo?'não é comigo':fa?'responde':t.ex||(t.R[0]&&t.R[0].ex)?'não consigo':o.id===0&&ehLe(o.f)?'ignora':ehLe(o.f)?'leu':'gravou';}
+    u.T(s,x+w/2,52,11,/errado|esgotado|erro|não confere|não consigo/.test(s)?C.hot:C.mute,'center',C.mono,w-10);});
+  if(on&&!h&&(fq||fa)){const f=(fq?t.t:t.t-t.i0)%1,de=fq?114:PEX[o.id]+85;if(fq){u.P(de+f*(870-de),yb,6,C.hot);}else{const L=[[de,yb]];u.P(de+f*(114-de),yb,6,C.hot);}}
+  // quadros
+  const bwQ=Math.min(44,852/Math.max(nq,1)),cq=camposQ(o,Q),vq=fq?Math.floor(t.t):null;u.T('pergunta',24,132,12.5,C.ink,'left');u.T(h?'':`${nq} bytes`,104,132,11,C.mute,'left');
+  if(!h)caixas(g,u,Q,cq,24,146,bwQ,{vai:vq,ruim:t?t.rq:-1,hit:'by-q-'});u.T('resposta',24,232,12.5,C.ink,'left');
+  if(!h){if(t&&t.a){const na=t.a.length,ate=t.t<t.i0?-1:Math.min(na-1,Math.floor(t.t-t.i0));u.T(ate<0?(t.t>=nq?'silêncio de 3,5 caracteres':''):`${na} bytes`,104,232,11,C.mute,'left');if(ate>=0)caixas(g,u,t.a,camposA(o,t.A,t.ex),24,246,Math.min(44,852/na),{vai:fa?Math.floor(t.t-t.i0):null,ate,ruim:t.ra,hit:'by-a-'});}
+    else u.T(!t?'–':t.t<nq?'':t.fim?{ausente:`ninguém tem o endereço ${o.id}`,crcq:'silêncio: a pergunta chegou estragada',todos:'ninguém responde ao endereço 0',perdida:'ninguém responde ao endereço 0',nada:'ninguém responde ao endereço 0'}[t.res]:o.id?'o mestre espera…':'',104,232,12,t&&t.fim&&o.id?C.hot:C.mute,'left');}
+  // memória do dispositivo
+  if(!h||livreT()){const mi=o.id===0?1:o.id<4?o.id:0;if(!mi)vazio(g,u,24,336,852,112,`não há dispositivo ${o.id} nesta rede`);else{const M=PE.mem[mi],cw=71;u.T(`registradores do dispositivo ${mi}`,24,334,11.5,C.mute,'left');M.r.forEach((v,i)=>{const x=24+(i%8)*cw,y=346+(i>>3)*52,s=PE.cel.includes('r'+i)&&t&&t.feito;g.strokeStyle=s?C.hot:C.mute;g.lineWidth=s?2.4:1;g.fillStyle=C.bg;g.beginPath();g.rect(x,y,cw-5,46);g.fill();g.stroke();u.T(40001+i+'',x+6,y+11,9.5,C.mute,'left');u.T(i+'',x+cw-11,y+11,9.5,C.mute,'right');u.T(v+'',x+(cw-5)/2,y+30,14,s?C.hot:C.ink);if(!on)hit('p:r'+i,x,y,cw-5,46);});
+      u.T('bobinas',612,334,11.5,C.mute,'left');M.c.forEach((v,i)=>{const x=612+(i%4)*67,y=346+(i>>2)*52,s=PE.cel.includes('c'+i)&&t&&t.feito;g.strokeStyle=s?C.hot:C.mute;g.lineWidth=s?2.4:1;g.beginPath();g.rect(x,y,62,46);g.stroke();u.T('0000'+(i+1),x+6,y+11,9.5,C.mute,'left');u.T(i+'',x+56,y+11,9.5,C.mute,'right');g.beginPath();g.arc(x+20,y+30,7,0,7);g.fillStyle=v?C.hot:C.bg;g.fill();g.strokeStyle=C.ink;g.lineWidth=1.3;g.stroke();u.T(v+'',x+42,y+30,13,C.ink);if(!on)hit('b:co-'+i,x,y,62,46);});}
+    // controles
+    pills(g,u,'id',24,484,380,[[0,'0 todos',PE.id===0],[1,'1',PE.id===1],[2,'2',PE.id===2],[3,'3',PE.id===3],[9,'9',PE.id===9]],'endereço');stp(g,u,'ini',424,483,210,'início (a partir de 0)',PE.ini+'');
+    if(PE.f===5)pills(g,u,'lig',654,484,222,[[1,'ligar',PE.lig===1],[0,'desligar',PE.lig===0]],'valor');else if(PE.f===6)btnPop(g,u,'p:val',654,484,222,PE.v[0]+'','valor');else stp(g,u,'n',654,483,222,'quantidade',PE.n+'');
+    pills(g,u,'f',24,546,852,[1,3,4,5,6,16].map(f=>[f,`${hx(f)} ${FN[f]}`,PE.f===f]),'função');
+    pills(g,u,'rd',24,610,330,[[0,'sem erro',PE.rd===0],[1,'na pergunta',PE.rd===1],[2,'na resposta',PE.rd===2]],'trocar um bit no caminho');pills(g,u,'rit',374,610,150,[[0,'×1',PE.rit===0],[1,'×3',PE.rit===1],[2,'×8',PE.rit===2]],'ritmo');if(PE.f===16)btnPop(g,u,'p:val',544,610,170,'ver e mudar','valores a escrever');btn(g,u,'env',736,609,140,30,on?'pular':'enviar',true);
+    u.T('clique num byte para ver o que ele diz; clique na memória para mudar o valor',450,672,11,C.mute);}
+  desenhaSel(g);}
+function botaoPE(k){const [a,b]=k.split('-');if(k==='env'){if(corr())fimT(PE.tr);else{PE.cel=[];PE.tr=montaT();}return;}if(a==='rit'){PE.rit=+b;return;}if(a==='co'){const i=PE.id===0?1:PE.id;if(PE.mem[i])PE.mem[i].c[+b]^=1;return;}
+  if(k==='ini+'||k==='ini-')PE.ini=lim_(PE.ini+(k==='ini+'?1:-1),0,17);else if(k==='n+'||k==='n-')PE.n=lim_(PE.n+(k==='n+'?1:-1),0,nmax());else if(a==='id')PE.id=+b;else if(a==='f'){PE.f=+b;PE.n=Math.min(PE.n,nmax());}else if(a==='rd')PE.rd=+b;else if(a==='lig')PE.lig=+b;PE.tr=null;PE.cel=[];}
+const inpT=(t,k,v,m)=>`<div class="row"><span>${t}</span><input type="text" data-k="${k}" value="${String(v)}" maxlength="${m||8}" autocomplete="off" style="width:110px;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--mute);padding:5px 8px"></div>`;
+function popPE(k){const b=k.match(/^by-([qa])-(\d+)$/);if(b){const t=PE.tr,o=t?t.o:PE,B=b[1]==='q'?(t?t.q:perg(PE)):t&&t.a,i=+b[2];if(!B||B[i]==null||esc_())return '';const c=(b[1]==='q'?camposQ(o,B):camposA(o,t.A,t.ex)).find(z=>i>=z.i&&i<z.i+z.n),v=B[i],par=c.n===2?(i===c.i?(c.nome==='CRC'?'parte baixa, que vai primeiro':'parte alta: vale × 256'):(c.nome==='CRC'?'parte alta':'parte baixa')):'';
+    const ex={'endereço':'Com quem o mestre fala. De 1 a 247; o 0 fala com todos.','função':t&&t.ex&&b[1]==='a'?'A função pedida mais 0x80 avisa que houve erro.':'O que fazer: '+(FN[o.f]||'')+'.','início':'Primeiro item, contado a partir de 0.','quantidade':'Quantos itens, a partir do início.','bytes':'Quantos bytes de dados vêm a seguir.','CRC':'Conta feita sobre todos os bytes anteriores. Quem recebe refaz e compara.','código':'O motivo: '+(EXC[t&&t.ex]||'')+'.','bobinas':'Um bit por bobina; a primeira pedida é o bit 0.'}[c.nome]||(o.f===5?'0xFF00 liga e 0x0000 desliga. Outros valores não valem.':'O dado, em 16 bits.');
+    return topo(`byte ${i+1} da ${b[1]==='q'?'pergunta':'resposta'}`,c.nome)+`<div class="row"><span>${h2(v)}</span><span>${v} · ${bin(v)}</span></div>`+(par?nota(par.charAt(0).toUpperCase()+par.slice(1)+'.'):'')+nota(ex);}
+  if(k==='p:val'){const n=PE.f===16?Math.max(1,PE.n):1;return topo('de 0 a 65535',n>1?'valores a escrever':'valor a escrever')+PE.v.slice(0,n).map((v,i)=>inpT('registrador '+(PE.ini+i),'v:'+i,v,5)).join('')+(n>1?'':`<div class="pre">${[0,100,1500,65535].map(v=>bt('pv',v,v,false,' data-k="v:0"')).join('')}</div>`);}
+  const r=k.match(/^p:r(\d+)$/);if(r){const m=PE.mem[PE.id===0?1:PE.id];if(!m)return '';return topo('memória do dispositivo','registrador '+(40001+ +r[1]))+inpT('valor','m:'+r[1],m.r[+r[1]],5)+nota(`No quadro, ele vai como ${r[1]}: conta-se a partir de 0.`);}return '';}
+function digitaPE(k,v){const n=parseInt(v,10);if(!isFinite(n))return;const x=lim_(n,0,65535),i=+k.slice(2);if(k[0]==='v'){PE.v[i]=x;PE.tr=null;PE.cel=[];}else{const m=PE.mem[PE.id===0?1:PE.id];if(m)m.r[i]=x;}}
+function linhasG(L,z,passo){const g=quadroG(),u=mk(g),x=GB.det?96:Math.max(4,GB.x0-34);let y=GB.yT+(GB.det?6:-4);L.forEach(([t,c,d])=>{if(d)u.L([[x,y+z*.9],[GB.x1,y+z*.9]],C.dim,1);u.T(t,x,y,z,c||C.ink,'left',C.mono,GB.x1-x);y+=passo;});return g;}
+function gHis(){if(esc_())return escond('As últimas trocas.');const z=GB_det()?14:12.5,L=[];PE.his.slice().reverse().forEach(e=>{L.push(['→ '+e.q.map(hx).join(' '),C.ink]);L.push([(e.a?'← '+e.a.map(hx).join(' ')+'  ':'')+e.m,e.r?C.hot:C.mute,1]);});if(!L.length){const g=quadroG();mk(g).T('clique em “enviar”',(GB.x0+GB.x1)/2,(GB.yT+GB.yB)/2,fsz(),C.mute);}else linhasG(L.slice(0,GB_det()?18:12),z,GB_det()?24:19);leg('As últimas trocas, da mais nova para a mais antiga: pergunta →, resposta ←.');}
+const GB_det=()=>ZM.on;
+function codP(){const o=PE,L=['ModbusMaster no;',`no.begin(${o.id}, Serial);`,'uint8_t r;'];const v={1:[`r = no.readCoils(${o.ini}, ${o.n});`,'// um bit por bobina:','b = no.getResponseBuffer(0);'],3:[`r = no.readHoldingRegisters(${o.ini}, ${o.n});`,'v = no.getResponseBuffer(0);'],4:[`r = no.readInputRegisters(${o.ini}, ${o.n});`,'v = no.getResponseBuffer(0);'],5:[`r = no.writeSingleCoil(${o.ini}, ${o.lig});`],6:[`r = no.writeSingleRegister(${o.ini}, ${o.v[0]});`],16:[...o.v.slice(0,o.n).map((x,i)=>`no.setTransmitBuffer(${i}, ${x});`),`r = no.writeMultipleRegisters(${o.ini}, ${o.n});`]}[o.f];return [...L,...v];}
+function gCod(){if(esc_())return escond('O programa do mestre.');const t=PE.tr,r=t&&t.fim?{ok:0,exc:t.ex,crca:0xE3}[t.res]??0xE2:null,D=GB_det();linhasG([...codP().map(s=>[s,/^\/\//.test(s)?C.mute:C.ink]),['',C.ink],[r==null?'// r diz como terminou':`// r = ${h2(r)}: ${r===0?'certo':r<4?EXC[r]:r===0xE3?'CRC não confere':'tempo esgotado'}`,r?C.hot:C.mute]],D?16:14,D?28:22);leg('Mestre em Arduino, com a biblioteca ModbusMaster. Ela monta o quadro, calcula o CRC e espera a resposta.');}
+function textoPE(){if(livreT())return ['escrita','Monte a pergunta e envie. A memória mostra o resultado.'];if(esc_())return ['pergunta e resposta','O mestre pergunta; o dispositivo chamado responde.'];const t=PE.tr,o=PE;
+  if(!t)return [`${hx(o.f)} · ${FN[o.f]}`,`${o.id?`O mestre vai falar com o dispositivo ${o.id}`:'O endereço 0 fala com todos'}. ${{1:'A função 01 lê bobinas: saídas de 1 bit, ligadas ou desligadas.',3:'A função 03 lê registradores de 16 bits. É a mais usada.',4:'A função 04 lê registradores de entrada, que só o aparelho pode mudar.',5:'A função 05 liga ou desliga uma bobina.',6:'A função 06 escreve um registrador.',16:'A função 16 (0x10) escreve vários registradores seguidos de uma vez.'}[o.f]} Clique em “enviar”.`];
+  if(!t.fim){if(t.t<t.Q.length)return ['o mestre pergunta','Os bytes passam por todos os aparelhos da rede. Cada um guarda o quadro inteiro para depois conferir o CRC e o endereço.'];if(!t.a)return ['silêncio',o.id?'Nenhuma resposta chega. O mestre não sabe o motivo: só pode esperar um tempo máximo.':'Com o endereço 0, ninguém responde: todos falariam ao mesmo tempo.'];if(t.t<t.i0)return ['o quadro acabou','Um silêncio de 3,5 caracteres marca o fim. O dispositivo chamado confere o CRC e executa o pedido.'];return [`o dispositivo ${o.id} responde`,'A resposta repete o endereço e a função, para o mestre saber de quem ela é.'];}
+  return {ok:()=>['resposta recebida',{1:`Um bit por bobina, com a de número ${t.o.ini} no bit 0: ${h2(t.A[3])} é ${bin(t.A[3])}.`,3:`Cada registrador ocupa 2 bytes, com a parte alta primeiro. ${t.o.n===1?'O valor':'O primeiro'} é ${t.A[3]} × 256 + ${t.A[4]} = ${t.A[3]*256+t.A[4]}.`,5:'A resposta é uma cópia da pergunta: o dispositivo confirma que mudou a bobina.',6:'A resposta é uma cópia da pergunta: o dispositivo confirma que gravou.',16:'O dispositivo confirma só o início e a quantidade; não repete os valores.'}[t.o.f]],
+    exc:()=>[`exceção ${t.ex}: ${EXC[t.ex]}`,`A função voltou com 0x80 somado: ${h2(t.o.f)} virou ${h2(t.o.f|128)}. ${{1:'O dispositivo não tem registradores de entrada, e recusa a função 04. Cada aparelho só aceita as funções que constam no manual dele.',2:`O pedido passa do último item da memória dele (${t.o.f===1||t.o.f===5?'bobina 7':'registrador 15'}).`,3:'Pedir zero itens não vale.'}[t.ex]}`],
+    ausente:()=>['tempo esgotado',`Nenhum aparelho desta rede tem o endereço ${t.o.id}. O mestre espera, desiste e segue. Na prática, confira endereço, velocidade, fios A e B e alimentação.`],
+    crcq:()=>['a pergunta chegou estragada','Um bit mudou no caminho. O CRC não confere, e o dispositivo ignora o quadro sem avisar: o endereço também poderia estar errado. O mestre só percebe pela falta de resposta, e deve repetir.'],
+    crca:()=>['a resposta chegou estragada',`O mestre refaz o CRC, vê que não confere e descarta a resposta.${ehLe(t.o.f)||t.ex?' Basta perguntar de novo.':' Atenção: a escrita já foi feita no dispositivo.'}`],
+    perdida:()=>['ninguém gravou',`${t.rq>=0?'A pergunta chegou estragada':'O pedido não vale para estes dispositivos'}, e ninguém avisa: ao endereço 0 não há resposta, nem de erro.`],
+    todos:()=>['escrita em todos','Os três dispositivos gravaram ao mesmo tempo. Ninguém responde, e o mestre não tem como saber se deu certo.'],nada:()=>['leitura para todos não existe','Ninguém pode responder ao endereço 0, então não há como ler assim. Ele só serve para escrever.']}[t.res]();}
+
+/* ===================== ABA 2: VALOR NOS REGISTRADORES ===================== */
+const TIP={u16:'sem sinal',i16:'com sinal',x10:'× 10',i32:'inteiro 32',f32:'float 32'},ORD=['ABCD','CDAB','BADC','DCBA'],VL={t:'i16',o:'ABCD',mt:'u16',mo:'ABCD',v:{u16:1750,i16:-12,x10:23.5,i32:100000,f32:23.5}};
+const dois=t=>t==='i32'||t==='f32',DV=new DataView(new ArrayBuffer(4));
+const EXV={u16:[0,1750,40000,65535],i16:[-12,-1,150,-32768],x10:[23.5,-4.2,100,220.1],i32:[100000,1,-5,1234567],f32:[23.5,-12.25,3.14159,220]};
+const FXV={u16:[0,65535],i16:[-32768,32767],x10:[-3276.8,3276.7],i32:[-2147483648,2147483647],f32:[-1e9,1e9]};
+function paraB(t,v){if(dois(t)){t==='f32'?DV.setFloat32(0,v):DV.setInt32(0,Math.round(v));return [0,1,2,3].map(i=>DV.getUint8(i));}const n=(t==='x10'?Math.round(v*10):Math.round(v))&65535;return [hi(n),lo(n)];}
+const ordem_=(B,o)=>B.length<4?B:[...o].map(c=>B['ABCD'.indexOf(c)]);
+// os bytes chegam em W; desfazer a ordem
+function deW(t,W,o){if(!dois(t)){const n=W[0]<<8|W[1];return t==='u16'?n:(n>32767?n-65536:n)/(t==='x10'?10:1);}const w=W.length<4?[...W,0,0]:W,B=[0,0,0,0];[...o].forEach((c,i)=>{B['ABCD'.indexOf(c)]=w[i];});B.forEach((b,i)=>DV.setUint8(i,b));return t==='f32'?DV.getFloat32(0):DV.getInt32(0);}
+const vaT=(v,t)=>{if(!isFinite(v))return isNaN(v)?'não é número':v>0?'infinito':'−infinito';if(t==='x10')return nf(v,1);if(t!=='f32')return nf(v,0);const a=Math.abs(v);if(a===0)return '0';if(a>=1e7||a<1e-3){const e=Math.floor(Math.log10(a));return nf(v/10**e,2)+' × 10'+[...String(e)].map(c=>c==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]).join('');}return vir(String(+v.toPrecision(7))).replace('-','−');};
+const wVL=()=>ordem_(paraB(VL.t,VL.v[VL.t]),VL.o),lidoV=()=>deW(VL.mt,wVL(),VL.mo),certoV=()=>{const a=lidoV(),b=deW(VL.t,wVL(),VL.o);return Object.is(a,b)||Math.abs(a-b)<1e-9;};
+function cenaVL(){const VH=640,g=prepCena($('#cir'),VW,VH),u=mk(g),h=esc_(),W=wVL(),d=dois(VL.t),n=W.length;HIT=[];const cx=(x,y,w,hh,t)=>{g.strokeStyle=C.ink;g.lineWidth=1.5;g.beginPath();g.roundRect(x,y,w,hh,6);g.stroke();u.T(t,x+14,y+20,12.5,C.mute,'left');};
+  cx(24,16,852,150,'no dispositivo');cx(24,384,852,190,'no mestre');
+  if(!h){pills(g,u,'t',44,68,500,Object.keys(TIP).map(k=>[k,TIP[k],VL.t===k]),'como ele guarda');btnPop(g,u,'p:v',44,122,240,vaT(VL.v[VL.t],VL.t),'valor que ele tem');if(d)pills(g,u,'o',564,68,292,ORD.map(o=>[o,o,VL.o===o]),'ordem dos bytes');}
+  // registradores
+  const bw=74,x0=450-n*bw/2-(d?12:0),lt=d?[...VL.o]:['alta','baixa'];W.forEach((b,i)=>{const x=x0+i*bw+(i>1?24:0),y=226;g.fillStyle=C.band;g.strokeStyle=C.ink;g.lineWidth=1.5;g.beginPath();g.rect(x,y,bw,46);g.fill();g.stroke();u.T(h?'?':hx(b),x+bw/2,y+24,22,C.ink);u.T(h?'':lt[i],x+bw/2,y+60,11,C.mute);if(!h&&!GB.det)u.T(bin(b),x+bw/2,y+76,10,C.mute,'center',C.mono,bw-4);});
+  [0,1].slice(0,d?2:1).forEach(r=>{const x=x0+r*(2*bw+24);u.T(`registrador ${r}`,x+bw,212,11.5,C.ink);});setaP(g,[[450,172],[450,196]],C.mute);setaP(g,[[450,350],[450,378]],C.mute);
+  if(!h){pills(g,u,'mt',44,438,500,Object.keys(TIP).map(k=>[k,TIP[k],VL.mt===k]),'como ele lê');if(dois(VL.mt))pills(g,u,'mo',564,438,292,ORD.map(o=>[o,o,VL.mo===o]),'ordem que ele supõe');const ok=certoV();u.T(vaT(lidoV(),VL.mt),450,512,30,ok?C.ink:C.hot,'center',C.mono,800);u.T(ok?'o mestre lê o valor certo':'o mestre mostra um valor errado, sem nenhum aviso de erro',450,550,12,ok?C.mute:C.hot);
+    u.T(d?'A é o byte mais alto do valor; D é o mais baixo':'na linha, a parte alta de cada registrador vai primeiro',450,608,11,C.mute);}
+  desenhaSel(g);}
+function botaoVL(k){const [a,b]=k.split('-');if(a==='t')VL.t=b;else if(a==='o')VL.o=b;else if(a==='mt')VL.mt=b;else if(a==='mo')VL.mo=b;}
+function popVL(k){if(k!=='p:v')return '';const [a,b]=FXV[VL.t];return topo(VL.t==='f32'?'com casas decimais':`de ${nf(a,VL.t==='x10'?1:0)} a ${nf(b,VL.t==='x10'?1:0)}`,'valor no dispositivo')+inpT('valor','x:v',vir(String(VL.v[VL.t])),12)+`<div class="pre">${EXV[VL.t].map(v=>bt('pv',v,vaT(v,VL.t),false,' data-k="x:v"')).join('')}</div>`;}
+function digitaVL(k,v){const n=parseFloat(String(v).replace('−','-').replace(',','.'));if(!isFinite(n))return;const [a,b]=FXV[VL.t];let x=lim_(n,a,b);if(VL.t==='x10')x=Math.round(x*10)/10;else if(VL.t!=='f32')x=Math.round(x);VL.v[VL.t]=x;}
+function gLei(){if(esc_())return escond('As leituras possíveis dos mesmos bytes.');const W=wVL(),d=dois(VL.t),cer=deW(VL.t,W,VL.o),L=[['u16',''],['i16',''],['x10','']];if(d)ORD.forEach(o=>L.push(['i32',o]));if(d)ORD.forEach(o=>L.push(['f32',o]));const g=quadroG(),u=mk(g),D=GB.det,z=D?16:13,ps=D?32:19,x=D?96:Math.max(4,GB.x0-34);let y=GB.yT+(D?6:-2);L.forEach(([t,o])=>{const v=deW(t,W,o||'ABCD'),me=VL.mt===t&&(!dois(t)||VL.mo===o),ap=VL.t===t&&(!dois(t)||VL.o===o);if(me){g.fillStyle=C.band;g.fillRect(x-4,y-ps/2,GB.x1-x+8,ps);}u.T(TIP[t]+(o?' '+o:''),x,y,z,ap?C.ink:C.mute,'left');u.T(vaT(v,t),GB.x1,y,z,ap?C.hot:C.ink,'right',C.mono,(GB.x1-x)*.55);y+=ps;});leg(`Os mesmos bytes, lidos de cada jeito${d?' (os de 16 bits, só o registrador 0)':''}. Destacado, o valor certo; com fundo, o que o mestre usa.`);}
+function gBit(){if(esc_())return escond('Os bits do valor.');const t=VL.t,B=paraB(t,VL.v[t]),b=B.flatMap(bits),g=quadroG(),u=mk(g),D=GB.det,n=b.length,x=D?96:Math.max(4,GB.x0-34),cw=(GB.x1-x)/16,z=D?16:13;let nomes;if(t==='f32')nomes=[[0,1,'sinal'],[1,9,'expoente'],[9,32,'fração']];else nomes=t==='u16'?[[0,n,'valor']]:[[0,1,'sinal'],[1,n,'valor']];
+  const cor=i=>nomes.findIndex(([a,c])=>i>=a&&i<c);b.forEach((v,i)=>{const xx=x+(i%16)*cw,y=GB.yT+(D?30:14)+(i>>4)*(D?90:52);g.fillStyle=nomes.length>1&&cor(i)===0?C.hot:cor(i)===1&&nomes.length>2?C.band:C.bg;g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.rect(xx,y,cw,D?40:22);g.fill();g.stroke();u.T(v+'',xx+cw/2,y+(D?21:12),z,nomes.length>1&&cor(i)===0?C.bg:C.ink);if(i%8===0)u.T(n-1-i+'',xx+cw/2,y-(D?10:7),z-2.5,C.mute);});
+  const e=B[0]<<1&255|B[1]>>7;leg(t==='f32'?`float (IEEE 754): sinal destacado, ${e} no expoente (− 127 = ${nf(e-127,0)}) com fundo, e a fração. Só o tipo certo dá sentido a esses bits.`:t==='u16'?'Os 16 bits valem de 0 a 65 535.':t==='x10'?'O aparelho guarda o valor vezes 10, sem vírgula. O bit destacado é o sinal.':'O bit destacado é o sinal: em 1, o valor é negativo (complemento de 2).');}
+function textoVL(){if(esc_())return ['valor nos registradores','O registrador só guarda 16 bits. O sentido deles está no manual.'];const v=lidoV(),t=VL.t,m=VL.mt;if(certoV())return ['leitura certa',{u16:'Um inteiro de 0 a 65 535 cabe inteiro num registrador.',i16:'O bit mais alto é o sinal. −1 vira 0xFFFF, −12 vira 0xFFF4.',x10:'Não há vírgula no registrador. O aparelho guarda o valor vezes 10, e o mestre divide por 10. O manual informa como “escala 0,1”.',i32:'Valores maiores ocupam dois registradores. O manual precisa dizer qual vem primeiro.',f32:'O float ocupa dois registradores. Leia os dois na mesma pergunta, para não misturar metades de medidas diferentes.'}[t]+(t!==m||(dois(t)&&VL.o!==VL.mo)?' Com este valor, os dois jeitos coincidem por sorte.':'')];
+  if(dois(t)&&dois(m)&&t===m)return ['ordem trocada',`O aparelho manda ${VL.o} e o mestre supõe ${VL.mo}. Cada registrador chegou certo, mas eles foram juntados na ordem errada. É o erro mais comum com float: experimente as quatro ordens até o valor fazer sentido.`];
+  if((t==='i16'||t==='x10')&&m==='u16'&&VL.v[t]<0)return ['sinal ignorado',`O valor negativo virou ${vaT(v,m)}. Para corrigir, subtraia 65 536${t==='x10'?' e divida por 10':''}, ou declare a variável como int16_t.`];
+  if(t==='x10')return ['escala esquecida',`O registrador guarda ${nf(VL.v.x10*10,0)}. Falta dividir por 10.`];if(m==='x10'&&!dois(t))return ['escala a mais','O aparelho não usa escala, e o mestre dividiu por 10.'];
+  if(dois(t)&&!dois(m))return ['só metade do valor','O valor ocupa dois registradores, e o mestre leu um.'];if(!dois(t)&&dois(m))return ['registradores demais','O valor cabe num registrador, mas o mestre juntou dois (aqui, o segundo vale 0).'];return ['tipo errado',`Os bits chegaram certos, mas ${TIP[t]} foi lido como ${TIP[m]}. O CRC não acusa: não houve erro na linha.`];}
+
+/* ===================== ABA 3: CRC ===================== */
+const EXC_=[['ler 1',[1,3,0,0,0,1]],['ler 2',[1,3,0,0,0,2]],['escrever',[2,6,0,3,5,0xDC]],['exceção',[1,0x83,2]]];
+const CR={ex:0,m:EXC_[0][1].slice(),p:0,fx:{},auto:false,ac:0};
+function zeraC(i){CR.ex=i||0;CR.m=EXC_[CR.ex][1].slice();CR.p=0;CR.fx={};CR.auto=false;}
+const totC=()=>CR.m.length*9;
+// linhas do byte i: [antes, depois do XOR, 8 deslocamentos]
+function linC(i){let c=crc16(CR.m.slice(0,i));const L=[{c,t:i?'CRC até aqui':'começa em FFFF'}];c^=CR.m[i];L.push({c,t:`⊕ byte ${hx(CR.m[i])}`});for(let k=0;k<8;k++){const s=c&1;c=s?(c>>1)^0xA001:c>>1;L.push({c,s,t:`desloca ${k+1}`});}return L;}
+const posC=()=>CR.p?{i:Math.floor((CR.p-1)/9),k:(CR.p-1)%9+1}:{i:0,k:0},fimC=()=>CR.p>=totC();
+const recC=()=>comC(CR.m).map((b,i)=>b^(CR.fx[i]||0));
+function anCR(dt){if(!CR.auto||esc_())return true;CR.ac+=dt;if(CR.ac>.22){CR.ac=0;CR.p++;if(fimC()){CR.p=totC();CR.auto=false;}}return true;}
+function cenaCR(){const VH=700,g=prepCena($('#cir'),VW,VH),u=mk(g),h=esc_(),{i:bi,k}=posC(),N=CR.m.length,bw=50;HIT=[];u.T('mensagem',24,20,12.5,C.ink,'left');
+  CR.m.forEach((b,i)=>{const x=24+i*(bw+5),y=34,on=i===bi&&CR.p>0&&!fimC(),f=i<bi||fimC();g.fillStyle=on?C.hot:f?C.band:C.bg;g.strokeStyle=C.ink;g.lineWidth=1.4;g.beginPath();g.rect(x,y,bw,34);g.fill();g.stroke();u.T(hx(b),x+bw/2,y+18,16,on?C.bg:C.ink);if(!h)hit('p:m'+i,x,y,bw,34);});if(!h)pills(g,u,'ex',470,37,406,EXC_.map((e,i)=>[i,e[0],CR.ex===i]),'exemplos');
+  // conta
+  if(!h){const L=linC(bi),x0=170,cw=27,y0=112,rh=27;for(let r=0;r<10;r++){const l=L[r],y=y0+r*rh,ap=r<=k;if(!ap){for(let j=0;j<16;j++){g.strokeStyle=C.dim;g.lineWidth=1;g.strokeRect(x0+j*cw+1,y-11,cw-3,22);}continue;}u.T(l.t,x0-12,y,11.5,r===k?C.ink:C.mute,'right');for(let j=0;j<16;j++){const b=l.c>>(15-j)&1,m=l.s&&(0xA001>>(15-j)&1);g.fillStyle=m?C.band:C.bg;g.strokeStyle=r===k?C.ink:C.mute;g.lineWidth=r===k?1.5:.8;g.beginPath();g.rect(x0+j*cw+1,y-11,cw-3,22);g.fill();g.stroke();u.T(b+'',x0+j*cw+cw/2-.5,y+1,13,C.ink);}
+      u.T(h4(l.c),x0+16*cw+14,y,12.5,C.ink,'left');if(r>1)u.T(l.s?'saiu 1: ⊕ A001':'saiu 0',x0+16*cw+84,y,11.5,l.s?C.hot:C.mute,'left');}
+    btn(g,u,'p1',24,398,160,30,'próximo passo',true,fimC());btn(g,u,'p9',194,398,160,30,'próximo byte',false,fimC());btn(g,u,'pa',364,398,160,30,CR.auto?'pausar':'andar sozinho',CR.auto,fimC());btn(g,u,'pf',534,398,160,30,'ir ao fim',false,fimC());btn(g,u,'p0',704,398,172,30,'recomeçar');
+    if(fimC()){const c=crc16(CR.m);u.T(`CRC = ${h4(c)}`,24,462,16,C.hot,'left');u.T(`na linha: ${hx(lo(c))} e depois ${hx(hi(c))}, a parte baixa primeiro`,190,462,12.5,C.ink,'left');}else u.T(`byte ${Math.min(bi+1,N)} de ${N}`,24,462,12.5,C.mute,'left');
+    // receptor
+    u.L([[24,488],[876,488]],C.dim,1);u.T('o que chega ao receptor',24,512,12.5,C.ink,'left');u.T('clique num byte para trocar um bit dele no caminho',876,512,11,C.mute,'right');const R=recC();R.forEach((b,i)=>{const x=24+i*(bw+5),y=528,f=CR.fx[i];g.fillStyle=C.bg;g.strokeStyle=f?C.hot:C.ink;g.lineWidth=f?2.4:1.4;g.beginPath();g.rect(x,y,bw,34);g.fill();g.stroke();u.T(hx(b),x+bw/2,y+18,16,f?C.hot:i>=N?C.mute:C.ink);hit('b:rx-'+i,x,y,bw,34);if(i===N)u.T('CRC',x+bw+2,y+48,10.5,C.mute);});
+    const a=crc16(R.slice(0,N)),b=R[N]|R[N+1]<<8,ok=a===b;leituras(u,500,532,376,[['CRC que veio',h4(b)],['CRC refeito aqui',h4(a),!ok],['decisão',ok?'aceita o quadro':'descarta, sem responder',!ok]]);u.T('CRC-16 do Modbus: polinômio refletido 0xA001, início 0xFFFF',450,650,11,C.mute);}
+  desenhaSel(g);}
+function botaoCR(k){const [a,b]=k.split('-');if(a==='ex')zeraC(+b);else if(a==='rx')CR.fx[b]=CR.fx[b]?0:1<<(+b*3+2)%8;else{const T=totC();if(k!=='pa')CR.auto=false;if(k==='p1')CR.p=Math.min(T,CR.p+1);else if(k==='p9')CR.p=Math.min(T,(Math.floor(CR.p/9)+1)*9);else if(k==='pf')CR.p=T;else if(k==='p0'){CR.p=0;CR.fx={};}else if(k==='pa')CR.auto=!CR.auto&&!fimC();}}
+function popCR(k){const m=k.match(/^p:m(\d+)$/);if(!m||CR.m[+m[1]]==null||esc_())return '';return topo('em hexadecimal',`byte ${+m[1]+1} da mensagem`)+inpT('valor 0x','h:'+m[1],hx(CR.m[+m[1]]),2)+nota('Mude um valor e veja o CRC inteiro mudar.');}
+function digitaCR(k,v){const n=parseInt(v,16);if(isFinite(n)&&/^[0-9a-f]{1,2}$/i.test(v.trim())){CR.m[+k.slice(2)]=n&255;CR.p=0;CR.fx={};}}
+const CODC=['uint16_t crc = 0xFFFF;','for (byte i = 0; i < n; i++) {','  crc ^= msg[i];','  for (byte b = 0; b < 8; b++) {','    if (crc & 1)','      crc = (crc >> 1) ^ 0xA001;','    else','      crc = crc >> 1;','  }','}','Serial.write(crc & 0xFF);','Serial.write(crc >> 8);'];
+function gCRC(){if(esc_())return escond('O código do CRC.');const {i,k}=posC(),l=k>1?linC(i)[k]:null,on=fimC()?10:k===0?0:k===1?2:l.s?5:7,D=GB_det(),z=D?16:13,ps=D?28:19,g=quadroG(),u=mk(g),x=D?96:Math.max(4,GB.x0-34);let y=GB.yT+(D?6:-2);CODC.forEach((s,j)=>{const f=j===on||(on===10&&j===11);if(f){g.fillStyle=C.band;g.fillRect(x-4,y-ps/2,GB.x1-x+8,ps);}const e=s.length-s.trimStart().length;u.T(s.trimStart(),x+e*z*.6,y,z,f?C.hot:C.ink,'left',C.mono,GB.x1-x-e*z*.6);y+=ps;});leg('A conta em C++. A linha destacada é a que acabou de rodar.');}
+function gUm(){if(esc_())return escond('Bits do CRC que mudam.');const N=CR.m.length*8,c=crc16(CR.m),P=[];for(let i=0;i<N;i++){const m=CR.m.slice();m[i>>3]^=128>>(i&7);let d=crc16(m)^c,n=0;while(d){n+=d&1;d>>=1;}P.push(n);}const g=quadroG(),u=mk(g),D=GB.det,z=fsz(),w=(GB.x1-GB.x0)/N,Y=v=>GB.yB-v/16*(GB.yB-GB.yT);[0,4,8,12,16].forEach(v=>{u.L([[GB.x0,Y(v)],[GB.x1,Y(v)]],C.dim,1);u.T(v+'',GB.x0-6,Y(v),z,C.mute,'right');});P.forEach((n,i)=>{g.fillStyle=C.hot;g.fillRect(GB.x0+i*w+w*.15,Y(n),w*.7,GB.yB-Y(n));});CR.m.forEach((b,i)=>u.T(hx(b),GB.x0+(i*8+4)*w,GB.yB+(D?18:12),z,C.mute));leg(`Cada barra troca um só bit da mensagem e conta quantos dos 16 bits do CRC mudam. Nenhuma é zero: ${'todo erro de um bit é percebido.'}`);}
+function textoCR(){if(esc_())return ['CRC','Quem recebe refaz a conta e compara.'];const {i,k}=posC();if(Object.values(CR.fx).some(x=>x)){const R=recC(),N=CR.m.length;return crc16(R.slice(0,N))===(R[N]|R[N+1]<<8)?['erro que passou','Por acaso, a conta fechou.']:['erro percebido','O receptor refaz a conta com o que chegou, e o resultado não bate com o CRC que veio. Ele joga o quadro fora, sem tentar consertar: o CRC diz que há erro, não onde.'];}
+  if(fimC())return ['pronto','Os 16 bits que sobraram são o CRC. Ele vai no fim do quadro com a parte baixa primeiro, ao contrário dos outros campos.'];if(!CR.p)return ['CRC','O CRC é uma conta que mistura todos os bytes do quadro em 16 bits. Avance um passo por vez e siga as colunas.'];
+  const l=linC(i)[k];return k===1?['mistura o byte',`O byte ${hx(CR.m[i])} entra na metade direita com ou-exclusivo: onde ele tem 1, o bit do CRC inverte.`]:[`deslocamento ${k-1} de 8`,l.s?'Tudo andou uma casa para a direita, e saiu um 1. Por isso, inverte os bits onde 0xA001 tem 1 (casas com fundo).':'Tudo andou uma casa para a direita, e saiu um 0. Não há mais nada a fazer.'];}
+
+/* ===================== ABA 4: TEMPO NA LINHA ===================== */
+const TL_={f:[1200,2400,4800,9600,19200,38400,57600,115200],r:[1,2,5,10,20,50,125],tr:[1,5,10,20,50,100],N:[1,2,4,8,16,32],au:[0,1,2,3],to:[100,200,500,1000]},TP={f:9600,fmt:'8E1',r:10,tr:10,N:8,au:0,to:200,gap:0,t:0};
+const FMT={'8N1':10,'8E1':11,'8N2':11};
+function calT(o){o=o||TP;const nb=FMT[o.fmt],T=nb/o.f,s35=o.f>19200?1.75e-3:3.5*T,s15=o.f>19200?.75e-3:1.5*T,q_=8*T,a=(5+2*o.r)*T,pr=Math.max(s35,o.tr/1e3),te=q_+pr+a+s35,tf=q_+Math.max(o.to/1e3,s35),au=Math.min(o.au,o.N),cic=(o.N-au)*te+au*tf;return {nb,T,s35,s15,q:q_,a,pr,te,tf,cic,au};}
+function anT(dt){if(esc_())return true;TP.t=(TP.t+dt*.16)%1;return true;}
+const gapS=()=>TP.gap===0?null:TP.gap<1.5?'ok':TP.gap<3.5?'ruim':'dois';
+function cenaTP(){const VH=690,g=prepCena($('#cir'),VW,VH),u=mk(g),h=esc_(),c=calT();HIT=[];
+  // um caractere
+  u.T('um caractere',24,22,12.5,C.ink,'left');u.T(h?'':`${c.nb} bits`,150,22,11,C.mute,'left');const nm=['start',...Array.from({length:8},(_,i)=>i+''),...({'8N1':['stop'],'8E1':['par','stop'],'8N2':['stop','stop']}[TP.fmt])],cw=46;if(!h){nm.forEach((n,i)=>{g.fillStyle=i>0&&i<9?C.band:C.bg;g.strokeStyle=C.ink;g.lineWidth=1.2;g.beginPath();g.rect(24+i*cw,36,cw-2,28);g.fill();g.stroke();u.T(n,24+i*cw+cw/2-1,50,11.5,i>0&&i<9?C.ink:C.mute);});pills(g,u,'fmt',600,36,276,Object.keys(FMT).map(k=>[k,k,TP.fmt===k]),'formato');}
+  // uma troca
+  u.T('uma troca',24,100,12.5,C.ink,'left');if(!h){const g35=TP.gap*c.T,gb=gapS(),tot=c.te+(gb?g35:0),x0=120,x1=876,X=t=>x0+t/tot*(x1-x0),bl=(a,b,y,t,q)=>{g.fillStyle=q?C.hot:C.band;g.strokeStyle=C.ink;g.lineWidth=1.2;g.beginPath();g.rect(X(a),y,Math.max(1.5,X(b)-X(a)),30);g.fill();g.stroke();if(X(b)-X(a)>30&&t)u.T(t,(X(a)+X(b))/2,y+16,11,q?C.bg:C.ink,'center',C.mono,X(b)-X(a)-6);};
+    [['mestre',128],['dispositivo',182]].forEach(([n,y])=>{u.T(n,24,y,11.5,C.mute,'left');u.L([[x0,y+15],[x1,y+15]],C.dim,1);});const qf=c.q+(gb?g35:0);if(gb){bl(0,c.q/2,113,'4 bytes',gb!=='ok');bl(c.q/2+g35,qf,113,'4 bytes',gb!=='ok');}else bl(0,c.q,113,'pergunta: 8 bytes');
+    if(!gb||gb==='ok'){bl(qf+c.pr,qf+c.pr+c.a,167,`resposta: ${5+2*TP.r} bytes`);u.T('silêncio',(X(qf)+X(qf+c.pr))/2,158,10,C.mute,'center',C.mono,Math.max(34,X(qf+c.pr)-X(qf)-4));}else u.T(gb==='ruim'?'pausa entre 1,5 e 3,5 caracteres: quadro inválido, sem resposta':'pausa acima de 3,5 caracteres: vira dois quadros, os dois inválidos',X(qf)+10,182,11.5,C.hot,'left',C.mono,x1-X(qf)-14);
+    const tx=X(TP.t*tot);u.L([[tx,108],[tx,202]],C.hot,1.4);u.T('0',x0,214,10,C.mute);u.T(si(tot,'s'),x1,214,10.5,C.mute,'right');
+    // ciclo
+    u.T('um ciclo',24,246,12.5,C.ink,'left');u.T('o mestre pergunta a cada dispositivo, um por vez',120,246,11,C.mute,'left');let a=0;for(let i=0;i<TP.N;i++){const f=i>=TP.N-c.au,d=f?c.tf:c.te,xa=24+a/c.cic*852,xb=24+(a+d)/c.cic*852;g.fillStyle=f?C.hot:C.band;g.strokeStyle=C.ink;g.lineWidth=1;g.beginPath();g.rect(xa,260,Math.max(1,xb-xa-2),30);g.fill();g.stroke();if(xb-xa>16)u.T(i+1+'',(xa+xb)/2-1,276,11,f?C.bg:C.ink);a+=d;}u.T(si(c.cic,'s'),876,304,10.5,C.mute,'right');if(c.au)u.T('destacados: ausentes, com o tempo máximo de espera',24,304,10.5,C.hot,'left');
+    leituras(u,24,336,400,[['duração do caractere',si(c.T,'s')],['pergunta',si(c.q,'s')],['silêncio de 3,5 caracteres',si(c.s35,'s')],['espera até a resposta',si(c.pr,'s')]]);leituras(u,476,336,400,[['resposta',si(c.a,'s')],['troca completa',si(c.te,'s')],['ciclo completo',si(c.cic,'s'),c.cic>1],['atualizações por segundo',nf(1/c.cic,1/c.cic<10?2:0)]]);
+    stp(g,u,'f',24,458,205,'velocidade (bits/s)',nf(TP.f,0));stp(g,u,'r',239,458,205,'registradores pedidos',TP.r+'');stp(g,u,'tr',454,458,205,'aparelho pensa por',TP.tr+' ms');stp(g,u,'N',669,458,207,'dispositivos na rede',TP.N+'');
+    stp(g,u,'au',24,522,205,'desses, ausentes',TP.au+'');stp(g,u,'to',239,522,205,'tempo máximo de espera',TP.to+' ms');pills(g,u,'gap',454,523,422,[[0,'sem pausa',TP.gap===0],[1,'1 caract.',TP.gap===1],[2,'2',TP.gap===2],[4,'4',TP.gap===4]],'pausa no meio da pergunta');
+    u.T('a linha vertical percorre uma troca em câmera lenta',450,590,11,C.mute);}
+  desenhaSel(g);}
+function botaoTP(k){const s=k.slice(0,-1),e=k.slice(-1);if(k.startsWith('fmt-'))TP.fmt=k.slice(4);else if(k.startsWith('gap-')){TP.gap=+k.slice(4);TP.t=0;}else if(TL_[s])TP[s]=an_(TL_[s],TP[s],e==='+'?1:-1);}
+function gCic(){if(esc_())return escond('Ciclo conforme a velocidade.');const P=TL_.f.map(f=>[f,calT({...TP,f}).cic]),g=quadroG(),u=mk(g),D=GB.det,z=fsz(),L=P.map(p=>Math.log10(p[1])),a=Math.floor(Math.min(...L)),b=Math.max(a+1,Math.ceil(Math.max(...L))),X=i=>GB.x0+(i+.5)/P.length*(GB.x1-GB.x0),Y=v=>GB.yB-(Math.log10(v)-a)/(b-a)*(GB.yB-GB.yT);for(let k=a;k<=b;k++){u.L([[GB.x0,Y(10**k)],[GB.x1,Y(10**k)]],C.dim,1);u.T(si(10**k,'s'),GB.x0-6,Y(10**k),z,C.mute,'right');}u.L(P.map((p,i)=>[X(i),Y(p[1])]),C.ink,2);P.forEach((p,i)=>{const on=p[0]===TP.f;u.P(X(i),Y(p[1]),on?(D?7:5):(D?4:2.8),on?C.hot:C.ink);if(D||i%2)u.T(si(p[0],''),X(i),GB.yB+(D?18:12),z,on?C.hot:C.mute);if(D||on)u.T(si(p[1],'s'),X(i),Y(p[1])-(D?18:12),z,on?C.hot:C.mute);});u.T('bits/s',GB.x1,GB.yB+(D?38:25),z,C.mute,'right');leg('Tempo do ciclo em cada velocidade. A curva achata quando quem manda é a espera pelos aparelhos, e não a linha.');}
+function gPar(){if(esc_())return escond('Onde o tempo vai.');const c=calT(),v=c.N-c.au,n=TP.N-c.au,L=[['perguntas',TP.N*c.q],['respostas',n*c.a],['aparelhos pensando',n*c.pr],['silêncio entre quadros',n*c.s35],['espera por ausentes',c.au*(c.tf-c.q)]],m=Math.max(...L.map(l=>l[1])),g=quadroG(),u=mk(g),D=GB.det,z=D?15:13,x=D?96:Math.max(4,GB.x0-34),ps=(GB.yB-GB.yT)/5;L.forEach(([t,s],i)=>{const y=GB.yT+i*ps+(D?10:2);u.T(t,x,y,z,C.mute,'left');u.T(`${si(s,'s')} · ${nf(s/c.cic*100,0)} %`,GB.x1,y,z,C.ink,'right');g.fillStyle=i===4?C.hot:C.ink;g.fillRect(x,y+(D?14:9),s?Math.max(1,s/m*(GB.x1-x)):0,D?14:7);});leg('De que é feito o ciclo.');}
+function textoTP(){if(esc_())return ['tempo na linha','Conte os bits de cada caractere e some.'];const c=calT(),g=gapS();if(g==='ruim')return ['quadro partido','O programa parou no meio do envio. Uma pausa maior que 1,5 caractere já invalida o quadro, e o dispositivo o descarta. Monte o quadro inteiro antes e envie de uma vez.'];if(g==='dois')return ['virou dois quadros',`Passaram ${si(TP.gap*c.T,'s')} em silêncio, mais que os ${si(c.s35,'s')} que marcam o fim. O dispositivo tenta entender cada metade, e nenhuma tem CRC certo.`];
+  if(c.au)return ['ausentes custam caro',`Cada aparelho sem resposta segura o mestre por ${TP.to} ms, contra ${si(c.te,'s')} de uma troca normal. Diminua o tempo máximo, mas deixe folga acima do que os aparelhos levam para responder.`];
+  if(TP.fmt==='8N1')return ['8N1: 10 bits','O padrão pede 11 bits por caractere: 8E1, com paridade par, ou 8N2. Muitos aparelhos usam 8N1 e funcionam, desde que todos na rede usem o mesmo formato.'];
+  if(c.pr>c.q+c.a)return ['a linha espera o aparelho',`O aparelho leva ${si(c.pr,'s')} para responder, mais que os ${si(c.q+c.a,'s')} dos bytes. Aumentar a velocidade quase não ajuda aqui.`];
+  return ['silêncio marca o fim',`Não há byte de início nem de fim. Quem separa os quadros é o silêncio: pelo menos 3,5 caracteres, ${TP.f>19200?'fixado em 1,75 ms acima de 19 200 bits/s':`ou ${si(c.s35,'s')} a ${nf(TP.f,0)} bits/s`}.${TP.gap===1?' Uma pausa de 1 caractere ainda é aceita.':''}`];}
+
+/* ===================== REGISTRO ===================== */
+const tb=(t,L)=>({t,L}),ageV=(d)=>(a,v,_,k)=>{if(a==='pv')d(k,v);};
+const CENAS={
+  per:{desenha:cenaPE,estatico:true,anima:dt=>anP(dt),grafs:[['hi','histórico'],['co','código']],gdraw:{hi:gHis,co:gCod},botao:botaoPE,popHTML:popPE,digita:digitaPE,age(a,v,d,k){if(a==='pv')digitaPE(k,v);},textos:textoPE,
+    tabela:()=>tb('Números de referência',[['bobinas · funções 01, 05','00001 em diante'],['entradas digitais · 02','10001 em diante'],['registradores de entrada · 04','30001 em diante'],['registradores · 03, 06, 16','40001 em diante'],['no quadro','conta a partir de 0'],['endereços válidos','1 a 247']]),
+    ctx:['Por que 40001 vira 0?','O manual numera a partir de 1 e põe um algarismo na frente para dizer o tipo: 4 é registrador, 0 é bobina. No quadro, a função já diz o tipo, e a contagem começa em 0. Assim, 40001 vai como 0 e 40108 vai como 107. Alguns manuais já dão o número do quadro: na dúvida, teste os dois.'],
+    dicas:()=>'',calc:()=>{const h=esc_(),t=PE.tr,o=t?t.o:PE;return {t:'Montar a pergunta',L:[ln('início = referência − 40001',h?'?':`${40001+o.ini} − 40001 = ${H(o.ini)}`),ln('em 2 bytes',h?'?':`${o.ini} = ${h4(o.ini)}`),ln('resposta da função 03',h?'?':o.f===3?`3 + 2 × ${o.n} + 2 = ${H(5+2*o.n)} bytes`:'3 + 2 × quantidade + 2 bytes'),ln('valor = byte alto × 256 + byte baixo',h?'?':`${hi(235)} × 256 + ${lo(235)} = 235`),ln('erro','função + 0x80')],p:'A quantidade máxima numa pergunta é de 125 registradores (função 03).'};},
+    roteiro(){return {nome:'O mestre pergunta',inicio(){zeraP();},passos:[
+      {t:'Primeira leitura',tx:'Envie a pergunta: função 03, dispositivo 1, início 0, quantidade 2. Espere a resposta.',ok:()=>PE.tr&&PE.tr.fim&&PE.tr.res==='ok'&&PE.tr.o.f===3},
+      {t:'Quem ouviu',tx:'Quem recebeu os bytes da pergunta?',sel:['todos os dispositivos','só o dispositivo 1','só o mestre'],ans:0},
+      {t:'Dois bytes',tx:'Se um registrador chega como 02 64, em hexadecimal, que valor ele tem?',num:612,un:['(número)'],ex:'2 × 256 + 100 = 612.'},
+      {t:'Gravar',tx:'Escreva 1500 no registrador 40004 do dispositivo 1, com a função 06.',ok:()=>PE.mem[1].r[3]===1500&&PE.tr&&PE.tr.fim},
+      {t:'Contagem',tx:'O manual cita o registrador 40108. Que início vai na pergunta?',num:107,un:['(número)'],ex:'40108 − 40001 = 107, ou 0x006B.'},
+      {t:'Passar do fim',tx:'Peça um registrador que o dispositivo 1 não tem, com a função 03, e leia a exceção.',ok:()=>PE.tr&&PE.tr.fim&&PE.tr.ex===2},
+      {t:'O sinal de erro',tx:'Que função volta quando a 03 dá erro?',sel:['0x83','0x03','0x00'],ans:0},
+      {t:'Bit trocado',tx:'Troque um bit na pergunta e envie.',ok:()=>PE.tr&&PE.tr.fim&&PE.tr.res==='crcq'},
+      {t:'Por que o silêncio',tx:'Por que o dispositivo não avisa que o CRC está errado?',sel:['não dá para confiar nem no endereço que chegou','ele não sabe calcular o CRC','o mestre não permite'],ans:0}]};}},
+  val:{desenha:cenaVL,estatico:true,grafs:[['le','todas as leituras'],['bi','bits do valor']],gdraw:{le:gLei,bi:gBit},botao:botaoVL,popHTML:popVL,digita:digitaVL,age(a,v,d,k){if(a==='pv')digitaVL('x:v',v);},textos:textoVL,
+    tabela:()=>tb('Tipos comuns',[['inteiro 16 sem sinal','0 a 65 535'],['inteiro 16 com sinal','−32 768 a 32 767'],['× 10','−3 276,8 a 3 276,7'],['inteiro 32','2 registradores'],['float 32','2 registradores, 7 algarismos']]),
+    ctx:['Por que há quatro ordens?','O Modbus só define a ordem dentro de um registrador: parte alta primeiro. Para valores de dois registradores, cada fabricante escolheu a sua. ABCD e CDAB são as mais comuns; BADC e DCBA aparecem em equipamentos que também trocam os bytes.'],
+    dicas:()=>'',calc:()=>{const h=esc_(),W=wVL(),n=W[0]<<8|W[1];return {t:'Do registrador ao valor',L:[ln('16 bits = alto × 256 + baixo',h?'?':`${W[0]} × 256 + ${W[1]} = ${H(n)}`),ln('com sinal: se passa de 32 767, subtraia 65 536',h?'?':n>32767?`${n} − 65536 = ${H(nf(n-65536,0))}`:H(n)),ln('× 10: divida por 10',h?'?':H(nf((n>32767?n-65536:n)/10,1))),ln('32 bits = registrador alto × 65 536 + baixo','ex.: 1 × 65536 + 34464 = 100000')],p:'O tipo, a escala e a ordem vêm do manual do aparelho.'};},
+    roteiro(){return {nome:'Do registrador ao número',inicio(){Object.assign(VL,{t:'i16',o:'ABCD',mt:'u16',mo:'ABCD',v:{u16:1750,i16:-12,x10:23.5,i32:100000,f32:23.5}});},passos:[
+      {t:'Valor estranho',tx:'O aparelho mede −12, e o mestre mostra outro número. Que número?',num:65524,un:['(número)'],ex:'65 536 − 12 = 65 524.'},
+      {t:'Corrigir o sinal',tx:'Faça o mestre ler com sinal.',ok:()=>VL.t==='i16'&&VL.mt==='i16'},
+      {t:'Escala',tx:'Mude o aparelho para “× 10”, com 23,5, e o mestre para “sem sinal”.',ok:()=>VL.t==='x10'&&VL.mt==='u16'},
+      {t:'Desfazer a escala',tx:'O mestre leu 235. Que conta falta?',sel:['dividir por 10','multiplicar por 10','subtrair 65 536'],ans:0},
+      {t:'Float',tx:'Ponha float 32 no aparelho e no mestre, com ordem CDAB no aparelho e ABCD no mestre.',ok:()=>VL.t==='f32'&&VL.mt==='f32'&&VL.o==='CDAB'&&VL.mo==='ABCD'},
+      {t:'Quem acusa',tx:'O CRC acusa esse erro?',sel:['não: os bytes chegaram certos','sim, sempre','só com float'],ans:0},
+      {t:'Acertar a ordem',tx:'Faça o mestre ler o valor certo.',ok:()=>VL.t==='f32'&&VL.mt==='f32'&&VL.o==='CDAB'&&VL.mo==='CDAB'},
+      {t:'Quantos pedir',tx:'Quantos registradores o mestre deve pedir para ler dois floats seguidos?',num:4,un:['(número)'],ex:'Cada float ocupa 2.'}]};}},
+  crc:{desenha:cenaCR,estatico:true,anima:dt=>anCR(dt),grafs:[['co','código'],['um','um bit trocado']],gdraw:{co:gCRC,um:gUm},botao:botaoCR,popHTML:popCR,digita:digitaCR,textos:textoCR,
+    tabela:()=>tb('CRC do Modbus',[['tamanho','16 bits'],['começa em','0xFFFF'],['constante','0xA001'],['ordem na linha','parte baixa, parte alta'],['CRC do quadro inteiro',esc_()?'?':h4(crc16(comC(CR.m)))]]),
+    ctx:['Por que não somar os bytes?','Uma soma não percebe dois bytes trocados de lugar nem erros que se compensam. No CRC, cada bit influencia vários outros. Ele pega todo erro de um ou dois bits num quadro do Modbus e toda rajada de até 16 bits. O que sobra passa em 1 de cada 65 536 casos.'],
+    dicas:()=>'',calc:()=>({t:'Um passo do CRC',L:[ln('1. ou-exclusivo com o byte','crc = crc ⊕ byte'),ln('2. olha o bit da direita','0 ou 1'),ln('3. desloca uma casa para a direita','crc = crc ÷ 2'),ln('4. se saiu 1','crc = crc ⊕ 0xA001'),ln('repete 2 a 4','8 vezes por byte')],p:'Quem recebe pode fazer a conta sobre o quadro inteiro, com o CRC junto: o resultado certo é 0.'}),
+    roteiro(){return {nome:'A conta do CRC',inicio(){zeraC(0);},passos:[
+      {t:'Entra o byte',tx:'Dê o primeiro passo: o byte 01 entra na conta.',ok:()=>CR.p>=1},
+      {t:'Ou-exclusivo',tx:'0xFFFF ⊕ 0x01 dá quanto?',sel:['0xFFFE','0xFFFF','0x0001'],ans:0},
+      {t:'Deslocar',tx:'Avance até sair um 1 pela direita.',ok:()=>CR.p>=3},
+      {t:'Quando sai 1',tx:'O que acontece quando sai um 1?',sel:['ou-exclusivo com 0xA001','a conta recomeça','o byte é descartado'],ans:0},
+      {t:'Até o fim',tx:'Vá até o fim da mensagem.',ok:()=>fimC()},
+      {t:'Na linha',tx:'O CRC deu 0x0A84. Que byte vai primeiro?',sel:['84','0A','tanto faz'],ans:0},
+      {t:'Estragar',tx:'No receptor, clique num byte para trocar um bit.',ok:()=>Object.values(CR.fx).some(x=>x)},
+      {t:'O que ele sabe',tx:'O que o receptor descobre com o CRC?',sel:['que há erro, mas não onde','qual bit mudou','o valor certo'],ans:0}]};}},
+  tmp:{desenha:cenaTP,estatico:true,anima:dt=>anT(dt),grafs:[['ci','ciclo × velocidade'],['pa','onde o tempo vai']],gdraw:{ci:gCic,pa:gPar},botao:botaoTP,popHTML:()=>'',textos:textoTP,
+    tabela:()=>tb('Regras do tempo',[['pausa máxima no quadro','1,5 caractere'],['silêncio entre quadros','3,5 caracteres ou mais'],['acima de 19 200 bits/s','0,75 ms e 1,75 ms'],['formato padrão','8E1 (11 bits)'],['quadro mais longo','256 bytes']]),
+    ctx:['Ler tudo junto ou aos poucos?','Junto. Cada pergunta custa 8 bytes, o tempo de resposta e os silêncios. Ler 10 registradores vizinhos de uma vez leva pouco mais que ler um. Vale até pedir alguns que não interessam, se ficam no meio.'],
+    dicas:()=>'',calc:()=>{const h=esc_(),c=calT();return {t:'Duração de uma troca',L:[ln('caractere = bits ÷ velocidade',h?'?':`${c.nb} ÷ ${TP.f} = ${H(si(c.T,'s'))}`),ln('pergunta = 8 caracteres',h?'?':H(si(c.q,'s'))),ln('resposta = 5 + 2 × registradores',h?'?':`${5+2*TP.r} caracteres = ${H(si(c.a,'s'))}`),ln('troca = pergunta + espera + resposta + silêncio',h?'?':H(si(c.te,'s'))),ln('ciclo = soma das trocas',h?'?':H(si(c.cic,'s')))],p:'A resposta de leitura tem endereço, função, contagem, 2 bytes por registrador e 2 de CRC.'};},
+    roteiro(){return {nome:'Quanto demora',inicio(){Object.assign(TP,{f:9600,fmt:'8E1',r:10,tr:10,N:8,au:0,to:200,gap:0,t:0});},passos:[
+      {t:'Um caractere',tx:'A 9 600 bits/s, com 11 bits, quanto dura um caractere?',num:11/9600,un:['ms','µs'],ex:'11 ÷ 9 600 = 1,15 ms.'},
+      {t:'A resposta',tx:'Quantos bytes tem a resposta com 10 registradores?',num:25,un:['bytes'],ex:'5 + 2 × 10 = 25.'},
+      {t:'Pausa',tx:'Ponha uma pausa de 2 caracteres no meio da pergunta.',ok:()=>TP.gap===2},
+      {t:'Fim do quadro',tx:'O que marca o fim de um quadro?',sel:['um silêncio de 3,5 caracteres','um byte especial','o CRC igual a zero'],ans:0},
+      {t:'Um ausente',tx:'Tire a pausa e deixe um dispositivo ausente.',ok:()=>TP.gap===0&&TP.au===1},
+      {t:'Mais rápido',tx:'Volte a zero ausentes e suba para 115 200 bits/s.',ok:()=>TP.au===0&&TP.f===115200},
+      {t:'Quem segura',tx:'A velocidade subiu 12 vezes, mas o ciclo caiu bem menos. Por quê?',sel:['o tempo de resposta dos aparelhos não mudou','o cabo ficou lento','o CRC ficou maior'],ans:0}]};}}};
+const CENA=()=>CENAS[S.cena];
+const cenaPP=()=>S.cena+(S.sub[S.cena]?'_'+S.sub[S.cena]:'');
+function cena(){CENA().desenha();}
+
+/* ---------- gráfico: abas e despacho ---------- */
+function grafico(){const c=CENA();$('.gbox').hidden=!c.grafs;if(!c.grafs)return;const L=c.grafs,cur=S.g[S.cena]||L[0][0],tk=cenaPP()+'|'+cur;
+  ['#gtabs','#ztabs'].forEach(id=>{const el=$(id);if(el.dataset.k!==tk){el.dataset.k=tk;el.innerHTML=L.map(([v,t])=>`<button data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('');}});
+  c.gdraw[cur]();
+  if(ZM.on)$('#zdica').textContent=c.estatico?'A figura acompanha os ajustes da cena.':'Passe o mouse sobre o gráfico para ler cada ponto, como com os cursores do osciloscópio.';}
+function entra(){fecha();ZM.on=true;ZM.mx=ZM.my=null;$('#zoom').hidden=false;grafico();$('#zx').focus();}
+function sai(){ZM.on=false;$('#zoom').hidden=true;grafico();}
+
+/* ---------- textos ---------- */
+const avisos=[];const av=(q,t)=>avisos.push([q?'q':'',t]);
+let ctxAberto=false,tabAberto=false;
+function textos(){avisos.length=0;let h,p;const c=CENA();
+  if(oc()){h='tarefa do desafio';p=S.congela?'O gráfico mostra o circuito com um valor escondido. Entre no gráfico e leia com o cursor o que a tarefa pede.':'Responda no painel do desafio. Os valores calculados ficam escondidos até você conferir; as medidas da cena e do gráfico continuam valendo.';}
+  else [h,p]=c.textos();
+  // tabela (opcional): c.tabela() devolve {t:título, L:[[rótulo, valor, destaque]]}; aparece fechada, como a pergunta de contexto
+  const tb=c.tabela?c.tabela():null,tt=tb?`<details data-k="tab"${tabAberto?' open':''}><summary>${tb.t}</summary><table>${tb.L.filter(Boolean).map(r=>`<tr><td>${r[0]}</td><td${r[2]?' class="h"':''}>${r[1]}</td></tr>`).join('')}</table></details>`:'';
+  const ch=tt+`<details data-k="ctx"${ctxAberto?' open':''}><summary>${c.ctx[0]}</summary>${c.ctx[1]}</details>`;
+  {const hh=ovT(h),pp=ovT(p);if($('#cap-h').innerHTML!==hh)$('#cap-h').innerHTML=hh;if($('#cap-p').dataset.h!==pp){$('#cap-p').innerHTML=pp;$('#cap-p').dataset.h=pp;}}
+  const ah=ovH((oc()?[]:avisos).map(([q,t])=>`<li class="${q}">${t}</li>`).join(''));if($('#av').innerHTML!==ah)$('#av').innerHTML=ah;
+  if($('#ctx').dataset.h!==ch){$('#ctx').innerHTML=ovH(ch);$('#ctx').dataset.h=ch;}}
+
+/* ---------- ajustes do componente ---------- */
+// valores ajustáveis: 'OBJ.campo': [objeto, campo, lista, formato]; depois de mudar, refaz(objeto) recomeça o trecho atual com os valores novos
+const PK={};
+function refaz(o){}
+function popHTML(k){return CENA().popHTML(k)||topo('','');}
+const travado=()=>!!(S.des&&!S.des.done&&!S.des.last&&!(S.des.items[S.des.k]||{}).livre);
+function abre(k){if(travado()){const sp=$('#hint span');if(sp)sp.textContent='durante a tarefa, responda no painel do desafio';return;}
+  if(k.startsWith('pk:')){const p=k.split(':'),[o,f,L]=PK[p[1]];o[f]=L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+p[2])))];refaz(o);fecha();atualiza();return;}
+  if(k.startsWith('b:')&&CENA().botao){fecha();CENA().botao(k.slice(2));atualiza();return;}
+  if((CENA().troca||[]).includes(k)){alterna(k);return;}
+  const pop=$('#pop');SEL={k};pop.innerHTML=ovH(popHTML(k));pop.hidden=false;posiciona();}
+function fecha(){$('#pop').hidden=true;SEL=null;}
+function posiciona(){const pop=$('#pop'),rs=HIT.filter(r=>casa(SEL,r));if(!rs.length){fecha();return;}const cv=$('#cir').getBoundingClientRect(),r=rs[0];
+  const rx=cv.left+TR.ox+r.x*TR.k,ry=cv.top+TR.oy+r.y*TR.k,rw=r.w*TR.k,rh=r.h*TR.k,pw=pop.offsetWidth,ph=pop.offsetHeight;
+  let left=rx+rw+14,top=ry+rh/2-ph/2;if(left+pw>innerWidth-8){left=rx-pw-14;if(left<8){left=rx+rw/2-pw/2;top=ry+rh+12;if(top+ph>innerHeight-8)top=ry-ph-12;}}
+  pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,left))+'px';pop.style.top=Math.max(8,Math.min(innerHeight-ph-8,top))+'px';}
+function redesenhaPop(){if(SEL)$('#pop').innerHTML=ovH(popHTML(SEL.k));}
+// o range continua vivo durante o arrasto: troca só os outros blocos do popover
+function remendaPop(){const pop=$('#pop'),t=document.createElement('div');t.innerHTML=ovH(popHTML(SEL.k));const a=[...pop.children],b=[...t.children];if(a.length!==b.length){redesenhaPop();return;}
+  a.forEach((el,k)=>{if(!el.querySelector('input[type=range]'))el.replaceWith(b[k]);});}
+function alterna(k){if(travado())return;CENA().alterna(k);atualiza();redesenhaPop();}
+function age(a,v,d,k){
+  if(a==='fecha'){fecha();cena();return;}
+  if(a==='ld'||a==='lv'){const [o,f,L]=PK[k];o[f]=a==='lv'?L[+v]:L[Math.max(0,Math.min(L.length-1,ix(L,o[f])+(+d)))];refaz(o);}
+  else if(a==='set'){const [o,f]=PK[k];o[f]=+v;refaz(o);}
+  else if(CENA().age)CENA().age(a,v,d,k);
+  atualiza();if(a==='lv'){remendaPop();return;}redesenhaPop();}
+
+/* ---------- as contas (botão τ) ---------- */
+const ln=(a,b)=>`${a}${b?`  <span class="c">${b}</span>`:''}`,H=t=>`<span class="h">${t}</span>`;
+function calcula(){if(oc()){$('#calc-h').textContent='Durante o desafio';$('#calc-c').innerHTML='<p>As contas ficam escondidas até você conferir a resposta da tarefa.</p>';return;}
+  const c=CENA().calc();$('#calc-h').textContent=c.t;$('#calc-c').innerHTML=ovH(`<div class="conta">${c.L.join('\n')}</div><p class="s">${c.p}</p>`);}
+
+/* ---------- passo a passo ---------- */
+// cada cena (e cada subaba) tem um roteiro; os números ficam congelados no início
+let PP=null;
+function roteiro(){return CENA().roteiro();}
+function passoInicia(){const R=roteiro();if(R.inicio)R.inicio();PP={cena:cenaPP(),nome:R.nome,passos:R.passos,i:0,errs:0,fb:null,done:false};fecha();atualiza();desenhaPasso();}
+const passoAtual=()=>PP&&!PP.done?PP.passos[PP.i]:null;
+function passoAvanca(ex){PP.fb={ok:true,t:ex||'Certo.'};PP.i++;if(PP.i>=PP.passos.length)PP.done=true;}
+function passoTick(){const p=passoAtual();if(!p||PP.cena!==cenaPP())return;if(p.ok&&p.ok()){passoAvanca(p.ex);if(!$('#passp').hidden)desenhaPasso();}}
+function passoConfere(){const p=passoAtual();if(!p)return;
+  if(p.num!==undefined){const v=parseNum($('#pp-v').value)*UM[$('#pp-u').value];if(isFinite(v)&&Math.abs(v-p.num)<=Math.abs(p.num)*.03)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Confira a conta, as unidades e os prefixos.'};}}
+  else if(p.sel){const v=$('#pp-s').value;if(v!==''&&+v===p.ans)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Não é essa. Releia o passo.'};}}
+  desenhaPasso();}
+function passoHTML(){if(!PP||PP.cena!==cenaPP())return `<p class="task">O passo a passo resolve o circuito que está aberto, uma conta de cada vez, e pede as manobras na cena. Ele começa com valores próprios. Para outro circuito, escolha-o na cena antes de começar.</p><button class="bt" data-a="ppNovo">começar com este circuito</button>`;
+  let h=`<p class="nota">${PP.nome} · erros: ${PP.errs}</p><ol class="passos">${PP.passos.map((p,i)=>`<li class="${PP.done||i<PP.i?'feito':i===PP.i?'agora':''}">${p.t}</li>`).join('')}</ol>`;
+  if(PP.fb)h+=`<p class="fb ${PP.fb.ok?'ok':'no'}">${PP.fb.t}</p>`;
+  if(PP.done)return h+`<p class="task">Roteiro concluído com ${PP.errs} erro${PP.errs===1?'':'s'}.</p><button class="bt" data-a="ppNovo">recomeçar</button>`;
+  const p=PP.passos[PP.i];h+=`<h3>${PP.i+1}. ${p.t}</h3><p class="task">${p.tx}</p>`;
+  if(p.num!==undefined)h+=`<div class="fld"><span>valor</span><span><input id="pp-v" inputmode="decimal" autocomplete="off"> <select id="pp-u">${p.un.map(u=>`<option>${u}</option>`).join('')}</select></span></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else if(p.sel)h+=`<div class="fld"><span>resposta</span><select id="pp-s"><option value="">escolha…</option>${p.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select></div><button class="bt" data-a="ppConf">conferir</button>`;
+  else h+='<p class="nota">Faça isso na cena; o passo avança sozinho.</p>';
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="ppNovo">recomeçar</button></p>';}
+function desenhaPasso(){const a=document.activeElement,keep=a&&a.id==='pp-v'?a.value:null;$('#pass-c').innerHTML=ovH(passoHTML());const i=$('#pp-v');if(i){if(keep!==null)i.value=keep;i.focus();}}
+
+
+/* ---------- desafio ---------- */
+// tarefa: {title, tab, setup(), text, fields:[{label,units}|{label,sel}], check(a)→[{name,ok,msg}], ans()}
+/* ---------- desafio ---------- */
+const dentro_=(a,b,tol)=>isFinite(a)&&(b===0?Math.abs(a)<1e-9:Math.abs(a/b-1)<=tol);
+const cr=(name,ok,msg)=>({name,ok:!!ok,msg});
+const mistura=L=>{const a=L.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const uni=L=>L.filter((x,i)=>L.indexOf(x)===i);
+const TAREFAS={
+  ref(){const n=pick([12,40,101,108,216,301,512]),i=n-1,m=pick([1,2,4]),b=[hx(hi(i)),hx(lo(i))].join(' '),op=mistura(uni([b,[hx(hi(n)),hx(lo(n))].join(' '),[hx(lo(i)),hx(hi(i))].join(' '),[hx(0x9C),hx(lo(n+0x40))].join(' ')])).slice(0,4);if(!op.includes(b))op[0]=b;
+    return {title:'Do manual para o quadro',tab:'per',setup:zeraP,text:`O manual diz: temperatura no registrador ${40000+n}. Que número de início vai na pergunta, contado a partir de 0, e com que bytes?`,fields:[{label:'início',units:['(número)']},{label:'bytes',sel:op}],
+      check(a){return [cr('início',a[0]===i,'Referência menos 40001.'),cr('bytes',op[a[1]]===b,'Converta para hexadecimal: parte alta primeiro.')];},sol:[i,op.indexOf(b)],ans:()=>`${40000+n} − 40001 = ${i} = ${h4(i)}: ${b}.`};},
+  resp(){const v=pick([[2,100],[1,244],[4,176],[0,235],[7,208],[3,232]]),x=v[0]*256+v[1],d=pick([5,17,2,33]),e=pick([true,false]),ex=pick([1,2,3]),fr=e?[d,0x83,ex]:[d,3,2,...v],op=['leitura certa','exceção: função ilegal','exceção: endereço ilegal','exceção: valor ilegal'],c=e?ex:0;
+    return {title:'Ler a resposta',tab:'per',setup:zeraP,text:`À função 03, com quantidade 1, voltou: ${comC(fr).map(hx).join(' ')}. O CRC confere. O que é, e ${e?'que número de função foi pedido, em decimal':'quanto vale o registrador'}?`,fields:[{label:'o que é',sel:op},{label:e?'função':'valor',units:['(número)']}],
+      check(a){return [cr('resultado',a[0]===c,'Função com 0x80 somado é exceção; o byte seguinte é o motivo.'),cr(e?'função':'valor',a[1]===(e?3:x),e?'0x83 − 0x80.':'Byte alto × 256 + byte baixo.')];},sol:[c,e?3:x],ans:()=>e?`0x83 = 0x80 + 03, código ${ex}: ${EXC[ex]}.`:`${v[0]} × 256 + ${v[1]} = ${x}.`};},
+  escreve(){const id=pick([1,2,3]),r=pick([2,5,8,11,14]),v=pick([40,250,900,1500,3200]);return {title:'Gravar um valor',tab:'per',livre:true,setup(){zeraP();PE.mem[id].r[r]=7;PE.id=id%3+1;PE.ini=0;},text:`Use o mestre para escrever ${v} no registrador ${40001+r} do dispositivo ${id}. Depois, responda: quantos bytes teve a pergunta da função 06?`,fields:[{label:'bytes',units:['bytes','(número)']}],
+      check(a){const ult=PE.tr,ok=ult&&ult.fim&&ult.res==='ok'&&(ult.o.f===6||ult.o.f===16)&&ult.o.id===id;return [cr('valor gravado',PE.mem[id].r[r]===v,`Dispositivo ${id}, início ${r}, valor ${v}.`),cr('pelo mestre',ok,'Use a função 06 e espere a resposta.'),cr('bytes',a[0]===8,'Endereço, função, 2 de início, 2 de valor e 2 de CRC.')];},prep(){Object.assign(PE,{id,f:6,ini:r,rd:0});PE.v[0]=v;PE.tr=montaT();fimT(PE.tr);},sol:[8],ans:()=>`Endereço ${id}, função 06, início ${r}, valor ${v}: 8 bytes.`};},
+  valor(){const k=pick(['neg','x10','i32']),op=[];let t,x,u_='(número)';if(k==='neg'){const n=pick([-3,-12,-40,-100,-250]);x=n;t=`Um registrador de 16 bits com sinal chegou como ${h4(n)}. Que valor ele tem?`;}else if(k==='x10'){const n=pick([-55,-128,-7,235,1276]);x=n/10;t=`O manual diz: temperatura com sinal e escala 0,1. O registrador chegou como ${h4(n)}. Qual é a temperatura?`;u_='°C';}else{const a=pick([1,2,3]),b=pick([1000,5000,20000,34464]);x=a*65536+b;t=`Um inteiro de 32 bits em ordem CDAB chegou em dois registradores: primeiro ${b}, depois ${a}. Que valor ele tem?`;}
+    return {title:'Dar sentido ao registrador',tab:'val',setup(){Object.assign(VL,{t:'i16',o:'ABCD',mt:'i16',mo:'ABCD'});},text:t,fields:[{label:'valor',units:[u_]}],check(a){return [cr('valor',Math.abs(a[0]-x)<1e-6,k==='i32'?'Na ordem CDAB, o primeiro registrador é o baixo: alto × 65 536 + baixo.':'Acima de 32 767, subtraia 65 536'+(k==='x10'?'; depois divida por 10.':'.'))];},sol:[x],ans:()=>k==='i32'?`${(x-x%65536)/65536} × 65536 + ${x%65536} = ${x}.`:`${k==='x10'?nf(x,1)+' °C':nf(x,0)}.`};},
+  tempo(){const f=pick([4800,9600,19200]),n=pick([1,4,10,20,50]),T=11/f,b=5+2*n,t=b*T;return {title:'Duração da resposta',tab:'tmp',setup(){Object.assign(TP,{f:9600,fmt:'8E1',r:10,tr:10,N:8,au:0,to:200,gap:0});},text:`A ${nf(f,0)} bits/s, formato 8E1 (11 bits por caractere), quantos bytes tem a resposta à leitura de ${n} registrador${n>1?'es':''}, e quanto tempo ela ocupa na linha?`,fields:[{label:'bytes',units:['bytes','(número)']},{label:'tempo',units:['ms','s']}],
+      check(a){return [cr('bytes',a[0]===b,'5 + 2 × registradores.'),cr('tempo',dentro_(a[1],t,.02),'bytes × 11 ÷ velocidade.')];},sol:[b,t],ans:()=>`${b} bytes; ${b} × 11 ÷ ${f} = ${si(t,'s')}.`};}};
+const ORDEM=['ref','resp','escreve','valor','tempo'];
+const DES_INTRO='Cinco tarefas por rodada: do manual para o quadro, ler uma resposta, gravar um valor (a cena fica livre), dar sentido a um registrador e calcular a duração de uma resposta.';
+function limpaDes(){S.congela=false;}
+function novaRodada(){S.des={items:ORDEM.map(k=>TAREFAS[k]()),k:0,res:[],last:null,done:false};carregaTarefa();}
+function carregaTarefa(){const t=S.des.items[S.des.k];fecha();limpaDes();t.setup();S.cena=t.tab;atualiza();}
+function desHTML(){const D=S.des;if(!D)return `<p class="task">${DES_INTRO}</p><button class="bt" data-a="desNovo">começar a rodada</button>`;
+  const N_=D.items.length,ok=D.res.filter(Boolean).length;let h=`<div class="placar"><span>tarefa ${Math.min(D.k+1,N_)} de ${N_}</span><span>acertos: ${ok}</span></div>`;
+  if(D.done)return h+`<p class="task">Rodada concluída: ${ok} de ${N_}.</p><button class="bt" data-a="desNovo">nova rodada</button><button class="bt" data-a="desSai">sair do desafio</button>`;
+  const t=D.items[D.k];h+=`<h3>${t.title}</h3><p class="task">${t.text}</p>`;
+  if(!D.last)h+=t.fields.map((f,i)=>`<div class="fld"><span>${f.label}</span>${f.sel?`<select id="df-${i}"><option value="">escolha…</option>${f.sel.map((o,j)=>`<option value="${j}">${o}</option>`).join('')}</select>`:`<span><input id="df-${i}" inputmode="decimal" autocomplete="off"> <select id="du-${i}">${f.units.map(u=>`<option>${u}</option>`).join('')}</select></span>`}</div>`).join('')+'<button class="bt" data-a="desConf">conferir</button>';
+  else h+=D.last.map(c=>`<div class="crit ${c.ok?'ok':'no'}"><span class="ic">${c.ok?'✓':'✗'}</span><span><b>${c.name}</b>${c.ok?'':' · '+c.msg}</span></div>`).join('')+`<p class="nota">${t.ans()}</p><button class="bt" data-a="desProx">${D.k<N_-1?'próxima tarefa':'ver o resultado'}</button>`;
+  return h+'<p class="nota" style="margin-top:14px"><button class="lk" data-a="desSai">sair do desafio</button></p>';}
+function desenhaDes(){$('#des-c').innerHTML=ovH(desHTML());}
+
+/* ---------- laço principal ---------- */
+// o gráfico é percorrido em cerca de 6 s, qualquer que seja a constante de tempo; "tempo real" só em janelas de 1 s ou mais
+function janela(){const c=CENA();return c.janela?c.janela():1;}
+function subtabs(){const el=$('#subtabs'),c=CENA(),t=travado();let h='';
+  if(!t&&c.sub)h=c.sub().map(x=>x==='|'?'<span class="sep"></span>':`<button data-s="${x[0]}" data-v="${x[1]}" aria-pressed="${!!x[3]}">${x[2]}</button>`).join('');
+  el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
+function dicas(){const c=CENA(),t=travado();let hb='';
+  if(!t&&c.dicas)hb=c.dicas();
+  if(!c.estatico&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':hb?'atalhos:':''}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+function atualiza(){C=cores();subtabs();cena();grafico();textos();dicas();
+  document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
+  passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}
+let tAnt=performance.now(),acT=0;
+// só redesenha quando o tempo corre; nas cenas estáticas, quem redesenha são os eventos (clique, ajuste, hover)
+function quadro(now){dtR=Math.min(.05,Math.max(0,(now-tAnt)/1000));tAnt=now;const c=CENA();
+  const roda=!S.pausa&&!S.congela&&!c.estatico&&!!c.avanca;
+  if(roda){const W=janela(),rate=S.real&&W>=1?1:W/6;c.avanca(rate*dtR);}
+  const extra=c.anima&&c.anima(dtR);
+  if(roda||extra){C=cores();cena();grafico();acT+=dtR;if(acT>.15){acT=0;textos();dicas();passoTick();}}
+  requestAnimationFrame(quadro);}
+const cv=$('#cir');
+const sob=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-TR.ox)/TR.k,y=(e.clientY-r.top-TR.oy)/TR.k;return HIT.find(h=>x>=h.x-4&&x<=h.x+h.w+4&&y>=h.y-4&&y<=h.y+h.h+4)||null;};
+cv.addEventListener('mousemove',e=>{const h0=sob(e),c_=CENA(),dr=!!(h0&&c_.arrasta&&c_.arrasta(h0.k,null)),h=dr?null:h0,mud=(h&&h.k)!==(HOV&&HOV.k);HOV=h;cv.style.cursor=travado()?'default':dr?'grab':h?'pointer':'default';if(mud)cena();});
+cv.addEventListener('mouseleave',()=>{if(HOV){HOV=null;cena();}});
+cv.addEventListener('click',e=>{const h=sob(e);if(!h){fecha();cena();return;}if(SEL&&casa(SEL,h)){fecha();cena();return;}if(CENA().arrasta&&CENA().arrasta(h.k,null)){cena();return;}abre(h.k);cena();});
+$('#ctx').addEventListener('toggle',e=>{if(e.target.dataset.k==='tab')tabAberto=e.target.open;else ctxAberto=e.target.open;},true);
+$('#subtabs').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b||travado())return;const c=CENA();if(c.subAge)c.subAge(b.dataset.s,b.dataset.v);
+  fecha();$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#hint').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='pausa')S.pausa=!S.pausa;else if(a==='real')S.real=!S.real;
+  else if(!travado()){const c=CENA();if(c.acao)c.acao(a,b);fecha();}
+  $('#hint').dataset.h='';atualiza();redesenhaPop();});
+const pop=$('#pop');
+pop.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b&&!b.disabled)age(b.dataset.a,b.dataset.v,b.dataset.d,b.dataset.k);});
+pop.addEventListener('change',e=>{const t=e.target;if(t.matches('select[data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+pop.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[type=text]')){e.preventDefault();fecha();atualiza();}});
+pop.addEventListener('input',e=>{const t=e.target;if(t.matches('input[type=text][data-k]')){CENA().digita(t.dataset.k,t.value);atualiza();return;}if(t.matches('input[type=range][data-a]'))age(t.dataset.a,t.value,null,t.dataset.k);});
+document.addEventListener('pointerdown',e=>{if(pop.hidden)return;if(pop.contains(e.target)||e.target===cv)return;fecha();cena();});
+$('#cenas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(S.des&&!S.des.done)return;fecha();S.cena=b.dataset.v;$('#hint').dataset.h='';atualiza();if(!$('#passp').hidden)desenhaPasso();});
+$('#desp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const D=S.des;
+  if(b.dataset.a==='desNovo')novaRodada();
+  else if(b.dataset.a==='desSai'){S.des=null;limpaDes();fecha();}
+  else if(b.dataset.a==='desConf'){const t=D.items[D.k],a=t.fields.map((f,i)=>f.sel?($('#df-'+i).value===''?-1:+$('#df-'+i).value):parseNum($('#df-'+i).value)*UM[$('#du-'+i).value]);
+    const cr=t.check(a);D.res[D.k]=cr.every(c=>c.ok);D.last=cr;}
+  else if(b.dataset.a==='desProx'){if(D.k<D.items.length-1){D.k++;D.last=null;carregaTarefa();}else{D.done=true;limpaDes();}}
+  $('#hint').dataset.h='';atualiza();desenhaDes();});
+$('#passp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='ppNovo')passoInicia();else if(b.dataset.a==='ppConf')passoConfere();});
+$('#passp').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,select')){e.preventDefault();passoConfere();}});
+const GAV={help:['#helpb','#help-x'],calcp:['#calcb','#calc-x'],desp:['#desb','#des-x'],passp:['#passb','#pass-x']};
+function gaveta(id,abrir){Object.keys(GAV).forEach(x=>{const on=x===id&&abrir;$('#'+x).hidden=!on;$(GAV[x][0]).setAttribute('aria-expanded',String(on));});
+  if(abrir){fecha();if(id==='calcp')calcula();if(id==='desp')desenhaDes();if(id==='passp')desenhaPasso();$(GAV[id][1]).focus();}}
+Object.entries(GAV).forEach(([id,[b,x]])=>{$(b).addEventListener('click',()=>gaveta(id,$('#'+id).hidden));$(x).addEventListener('click',()=>gaveta(id,false));});
+['#gtabs','#ztabs'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;S.g[S.cena]=b.dataset.v;grafico();dicas();}));
+$('#entrar').addEventListener('click',entra);$('#gr').addEventListener('click',entra);$('#zx').addEventListener('click',sai);
+const zg=$('#zg'),zpos=e=>{const r=zg.getBoundingClientRect();ZM.mx=(e.clientX-r.left-ZT.ox)/ZT.k;ZM.my=(e.clientY-r.top-ZT.oy)/ZT.k;};
+zg.addEventListener('pointermove',e=>{zpos(e);grafico();});
+zg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){ZM.mx=ZM.my=null;grafico();}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden){fecha();cena();}else if(Object.keys(GAV).some(x=>!$('#'+x).hidden))gaveta('',false);else if(ZM.on)sai();});
+$('#fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});});
+document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'sair da tela cheia':'tela cheia';setTimeout(atualiza,50);});
+$('#tema').addEventListener('click',()=>{const f=!tema();document.documentElement.className=f?'fosforo':'papel';try{localStorage.setItem(CHAVE_TEMA,f?'fosforo':'papel');}catch(e){}atualiza();});
+addEventListener('resize',()=>{atualiza();if(SEL)posiciona();});
+/* ---------- arrastar (opcional): CENA().arrasta(k,p) devolve true se o hit k se arrasta; p = ponto na cena, ou null só para perguntar ---------- */
+let arr=null;
+function arrasta(e){const r=cv.getBoundingClientRect();CENA().arrasta(arr,{x:(e.clientX-r.left-TR.ox)/TR.k,y:(e.clientY-r.top-TR.oy)/TR.k});fecha();atualiza();}
+cv.addEventListener('pointerdown',e=>{const h=sob(e),c=CENA();if(!h||!c.arrasta||!c.arrasta(h.k,null)||travado())return;arr=h.k;try{cv.setPointerCapture(e.pointerId);}catch(_){}arrasta(e);e.preventDefault();});
+cv.addEventListener('pointermove',e=>{if(arr)arrasta(e);});
+['pointerup','pointercancel'].forEach(v=>cv.addEventListener(v,()=>{if(arr&&CENA().solta){CENA().solta(arr);atualiza();}arr=null;}));
+atualiza();requestAnimationFrame(quadro);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(atualiza);
+</script>
+</body>
+</html>
