@@ -89,7 +89,7 @@ dialog[open]{display:flex;flex-direction:column}.dt{display:flex;gap:6px;padding
 #cr{color:var(--mute)}
 </style>
 <dialog id="dl" aria-labelledby="dh"><div class="dt"><button id="da" aria-label="Anterior">←</button><button id="dp" aria-label="Próximo">→</button><span id="dn"></span><button id="dx">fechar</button></div><div class="dc" id="dc"></div></dialog>
-<script src="dados.js?v=6"></script>
+<script src="dados.js?v=7"></script>
 <script src="desenhos.js?v=1"></script>
 <script>{'use strict';
 const TEMAS=['eletrostática','eletromagnetismo','circuitos','energia','baterias','telecomunicações','eletrônica','semicondutores','computação','física','matemática'];
@@ -108,7 +108,7 @@ const cred=p=>(p.legenda?`<p class="lg">${E(p.legenda)}</p>`:'')+(p.creditos||[]
 const kws=p=>p.palavras.map(k=>`<button data-k="${E(k)}"${k===tema?' class="on"':''}>${E(k)}</button>`).join('');
 const papel=p=>p.obra?'obra · '+p.anos:'autor';
 /* na ficha: autores da obra (com atalho para cada um) e, nas empresas, o desenho do que ela criou */
-const nome=p=>p.titulo.split(' ').pop(),autoria=p=>{const a=(p.obra||[]).map(i=>PID.get(i)).filter(Boolean);return a.length?`<p class="au">de ${a.map(x=>`<button data-id="${E(x.id)}">${E(x.titulo)}</button>`).join(', ').replace(/, (?!.*, )/,' e ')}</p>`:''};
+const nome=p=>p.titulo.split(' ').pop(),autoria=p=>{const a=(p.obra||[]).map(i=>PID.get(i)).filter(Boolean);return a.length?`<p class="au">de ${a.map(x=>`<button data-id="${E(x.id)}">${E(x.titulo)}</button>`).join(', ').replace(/, (?!.*, )/,' e ')}${p.coautores?', com '+E(p.coautores.join(', ').replace(/, ([^,]*)$/,' e $1')):''}</p>`:''};
 const dz=p=>{const D=fotos(p).length&&p.figura&&DESENHOS[p.figura];return D?`<figure class="dz"><svg viewBox="0 0 200 200" aria-hidden="true">${D}</svg>${p.figuraLegenda?`<figcaption>${E(p.figuraLegenda)}</figcaption>`:''}</figure>`:''};
 function carta(b,p,x){const k=b.cs.length,pos=k>1?(x-b.f+k)%k:0;
  return `<div class="c${pos?' at':''}${p.obra?' o':''}"${k>1?` style="--i:${pos}" data-x="${x}"`:''}${pos?' aria-hidden="true" inert title="'+E(p.titulo)+'"':''}>${k>1?`<div class="tr"><button class="gi" data-g aria-label="Trocar o cartão da frente" title="${E('ver '+b.cs[(x+1)%k].titulo)}">${GI}</button><span>${E(papel(p))}</span></div>`:''}<button class="ab" data-id="${E(p.id)}"><b>${E(p.titulo)}</b>${foto(p,1)}</button><div class="kw">${kws(p)}</div></div>`}
@@ -117,7 +117,7 @@ function gira(b,el,para){const k=b.cs.length,de=b.f;b.f=para===undefined?(de+1)%
  el.querySelector('.ln span').textContent=b.cs[b.f].anos;clearTimeout(b.t);b.t=setTimeout(()=>{bl.classList.remove('gira');for(const c of bl.children)c.classList.remove('sai','vem')},580)}
 function desenha(){
  const q=N($('#q').value.trim());
- const ok=p=>(!tema||tem(p,tema))&&(!q||N(p.titulo+' '+p.anos+' '+p.palavras.join(' ')+' '+(p.original||'')).includes(q));
+ const ok=p=>(!tema||tem(p,tema))&&(!q||N(p.titulo+' '+p.anos+' '+p.palavras.join(' ')+' '+(p.original||'')+' '+(p.coautores||[]).join(' ')).includes(q));
  vis=BAR.filter(b=>{const i=b.cs.findIndex(ok);if(i<0)return false;if(tema||q)b.f=i;else b.f=0;return true});
  /* no filtro de obras, cada obra aparece uma vez, na ordem de publicação, com o autor atrás */
  if(tema==='obras')vis=POSTS.filter(p=>p.obra&&ok(p)).map(p=>({p,cs:[p,...p.obra.map(a=>PID.get(a)).filter(Boolean)],f:0})).sort((a,b)=>ANO(a.p)-ANO(b.p));era=tema==='obras'?b=>sec(ANO(b.p)):b=>b.p.seculo;
