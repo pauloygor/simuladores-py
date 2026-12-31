@@ -33,6 +33,11 @@ h1{font:400 1.75rem/1 var(--ft);margin:0;letter-spacing:-.01em}
 html.fosforo h1{font-size:2rem;letter-spacing:.04em}
 .ctl{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;font-size:.95rem}
 html.fosforo .ctl{font-size:1.3rem}
+#telas{display:flex;flex-wrap:wrap;gap:4px 24px;padding:4px 20px 4px;font-size:.95rem;border-bottom:1px solid var(--line)}
+html.fosforo #telas{font-size:1.35rem}
+#telas button{border:0;border-bottom:2px solid transparent;padding:4px 0;cursor:pointer;color:var(--mute)}
+#telas button:hover{color:var(--ink)}
+#telas button[aria-selected="true"]{color:var(--hot);border-color:var(--hot)}
 .ctl button{border:0;border-bottom:1px solid var(--mute);padding:1px 0;cursor:pointer;color:var(--mute)}
 .ctl button:hover{color:var(--ink);border-color:var(--ink)}
 .ctl button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
@@ -63,7 +68,10 @@ html.fosforo .pl{font-size:1.25rem}
 .pl select{border:0;border-bottom:1px solid var(--ink);padding:1px 0;color:var(--ink);cursor:pointer}
 .pl select option{background:var(--bg);color:var(--ink)}
 .pl .n{min-width:1.6em;text-align:center;color:var(--ink)}
-.pl[hidden],.pl label[hidden]{display:none}
+.pl[hidden],.pl label[hidden],.pl.fora{display:none}
+body.calc .cap p,body.oper .cap p{max-width:74ch;-webkit-line-clamp:4;min-height:6em}
+html.fosforo body.calc .cap p,html.fosforo body.oper .cap p{min-height:4.2em}
+.pl input.num{width:6em}
 #help{position:absolute;top:0;right:0;bottom:0;width:min(460px,94%);z-index:5;background:var(--bg);border-left:1px solid var(--line);overflow:auto;padding:16px 22px 28px;box-shadow:-14px 0 24px -20px rgba(0,0,0,.4)}
 #help[hidden]{display:none}
 #help .hh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
@@ -83,6 +91,12 @@ html.fosforo #help h3{font-size:1.5rem}
   header{padding:10px 14px 4px}
   h1{font-size:1.35rem}
   footer{padding:4px 14px 12px}
+  #telas{padding:2px 14px;gap:4px 18px}
+  body.calc,body.oper{height:auto;overflow:auto}
+  body.calc .stage{flex:none;height:172vw}
+  body.oper .stage{flex:none;height:104vw}
+  body.oper .nav{order:-1}
+  body.calc .cap p,body.oper .cap p{-webkit-line-clamp:9;min-height:0}
   .cap h2{font-size:1.6rem}
   .cap p{font-size:.85rem;-webkit-line-clamp:2}
   .nav{align-items:flex-start;width:100%}
@@ -100,6 +114,7 @@ html.fosforo #help h3{font-size:1.5rem}
     <button id="tema">fósforo</button>
   </div>
 </header>
+<div id="telas" role="tablist" aria-label="Abas"><button role="tab" data-tela="num">números</button><button role="tab" data-tela="calc">calculadora</button><button role="tab" data-tela="op">operações passo a passo</button></div>
 <div class="stage">
   <canvas id="cv" tabindex="0" role="img"></canvas>
   <aside id="help" hidden aria-label="Como funciona">
@@ -115,7 +130,13 @@ html.fosforo #help h3{font-size:1.5rem}
     <p>Deslocar à esquerda multiplica por 2; o bit que sai pela esquerda se perde, e se ele era 1 houve estouro. Deslocar à direita divide por 2 e descarta o resto. Com sinal, o deslocamento à direita é aritmético: copia o bit de sinal, para que −8 vire −4 e não um número positivo (em negativos ímpares, arredonda para baixo: −1 continua −1).</p>
     <h3>ASCII</h3>
     <p>O ASCII usa 7 bits, de 0 a 127. De 0 a 31 e o 127 são códigos de controle, como LF, nova linha, e CR, retorno do carro. Letras maiúsculas e minúsculas diferem só no bit 5, que vale 32: A é 65 e a é 97. Acentos e cedilha ficam fora do ASCII.</p>
+    <h3>Calculadora</h3>
+    <p>Clique na linha de uma base para digitar nela; as outras acompanham. Além de hexadecimal, decimal, octal e binário, a última linha aceita qualquer base de 2 a 16. As contas são inteiras, no tamanho escolhido, de 4 a 64 bits. C avisa que saiu um vai-um (na subtração, que faltou emprestar), e V, que o resultado não coube. Exemplo: em 8 bits sem sinal, 200 + 100 dá 44, com C e V em 1.</p>
+    <p>AND, OR, XOR, NOT e os seus inversos trabalham bit a bit. ≪ e ≫ deslocam o número de casas que você digitar depois; ≫ₛ repete o bit de sinal. RoL e RoR giram uma casa; RcL e RcR giram passando pelo C. Há ainda conversões para código Gray e BCD, troca da ordem dos bytes, espelho e contagem de bits em 1.</p>
+    <h3>Operações passo a passo</h3>
+    <p>Na soma, 1 + 1 dá 10: escreve 0 e vai 1. A subtração vira soma: inverte B, soma 1 e soma com A. Exemplo em 4 bits: 7 − 5 = 0111 + 1011 = 1 0010; o 1 que sobra é descartado, e fica 2. A multiplicação copia A, desloca e soma, uma vez por bit de B. A divisão desce um bit do dividendo por vez e tira o divisor quando ele cabe. Os circuitos fazem igual.</p>
     <h3>Atalhos</h3>
+    <p class="s">Na calculadora: algarismos, + - * / %, &amp; para AND, | para OR, ^ para XOR, ~ para NOT, &lt; e &gt; para deslocar, parênteses, Enter, Backspace, Delete (CE) e Esc (C). Colar aceita 0x, 0b e 0o. Nas operações: setas andam um passo, espaço toca e pausa.</p>
     <p class="s">Tab percorre os bits no desenho e Enter liga ou desliga. As teclas &lt; e &gt; deslocam, ~ inverte os bits e + soma 1. Nos campos, digite e tecle Enter.</p>
     <h3>Para a aula</h3>
     <p>Qual é o maior número com 8 bits? E o menor com sinal? Por que 10000000 com sinal não tem positivo correspondente? Quantos bits são precisos para guardar 1000? O que acontece com 0x7F quando se soma 1 com sinal?</p>
@@ -144,6 +165,10 @@ html.fosforo #help h3{font-size:1.5rem}
       <label>hexa <input id="in-hex" autocomplete="off" placeholder="0x35"></label>
       <label>caractere <input id="in-ch" class="ch" maxlength="2" autocomplete="off" placeholder="A"></label>
     </div>
+    <div class="pl" data-de="calc" id="ktam"><label>bits</label><button data-n="4">4</button><button data-n="8">8</button><button data-n="16">16</button><button data-n="32">32</button><button data-n="64">64</button><button id="ksg">com sinal</button></div>
+    <div class="pl" data-de="calc"><button id="kcopia">copiar</button><button id="klimpa">apagar as contas</button></div>
+    <div class="pl" data-de="op" id="onum"><label>bits <button data-o="onm" aria-label="menos bits">−</button><span class="n" id="onb">4</span><button data-o="onp" aria-label="mais bits">+</button></label><button data-o="osg" id="osg">com sinal</button><label>A <input id="oa" class="num" autocomplete="off"></label><label>B <input id="ob" class="num" autocomplete="off"></label><button data-o="sorteia">sortear</button></div>
+    <div class="pl" data-de="op" id="oand"><button data-o="ini">do começo</button><button data-o="ant" id="oant">◀ passo</button><button data-o="toca" id="otoca">tocar</button><button data-o="prox" id="oprox">passo ▶</button><button data-o="fim">ver o fim</button><label>ritmo <select id="ovel"><option value=".5">lento</option><option value="1" selected>normal</option><option value="2">rápido</option></select></label></div>
   </div>
 </footer>
 <script>
@@ -158,7 +183,7 @@ const TH={
 let T=TH.papel;
 
 /* ---------- estado ---------- */
-const S={n:8,b:0x35,sinal:false,aba:'pesos',modo:'livre',dif:'normal',tempo:300,alvo:0,pontos:0,fim:0,limite:0,flash:-9,som:true,mud:-1,mudT:-9};
+const S={tela:'num',n:8,b:0x35,sinal:false,aba:'pesos',modo:'livre',dif:'normal',tempo:300,alvo:0,pontos:0,fim:0,limite:0,flash:-9,som:true,mud:-1,mudT:-9};
 const DIF={facil:{base:25,min:12},normal:{base:15,min:6},dificil:{base:8,min:3}};
 try{const m=JSON.parse(localStorage.getItem('numsis')||'{}'),tm=localStorage.getItem('sim-tema')||m.tema;if(tm==='fosforo')T=TH.fosforo;if(m.som===false)S.som=false;if(m.n>=1&&m.n<=16)S.n=m.n;if(m.sinal)S.sinal=true;}catch(e){}
 const salva=()=>{try{localStorage.setItem('sim-tema',T===TH.fosforo?'fosforo':'papel');localStorage.setItem('numsis',JSON.stringify({som:S.som,n:S.n,sinal:S.sinal}));}catch(e){}};
@@ -181,7 +206,7 @@ const fmtV=v=>v<0?'−'+(-v):String(v);
 const sup=n=>String(n).split('').map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join('');
 
 /* ---------- som ---------- */
-let ac=null;
+let ac=null,kfoco=false;
 function bip(f,d,g){if(!S.som)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),q=ac.createGain();o.connect(q);q.connect(ac.destination);
   (Array.isArray(f)?f:[f]).forEach((x,i)=>o.frequency.setValueAtTime(x,ac.currentTime+i*.1));o.type='sine';q.gain.setValueAtTime(g||.08,ac.currentTime);q.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d);}catch(e){}}
 
@@ -237,7 +262,7 @@ function confere(){if(S.modo==='livre'||valor(S.b,S.n,S.sinal)!==S.alvo)return;
 function fimJogo(){const p=S.pontos,r=recorde();bip([392,293.66],.3,.12);modo('livre');msg=`Tempo esgotado. Você fez ${p} ${p===1?'ponto':'pontos'}`+(p&&p>=r?', o recorde nesta configuração.':r?`; o recorde é ${r}.`:'.');legenda();}
 
 /* ---------- legenda ---------- */
-function legenda(){const v=valor(S.b,S.n,S.sinal),h=$('#cap-h'),p=$('#cap-p');
+function legenda(){if(S.tela!=='num')return legendaX();const v=valor(S.b,S.n,S.sinal),h=$('#cap-h'),p=$('#cap-p');
   h.textContent=S.modo==='livre'?`${binAgrup(S.b,S.n)} = ${fmtV(v)}`:`alvo: ${fmtV(S.alvo)}`;
   let t=msg;if(!t)t=`Toque nos bits para ligar ou desligar. Cada um vale o dobro do vizinho da direita, e o número é a soma dos pesos em 1. Com ${n2()}, cabem de ${faixa(S.n,S.sinal).map(fmtV).join(' a ')}.`;
   p.textContent=t;p.classList.toggle('err',erro);$('#live').textContent=h.textContent+'. '+t;
@@ -246,7 +271,7 @@ function botoes(){document.querySelectorAll('#modo [data-modo]').forEach(b=>b.se
   const jogo=S.modo!=='livre';$('#lb-dif').hidden=S.modo!=='desafio';$('#lb-tempo').hidden=S.modo!=='crono';
   $('#ent').hidden=jogo;$('#in-dec').inputMode=S.sinal?'text':'numeric';$('#nb').textContent=S.n;$('#sinal').setAttribute('aria-pressed',String(S.sinal));
   $('#ops [data-act="nm"]').disabled=jogo||S.n<=1;$('#ops [data-act="np"]').disabled=jogo||S.n>=16;$('#sinal').disabled=jogo;
-  $('#som').setAttribute('aria-pressed',String(S.som));$('#tema').textContent=T===TH.fosforo?'papel':'fósforo';}
+  $('#som').setAttribute('aria-pressed',String(S.som));$('#tema').textContent=T===TH.fosforo?'papel':'fósforo';botoesX();}
 
 /* ---------- desenho: utilitários ---------- */
 let W=0,H=0,dpr=1,k=1,ox=0,oy=0,VW=1200,VH=700,retrato=false,zonas=[],zFoco=-1,kbd=false;
@@ -260,7 +285,7 @@ function zona(x,y,w,h,fn,nome){zonas.push({x,y,w,h,fn,nome});}
 function chave(x,y,on,r){glow(on);c.beginPath();if(T===TH.fosforo)c.rect(x-r,y-r,2*r,2*r);else c.arc(x,y,r,0,7);c.fillStyle=on?T.ink:T.bg;c.fill();glow(0);c.strokeStyle=on?T.ink:T.mute;c.lineWidth=1.5;c.stroke();}
 
 /* ---------- desenho: cena ---------- */
-function cena(t){
+function cenaNum(t){
   const n=S.n,v=valor(S.b,n,S.sinal),porLinha=retrato?8:16,linhas=Math.ceil(n/porLinha),cw=retrato?78:66,gap=retrato?18:16,y0=S.modo==='livre'?40:110;
   let y=y0;
   // placar do jogo
@@ -343,6 +368,185 @@ function painelC2(y){const n=S.n;
   rows.forEach(([lab,bb,col],j)=>{const yy=y+44+j*40;Tx(lab,x-150,yy,16,T.mute,'right',T.text);Tx(binAgrup(bb,n),x-130,yy,22,col,'left');Tx('= '+fmtV(valor(bb,n,true)),x+(n>8?300:200),yy,18,col,'left');});
   Ln([[x-150,y+44+40+20],[x+(n>8?380:280),y+44+40+20]],T.dim,1);}
 
+/* ---------- calculadora: lógica pura (BigInt, até 64 bits) ---------- */
+const TAMS=[4,8,16,32,64],K={n:8,sg:false,base:10,bn:3,v:0n,dig:false,val:true,tk:[],expr:'',ult:null,hist:[],m:0n,temM:false,C:0,V:0,rep:null};
+try{const m=JSON.parse(localStorage.getItem('numsis-calc')||'{}');if(TAMS.includes(m.n))K.n=m.n;if(m.sg)K.sg=true;if([2,8,10,16].includes(m.base))K.base=m.base;if(m.bn>=2&&m.bn<=16)K.bn=m.bn;}catch(e){}
+const salvaK=()=>{try{localStorage.setItem('numsis-calc',JSON.stringify({n:K.n,sg:K.sg,base:K.base,bn:K.bn}));}catch(e){}};
+const mkB=n=>(1n<<BigInt(n))-1n,sinB=(v,n)=>v>>BigInt(n-1)&1n?v-(1n<<BigInt(n)):v,lerB=(v,n,sg)=>sg?sinB(v,n):v,poeB=(v,n)=>v&mkB(n);
+const grupo=(s,k)=>s.replace(new RegExp(`\\B(?=(\\w{${k}})+$)`,'g'),' ');
+function escB(v,base,n,sg,cru){if(base===10||![2,8,16].includes(base)){const x=lerB(v,n,sg),s=(x<0n?-x:x).toString(base).toUpperCase();return (x<0n?'−':'')+(cru?s:base===10?s.replace(/\B(?=(\d{3})+$)/g,'.'):s);}const s=v.toString(base).toUpperCase();if(base===2){const z=s.padStart(cru?1:n,'0');return cru?z:grupo(z,4);}return cru?s:base===16?grupo(s.padStart(Math.ceil(n/4),'0'),4):grupo(s,3);}
+const pesB=v=>{let c=0;while(v){c+=Number(v&1n);v>>=1n;}return c;};
+const PREC={'×':6,'÷':6,mod:6,'+':5,'−':5,'≪':4,'≫':4,'≫s':4,AND:3,NAND:3,XOR:2,XNOR:2,OR:1,NOR:1};
+// a op b em n bits: devolve o padrão de bits, o vai-um (C) e o estouro (V)
+function conta(o,a,b,n,sg){const M=mkB(n),A=lerB(a,n,sg),B=lerB(b,n,sg),lo=sg?-(1n<<BigInt(n-1)):0n,hi=sg?(1n<<BigInt(n-1))-1n:M,cab=x=>x>=lo&&x<=hi?0:1;let r,C=0,V=0;
+  switch(o){case '+':r=A+B;C=a+b>M?1:0;V=cab(r);break;case '−':r=A-B;C=a<b?1:0;V=cab(r);break;case '×':r=A*B;V=cab(r);C=V;break;
+    case '÷':if(!B)throw 'Não existe divisão por zero.';r=A/B;V=cab(r);break;case 'mod':if(!B)throw 'Não existe resto de divisão por zero.';r=A%B;break;
+    case 'AND':r=a&b;break;case 'OR':r=a|b;break;case 'XOR':r=a^b;break;case 'NAND':r=~(a&b);break;case 'NOR':r=~(a|b);break;case 'XNOR':r=~(a^b);break;
+    default:{if(B<0n)throw 'O número de casas não pode ser negativo.';const k=b>BigInt(n)?BigInt(n)+1n:b;if(o==='≪'){r=a<<k;C=k&&k<=BigInt(n)?Number(a>>(BigInt(n)-k)&1n):0;}else{const x=o==='≫s'?sinB(a,n):a;r=x>>k;C=k?Number(x>>(k-1n)&1n):0;}}}
+  return {r:poeB(r,n),C,V};}
+function avalia(tk,n,sg){const st=[],op=[],ap=()=>{const o=op.pop(),b=st.pop(),a=st.pop(),q=conta(o,a,b,n,sg);ap.u={o,a,b,...q};st.push(q.r);};
+  tk.forEach(t=>{if(t.v!==undefined)st.push(t.v);else if(t.o==='(')op.push('(');else if(t.o===')'){while(op[op.length-1]!=='(')ap();op.pop();}else{while(op.length&&op[op.length-1]!=='('&&PREC[op[op.length-1]]>=PREC[t.o])ap();op.push(t.o);}});
+  while(op.length)ap();return {v:st[0],u:ap.u};}
+const paraGray=v=>v^(v>>1n),deGrayB=v=>{let b=v;for(let q=v>>1n;q;q>>=1n)b^=q;return b;};
+const NOMEB={2:'binário',8:'octal',10:'decimal',16:'hexadecimal'};
+const baseN=s=>[...String(s)].map(d=>'₀₁₂₃₄₅₆₇₈₉'[d]).join('');
+const mE=(v)=>escB(v,K.base,K.n,K.sg,K.base===10);
+const EXPL={AND:'O AND dá 1 só onde os dois bits são 1. Serve para apagar bits ou testar se um deles está ligado.',OR:'O OR dá 1 onde pelo menos um dos bits é 1. Serve para ligar bits sem mexer nos outros.',XOR:'O XOR dá 1 onde os bits são diferentes. Serve para trocar bits: com 1, inverte; com 0, mantém.',NAND:'O NAND é o AND invertido: dá 0 só onde os dois bits são 1.',NOR:'O NOR é o OR invertido: dá 1 só onde os dois bits são 0.',XNOR:'O XNOR é o XOR invertido: dá 1 onde os bits são iguais.'};
+
+/* ---------- calculadora: teclas ---------- */
+let kmsg='',kerr=false;
+const diz=(t,e)=>{kmsg=t;kerr=!!e;if(e)bip([300,220],.25,.06);else bip(800,.06,.05);legenda();};
+const abertos=()=>K.tk.reduce((a,t)=>a+(t.o==='('?1:t.o===')'?-1:0),0),ultK=()=>K.tk[K.tk.length-1],fimVal=()=>{const u=ultK();return !!u&&(u.v!==undefined||u.o===')');};
+function digito(d){if(d>=K.base)return diz(`O algarismo ${d.toString(16).toUpperCase()} não existe na base ${K.base}.`,true);if(fimVal()&&!K.dig)return;const x=K.dig?K.v:0n,neg=K.sg&&K.base===10&&sinB(x,K.n)<0n,mag=neg?-sinB(x,K.n):x,m=mag*BigInt(K.base)+BigInt(d),lim=K.sg&&![2,8,16].includes(K.base)?(neg?1n<<BigInt(K.n-1):(1n<<BigInt(K.n-1))-1n):mkB(K.n);
+  if(m>lim)return diz(`Mais um algarismo não cabe em ${K.n} bits ${K.sg?'com':'sem'} sinal.`,true);if(!K.dig&&!K.tk.length)K.expr='';K.v=poeB(neg?-m:m,K.n);K.dig=true;K.val=true;kmsg='';kerr=false;bip(700,.05,.04);legenda();}
+function operador(o){if(K.val&&!fimVal())K.tk.push({v:K.v});if(!fimVal()){const u=ultK();if(u&&PREC[u.o])K.tk.pop();else K.tk.push({v:K.v});}K.tk.push({o});K.dig=false;K.val=false;K.expr='';diz('');}
+function parentese(o){if(o==='('){if(fimVal())return;K.tk.push({o});K.dig=false;K.val=false;diz('');return;}if(!abertos())return diz('Não há parêntese aberto.',true);if(!fimVal())K.tk.push({v:K.v});K.tk.push({o});let d=0,i=K.tk.length-1;for(;i>=0;i--){if(K.tk[i].o===')')d++;if(K.tk[i].o==='('&&--d===0)break;}try{K.v=avalia(K.tk.slice(i),K.n,K.sg).v;K.dig=false;K.val=false;diz('');}catch(e){K.tk.pop();diz(e,true);}}
+const expT=tk=>tk.map(t=>t.v!==undefined?mE(t.v):t.o==='≫s'?'≫ₛ':t.o).join(' ').replace(/\( /g,'(').replace(/ \)/g,')');
+function igual(){let tk=K.tk.slice();if(!tk.length){if(!K.rep)return;tk=[{v:K.v},{o:K.rep.o},{v:K.rep.b}];}else if(!fimVal())tk.push({v:K.v});for(let i=abertos();i>0;i--)tk.push({o:')'});try{const {v,u}=avalia(tk,K.n,K.sg);K.expr=expT(tk)+' =';if(u){K.C=u.C;K.V=u.V;K.ult={...u,n:K.n,sg:K.sg};K.rep={o:u.o,b:u.b};}K.v=v;K.hist.unshift([K.expr,v,K.n]);K.hist.length=Math.min(K.hist.length,20);K.tk=[];K.dig=false;K.val=true;diz(u?explica(u):'');}catch(e){diz(e,true);}}
+function explica(u){const a=lerB(u.a,K.n,K.sg),b=lerB(u.b,K.n,K.sg),r=lerB(u.r,K.n,K.sg),f=x=>fmtB(x),fx=K.sg?[-(1n<<BigInt(K.n-1)),(1n<<BigInt(K.n-1))-1n]:[0n,mkB(K.n)];if(EXPL[u.o])return EXPL[u.o];
+  if('+−×'.includes(u.o)){const v=u.o==='+'?a+b:u.o==='−'?a-b:a*b;return u.V?`A conta dá ${f(v)}, que não cabe em ${K.n} bits ${K.sg?'com':'sem'} sinal (${f(fx[0])} a ${f(fx[1])}). Sobraram só os ${K.n} bits de baixo: ${f(r)}. Isso é um estouro.`:`${f(a)} ${u.o} ${f(b)} = ${f(r)}.`+(K.n<=8&&!K.sg||K.n<=8&&'+−'.includes(u.o)?' Clique em “ver bit a bit” para acompanhar a conta.':'');}
+  if(u.o==='÷')return `Divisão inteira: ${f(a)} ÷ ${f(b)} = ${f(r)}`+(a%b?`, e sobra resto ${f(a%b)}. Use mod para ver só o resto.`:', exata.');if(u.o==='mod')return `O resto da divisão de ${f(a)} por ${f(b)} é ${f(r)}.`+(b>0n&&pesB(b)===1?` Como ${f(b)} é potência de 2, o resto são só os bits de baixo.`:'');
+  const k=u.b;return u.o==='≪'?`Os bits andaram ${k} casa${k===1n?'':'s'} para a esquerda, e entraram zeros. É o mesmo que multiplicar por ${1n<<(k>62n?62n:k)}, se nada de importante cair fora.`:u.o==='≫'?`Os bits andaram ${k} casa${k===1n?'':'s'} para a direita, e entraram zeros. Sem sinal, é a divisão por ${1n<<(k>62n?62n:k)}, sem o resto.`:`Deslocamento aritmético: o bit de sinal se repete à esquerda, e o número negativo continua negativo.`;}
+const fmtB=v=>(v<0n?'−':'')+(v<0n?-v:v).toString();
+const UNA={NOT:[v=>poeB(~v,K.n),()=>'O NOT troca cada bit pelo contrário. Com sinal, o resultado é −x − 1.'],'±':[v=>poeB(-v,K.n),(a)=>`Trocar o sinal é inverter os bits e somar 1.`+(K.sg&&a===1n<<BigInt(K.n-1)?` Mas ${fmtB(sinB(a,K.n))} não tem positivo em ${K.n} bits: ele volta igual.`:'')],
+  RoL:[v=>poeB(v<<1n,K.n)|v>>BigInt(K.n-1),()=>'Rotação à esquerda: o bit que sai de um lado entra do outro. Nada se perde.','L'],RoR:[v=>v>>1n|(v&1n)<<BigInt(K.n-1),()=>'Rotação à direita: o bit que sai de um lado entra do outro. Nada se perde.','R'],
+  RcL:[v=>poeB(v<<1n,K.n)|BigInt(K.C),()=>'Rotação à esquerda passando pelo vai-um: o C antigo entra na direita, e o bit que sai vira o novo C.','L'],RcR:[v=>v>>1n|BigInt(K.C)<<BigInt(K.n-1),()=>'Rotação à direita passando pelo vai-um: o C antigo entra na esquerda, e o bit que sai vira o novo C.','R'],
+  '→Gray':[paraGray,(a,r)=>`Em código Gray, números vizinhos diferem em um bit só. A conta é x XOR (x ≫ 1).`],'Gray→':[deGrayB,()=>'Do código Gray de volta ao binário: cada bit é o XOR dele com o bit já convertido à esquerda.'],
+  '→BCD':[v=>{const s=v.toString();if(s.length*4>K.n)throw `Em BCD, ${s} precisa de ${s.length*4} bits: 4 por algarismo decimal.`;return BigInt('0x'+s);},(a,r)=>`Em BCD, cada algarismo decimal ocupa 4 bits: ${a} vira ${grupo(r.toString(2).padStart(a.toString().length*4,'0'),4)}.`],
+  'BCD→':[v=>{const s=v.toString(16);if(/[a-f]/.test(s))throw 'Não é BCD: há um grupo de 4 bits maior que 9.';return BigInt(s);},(a,r)=>`Lendo cada 4 bits como um algarismo decimal, ${escB(a,2,K.n)} vira ${r}.`],
+  bytes:[v=>{if(K.n<16)throw 'Trocar a ordem dos bytes pede pelo menos 16 bits.';let r=0n;for(let i=0;i<K.n/8;i++)r=r<<8n|(v>>BigInt(8*i)&255n);return r;},()=>'Os bytes trocaram de ordem. É o que se faz para passar um número de um sistema little-endian para um big-endian.'],
+  espelho:[v=>{let r=0n;for(let i=0;i<K.n;i++)r=r<<1n|(v>>BigInt(i)&1n);return r;},()=>'Os bits foram lidos de trás para a frente. Serve quando um circuito envia primeiro o bit menos significativo.'],
+  'conta 1s':[v=>BigInt(pesB(v)),(a,r)=>`Há ${r} bit${r===1n?'':'s'} em 1. ${r%2n?'É um número ímpar: a paridade par acrescentaria 1.':'É um número par: a paridade par acrescentaria 0.'}`]};
+function unaria(o){const a=K.v;try{const [f,t,d]=UNA[o],r=poeB(f(a),K.n);if(fimVal()&&!K.val){return diz('Escolha uma operação antes.',true);}K.V=o==='±'&&K.sg&&a===1n<<BigInt(K.n-1)?1:0;if(d)K.C=Number(d==='L'?a>>BigInt(K.n-1)&1n:a&1n);if(!K.tk.length){K.expr=`${o==='±'?'−':o+' '}${/^−/.test(mE(a))&&o==='±'?'('+mE(a)+')':mE(a)} =`;K.hist.unshift([K.expr,r,K.n]);K.hist.length=Math.min(K.hist.length,20);}K.ult={o,a,r,n:K.n,sg:K.sg,un:true};K.v=r;K.dig=false;K.val=true;diz(t(a,r));}catch(e){diz(e,true);}}
+function apagaK(){if(!K.dig)return;const neg=K.sg&&K.base===10&&sinB(K.v,K.n)<0n,m=(neg?-sinB(K.v,K.n):K.v)/BigInt(K.base);K.v=poeB(neg?-m:m,K.n);diz('');}
+function tamK(n){const x=lerB(K.v,n<K.n?K.n:K.n,K.sg),v=poeB(x,n),y=lerB(v,n,K.sg);const ant=K.n;K.C=K.V=0;K.n=n;K.v=v;K.tk=K.tk.map(t=>t.v===undefined?t:{v:poeB(lerB(t.v,ant,K.sg),n)});K.m=poeB(lerB(K.m,ant,K.sg),n);K.dig=false;salvaK();botoes();diz(x!==y?`${fmtB(x)} não cabe em ${n} bits: só os bits de baixo ficaram, e agora se lê ${fmtB(y)}.`:n>ant&&K.sg&&x<0n?`Para continuar valendo ${fmtB(x)}, o bit de sinal foi repetido nas casas novas.`:`Com ${n} bits ${K.sg?'com':'sem'} sinal, cabem de ${K.sg?fmtB(-(1n<<BigInt(n-1))):0} a ${fmtB(K.sg?(1n<<BigInt(n-1))-1n:mkB(n))}.`);}
+function sinalK(){const a=lerB(K.v,K.n,K.sg);K.sg=!K.sg;K.dig=false;const b=lerB(K.v,K.n,K.sg);salvaK();botoes();diz(a===b?`Agora ${K.sg?'com':'sem'} sinal. Este número continua valendo ${fmtB(b)}.`:`Os bits são os mesmos, mas agora se leem ${K.sg?'com':'sem'} sinal: ${fmtB(a)} virou ${fmtB(b)}.`);}
+function baseK(b){K.base=b;K.dig=false;salvaK();diz(`Digite em ${NOMEB[b]||'base '+b}: valem os algarismos de 0 a ${(b-1).toString(16).toUpperCase()}. As outras bases acompanham.`);}
+function bitK(i){if(fimVal())return diz('Escolha uma operação antes de mexer nos bits.',true);K.v^=1n<<BigInt(i);K.dig=false;K.val=true;const p=1n<<BigInt(i),on=K.v>>BigInt(i)&1n;diz(`O bit ${i}, de peso ${K.sg&&i===K.n-1?'−':''}${p}, foi ${on?'ligado':'desligado'}.`);}
+function limpaK(){Object.assign(K,{v:0n,tk:[],expr:'',dig:false,val:true,C:0,V:0,ult:null,rep:null});diz('');}
+function memK(o){if(o==='MS'){K.m=K.v;K.temM=true;diz(`Guardado na memória: ${mE(K.v)}.`);}else if(o==='MC'){K.temM=false;K.m=0n;diz('Memória vazia.');}else if(!K.temM&&o==='MR')diz('A memória está vazia.',true);else if(o==='MR'){if(fimVal())return;K.v=K.m;K.dig=false;K.val=true;diz('');}else{K.m=poeB(K.m+K.v,K.n);K.temM=true;diz(`Somado à memória, que agora vale ${mE(K.m)}.`);}}
+function tecla(t){if(/^[0-9A-F]$/.test(t))digito(parseInt(t,16));else if(PREC[t])operador(t);else if(t==='('||t===')')parentese(t);else if(t==='=')igual();else if(t==='C')limpaK();else if(t==='CE'){K.v=0n;K.dig=false;K.val=true;diz('');}else if(t==='⌫')apagaK();else if(/^M/.test(t))memK(t);else if(t==='Ans'){if(K.hist.length&&!fimVal()){K.v=poeB(lerB(K.hist[0][1],K.hist[0][2],K.sg),K.n);K.dig=false;K.val=true;diz('');}}else if(UNA[t])unaria(t);}
+function colaK(s){s=s.trim().replace(/[\s_.]/g,'').replace('−','-');let b=K.base,neg=false;if(s[0]==='-'){neg=true;s=s.slice(1);}const m=s.match(/^0([xbo])/i);if(m){b={x:16,b:2,o:8}[m[1].toLowerCase()];s=s.slice(2);}let v=0n;if(!s)return;for(const ch of s){const d=parseInt(ch,36);if(isNaN(d)||d>=b)return diz(`“${ch}” não é algarismo da base ${b}.`,true);v=v*BigInt(b)+BigInt(d);}if(neg)v=-v;const y=poeB(v,K.n);if(v>mkB(K.n)||v<-(1n<<BigInt(K.n-1)))return diz(`${fmtB(v)} não cabe em ${K.n} bits.`,true);if(fimVal())return;K.v=y;K.dig=false;K.val=true;diz('Número colado.');}
+const copiaT=t=>{try{navigator.clipboard.writeText(t).then(()=>diz(`Copiado: ${t}`),()=>diz('O navegador não deixou copiar.',true));}catch(e){diz('O navegador não deixou copiar.',true);}};
+
+/* ---------- calculadora: desenho ---------- */
+const LAY=[['AND','OR','XOR','NOT','NAND','NOR','XNOR'],['≪','≫','≫s','RoL','RoR','RcL','RcR'],['→Gray','Gray→','→BCD','BCD→','bytes','espelho','conta 1s'],['(',')','mod','CE','C','⌫','÷'],['A','B','7','8','9','MS','×'],['Cx','D','4','5','6','MR','−'],['E','F','1','2','3','M+','+'],['±','Ans','0','MC','=']];
+const NOMET={'≪':'deslocar à esquerda','≫':'deslocar à direita, lógico','≫s':'deslocar à direita, aritmético',RoL:'girar à esquerda',RoR:'girar à direita',RcL:'girar à esquerda pelo vai-um',RcR:'girar à direita pelo vai-um',bytes:'trocar a ordem dos bytes',espelho:'espelhar os bits',C:'limpar tudo',CE:'limpar o número','⌫':'apagar um algarismo',mod:'resto da divisão'};
+let tecT='',tecTT=-9;
+function cenaCalc(t){const P=retrato,xe=40,we=P?640:600,vw=we;let y=22;
+  const ex=K.expr||expT(K.tk);Tx(ex||' ',xe+we,y,16,T.mute,'right',T.mono,we-60);if(K.temM)Tx('M',xe,y,14,T.hot,'left');
+  y+=42;glow(true);const gr=escB(K.v,K.base,K.n,K.sg);Tx(gr,xe+we,y,Math.min(42,Math.floor(we/(gr.length*.61))),T.ink,'right',T.mono,we);glow(false);y+=40;Ln([[xe,y-6],[xe+we,y-6]],T.dim,1);y+=16;
+  const L=[[16,'hexa'],[10,'decimal'],[8,'octal'],[2,'binário'],[K.bn,'base '+K.bn]];
+  L.forEach(([b,nm],i)=>{const on=K.base===b&&(i<4||![2,8,10,16].includes(b));if(on)Rc(xe-10,y-15,we+20,30,null,0,T.band,4);Tx(nm,xe,y,16,on?T.hot:T.mute,'left',T.text);
+    if(i===4){[['−',-1],['+',1]].forEach(([s,d],j)=>{const x=xe+72+j*34;Rc(x,y-11,26,22,T.mute,1,null,11);Tx(s,x+13,y+1,15,T.ink,'center');zona(x-2,y-14,30,28,()=>{const era=K.base===K.bn&&![2,8,10,16].includes(K.bn);K.bn=2+(K.bn-2+d+15)%15;salvaK();if(era||![2,8,10,16].includes(K.base))baseK(K.bn);else legenda();},`base livre ${d<0?'menor':'maior'}`);});}
+    Tx(escB(K.v,b,K.n,K.sg),xe+we,y,i===3&&K.n===64?14:19,on?T.hot:T.ink,'right',T.mono,we-(i===4?160:90));zona(xe-10,y-15,we+20,30,()=>baseK(b),`digitar em ${NOMEB[b]||'base '+b}`);y+=33;});
+  y+=6;const F=[['C',K.C,'vai-um'],['V',K.V,'estouro'],['N',Number(K.v>>BigInt(K.n-1)&1n),'bit de sinal'],['Z',K.v===0n?1:0,'zero']],fw=we/4;F.forEach(([s,v,nm],i)=>{const x=xe+i*fw;Tx(`${s} ${v}`,x,y,16,v?T.hot:T.mute,'left');Tx(nm,x+36,y,13,T.mute,'left',T.text);});
+  // bits clicáveis
+  y+=34;const pl=Math.min(16,K.n),nl=K.n/pl,cw=K.n===4||K.n===8?46:32,gp=12,lw=pl*cw+(pl/4-1)*gp,x0=xe+(we-lw)/2,ch=K.n<=8?40:28;for(let l=0;l<nl;l++){for(let j=0;j<pl;j++){const i=K.n-1-l*pl-j,x=x0+j*cw+Math.floor(j/4)*gp,on=K.v>>BigInt(i)&1n;Rc(x+1.5,y,cw-3,ch,on?T.ink:T.mute,1.1,on?T.ink:null,5);Tx(String(on),x+cw/2,y+ch/2+1,ch>30?19:15,on?T.bg:T.mute,'center');zona(x,y,cw,ch,()=>bitK(i),`bit ${i}, em ${on}`);if(i%4===0)Tx(String(i),x+cw/2,y+ch+10,10,T.mute,'center');if(i%4===3&&K.n<=8)Tx(String(i),x+cw/2,y+ch+10,10,T.mute,'center');}y+=ch+22;}
+  // a última conta, alinhada
+  y+=22;const yf=y+112,q=K.ult;if(q&&q.n===K.n&&!K.tk.length&&!K.dig){const hx=K.n>16,f=v=>hx?escB(v,16,K.n):escB(v,2,K.n),sz=20,xr=xe+we-(P?150:140),R=q.un?[['',f(q.a),lerB(q.a,K.n,K.sg)],[q.o,f(q.r),lerB(q.r,K.n,K.sg)]]:[['',f(q.a),lerB(q.a,K.n,K.sg)],[q.o==='≫s'?'≫ₛ':q.o,f(q.b),lerB(q.b,K.n,K.sg)],['=',f(q.r),lerB(q.r,K.n,K.sg)]];R.forEach(([s,v,d],i)=>{const yy=y+i*27,u=i===R.length-1;if(u)Ln([[xe+30,yy-14],[xe+we,yy-14]],T.dim,1);Tx(s,xe+30,yy,17,u?T.hot:T.mute,'left',T.mono,90);Tx(v,xr,yy,sz,u?T.hot:T.ink,'right',T.mono,xr-xe-120);Tx(fmtB(d),xe+we,yy,16,T.mute,'right',T.mono,125);});y+=81;
+    const po=podeVer(q);if(po){c.font=fonte(15,T.text);const s='ver bit a bit →',w=c.measureText(s).width;Tx(s,xe+we-w,y+6,15,T.hot,'left',T.text);Ln([[xe+we-w,y+17],[xe+we,y+17]],T.hot,1);zona(xe+we-w-6,y-8,w+12,30,()=>verPasso(q),'ver a conta bit a bit');}}
+  else{const h=K.hist.slice(0,3);if(h.length){Tx('contas anteriores: clique para usar o resultado',xe,y,13,T.mute,'left',T.text);h.forEach(([s,v,n],i)=>{const yy=y+24+i*24,r=poeB(lerB(v,n,K.sg),K.n);Tx(`${s} ${mE(r)}`,xe+we,yy,15,T.mute,'right',T.mono,we);zona(xe,yy-12,we,24,()=>{if(fimVal())return;K.v=r;K.dig=false;K.val=true;diz('');},`usar ${mE(r)}`);});}}
+  y=yf;
+  // teclado
+  const kx=P?40:700,kw=P?640:460,cs=7,g=6,w=(kw-(cs-1)*g)/cs,h=P?64:56;let ky=P?y+4:10;const y1=ky;LAY.forEach((r,ri)=>{r.forEach((k0,ci)=>{const k=k0==='Cx'?'C':k0,hexC=k0==='Cx',lg=k==='='?3*w+2*g:w,x=kx+ci*(w+g),yy=ky+ri*(h+g)+(ri>2?10:0),dg=/^[0-9A-F]$/.test(k)&&(hexC||k!=='C'),of=dg&&parseInt(k,16)>=K.base||k==='bytes'&&K.n<16,at=tecT===k0&&t-tecTT<.16,esp=ri<3,ar=PREC[k]&&!esp;
+      Rc(x,yy,lg,h,of?T.dim:k==='='?T.hot:esp?T.mute:T.ink,k==='='?2:1.1,at?T.ink:dg&&!of?T.band:null,8);Tx(k==='≫s'?'≫ₛ':k,x+lg/2,yy+h/2+1,k.length>3?14:k.length>1?16:22,at?T.bg:of?T.dim:k==='='||ar?T.hot:T.ink,'center',T.mono,lg-8);
+      if(!of)zona(x,yy,lg,h,()=>{tecT=k0;tecTT=agora();if(hexC)digito(12);else tecla(k);},NOMET[k0]||k);});});
+  return Math.max(y+10,y1+LAY.length*(h+g)+16);}
+const podeVer=q=>!q.un&&{'+':'som','−':'sub','×':'mul','÷':'div'}[q.o]&&K.n<=8&&(q.o==='+'||q.o==='−'||!K.sg)&&!(q.o==='÷'&&!q.b);
+function verPasso(q){O.op={'+':'som','−':'sub','×':'mul','÷':'div'}[q.o];O.n=K.n;O.a=Number(q.a);O.b=Number(q.b);O.sg=K.sg&&(O.op==='som'||O.op==='sub');preparaO();tela('op');}
+
+/* ---------- operações passo a passo ----------
+   Cada operação vira uma lista de quadros. Um quadro guarda a posição de cada símbolo (id, texto, x, y);
+   entre dois quadros, o símbolo de mesmo id anda, e o que nasce com “de” sai de cima do símbolo indicado. */
+const O={op:'som',n:4,a:6,b:7,sg:false,P:[],i:0,t0:-9,toca:false,vel:1,esp:0};
+const NOP={som:'soma',sub:'subtração',mul:'multiplicação',div:'divisão'},SIN={som:'+',sub:'−',mul:'×',div:'÷'};
+function preparaO(){O.P=monta(O);O.i=0;O.t0=-9;O.toca=false;botoes();legenda();}
+function monta(o){const P=[],M=new Map(),n=o.n,ret=retrato,cols=o.op==='mul'?2*n:n+1,cw=Math.min(ret?44:52,(ret?560:690)/cols),xr=ret?640:o.op==='mul'?760:660,X=i=>xr-i*cw-cw/2,bt=(v,i)=>v>>i&1,B=(v,k)=>v.toString(2).padStart(k||n,'0'),val=v=>o.sg?valor(v,n,true):v;
+  let L=[],cel=[];const g=(id,s,x,y,o_)=>{M.set(id,{id,s:String(s),x,y,z:26,c:'ink',...(o_||{})});},tira=(...r)=>[...M.keys()].forEach(k=>{if(r.some(q=>q instanceof RegExp?q.test(k):q===k))M.delete(k);}),
+    foto=(tit,txt,d,ex)=>{P.push({G:[...M.values()].map(q=>({...q})),L:L.map(q=>q.slice()),cel:cel.map(q=>q.slice()),tit,txt,d:d||.9,...(ex||{})});M.forEach(q=>{delete q.de;delete q.at;delete q.arc;});};
+  const fila=(p,v,k,y,o_)=>{for(let i=0;i<k;i++)g(p+i,bt(v,i),X(i),y,typeof o_==='function'?o_(i):o_);},rot=(id,s,y,c_)=>g(id,s,X(cols-1)-cw/2-18,y,{z:16,c:c_||'mute',al:'right',tx:1});
+  const kx=ret?360:xr+200,A=o.a,Bv=o.b;
+  // soma em colunas, usada também na subtração
+  const soma=(a,b,ya,yb,ys,yc,cin)=>{const ck=ret?ys+92:(ya+ys)/2;let c0=cin||0;for(let i=0;i<n;i++){const x=bt(a,i),y=bt(b,i),t=x+y+c0,tem=i>0||cin;
+      const ps=[...(tem?[['c'+i,c0]]:[]),['a'+i,x],['b'+i,y]],w=44;let px=kx-(ps.length*2+2)*w/2/1.15;ps.forEach(([de,v],j)=>{g('k'+j,v,px,ck,{z:32,de,arc:1,at:j*.12});px+=w*.72;g('m'+j,j<ps.length-1?'+':'=',px,ck,{z:22,c:'mute',at:.35});px+=w*.72;});g('r1',t>>1,px,ck,{z:32,c:'hot',at:.55});g('r0',t&1,px+22,ck,{z:32,c:'hot',at:.55});
+      M.forEach(q=>{if(/^[abc]\d+$/.test(q.id))q.c=q.id.slice(1)===String(i)?'hot':q.id[0]==='c'?'mute':'ink';});
+      foto(`coluna ${i}`,`${ps.map(q=>q[1]).join(' + ')} = ${t}, que em binário é ${t>1?t.toString(2):'0'+t}. ${tem&&c0?'O vai-um da coluna anterior entrou na conta. ':''}O algarismo da direita fica nesta coluna, e o da esquerda vai para a próxima.`,1.15,{co:i});
+      tira(/^k\d/,/^m\d/);g('s'+i,t&1,X(i),ys,{c:'hot',de:'r0',arc:1});g('c'+(i+1),t>>1,X(i+1),yc,{z:18,c:t>>1?'hot':'mute',de:'r1',arc:1,at:.15});tira('r0','r1');
+      foto(`coluna ${i}`,`Escreve ${t&1} e ${t>>1?'vai 1':'não vai nada'} para a coluna ${i+1}${i===n-1?', que já fica fora dos '+n+' bits':''}.`,.85,{co:i});c0=t>>1;}
+    M.forEach(q=>{if(/^[abcs]\d+$/.test(q.id))q.c=q.id[0]==='s'?'hot':q.id[0]==='c'?'mute':'ink';});return c0;};
+  const lin=(a,b,y)=>L.push([X(b)-cw/2,y,X(a)+cw/2,y]);
+  if(o.op==='som'){const yc=36,ya=80,yb=128,ys=188;fila('a',A,n,ya);fila('b',Bv,n,yb);rot('ra','A = '+fmtV(val(A)),ya);rot('rb','B = '+fmtV(val(Bv)),yb);g('sg','+',X(n)+0,yb,{c:'mute'});lin(0,n,158);foto(`${fmtV(val(A))} + ${fmtV(val(Bv))}`,'Um número embaixo do outro, com as casas alinhadas. A conta começa pela direita, como no decimal: a diferença é que o vai-um aparece já no 2.');
+    const c=soma(A,Bv,ya,yb,ys,yc),r=A+Bv&mascara(n),vr=val(A)+val(Bv),ok=val(r)===vr;rot('rs',(ok?'':'≠ ')+fmtV(vr),ys,ok?'ink':'hot');const cn=M.get('c'+n);
+    if(o.sg){tira(/^c\d+$/);foto(ok?`${B(r)} = ${fmtV(val(r))}`:'estouro',ok?`${fmtV(val(A))} + ${fmtV(val(Bv))} = ${fmtV(vr)}. ${c?'O vai-um que saiu pela esquerda é descartado: com sinal, isso é normal.':'Nada saiu pela esquerda.'}`:`A soma dá ${fmtV(vr)}, que não cabe em ${n} bits com sinal. Os bits ${B(r)} se leem ${fmtV(val(r))}. O sinal de alerta: ${val(A)<0?'dois negativos deram um positivo':'dois positivos deram um negativo'}.`,1);}
+    else if(c){g('c'+n,1,X(n),ys,{c:'hot'});foto(`${B(A+Bv,n+1)} = ${A+Bv}`,`O último vai-um desce e forma o bit ${n}: ${A} + ${Bv} = ${A+Bv}. O resultado precisa de ${n+1} bits. Num registrador de ${n}, esse bit se perderia e sobraria ${r}: é o estouro.`,1);}
+    else{tira(/^c\d+$/);foto(`${B(r)} = ${r}`,`${A} + ${Bv} = ${r}. Coube em ${n} bits: nada saiu pela esquerda.`,1);}}
+  else if(o.op==='sub'){const yc=36,ya=80,yb=128,ys=188,inv=~Bv&mascara(n),neg=inv+1&mascara(n);fila('a',A,n,ya);fila('b',Bv,n,yb);rot('ra','A = '+fmtV(val(A)),ya);rot('rb','B = '+fmtV(val(Bv)),yb);g('sg','−',X(n),yb,{c:'mute'});lin(0,n,158);foto(`${fmtV(val(A))} − ${fmtV(val(Bv))}`,'O circuito só sabe somar. Para subtrair, ele troca B pelo seu negativo em complemento de 2 e soma: A − B = A + (−B).');
+    for(let i=0;i<n;i++){const q=M.get('b'+i);q.s=String(bt(inv,i));q.c='hot';q.at=(n-1-i)*.07;}rot('rb','B invertido',yb,'hot');foto('inverter B',`Cada bit de B vira o contrário: ${B(Bv)} passa a ${B(inv)}. Isso é o complemento de 1.`,1.3);
+    g('u1','+ 1',X(0)+cw/2+30,yb,{z:22,c:'hot',al:'left'});M.forEach(q=>{if(/^b\d/.test(q.id))q.c='ink';});foto('somar 1','Falta somar 1 para chegar ao complemento de 2.',.7);
+    tira('u1');for(let i=0;i<n;i++){const q=M.get('b'+i),v=String(bt(neg,i));if(q.s!==v){q.s=v;q.c='hot';q.at=i*.09;}}const z=[...Array(n).keys()].filter(i=>bt(inv,i)!==bt(neg,i)).length;rot('rb','−B',yb,'hot');foto('−B em complemento de 2',o.sg&&Bv===1<<(n-1)?`O negativo de ${fmtV(val(Bv))} seria ${Bv}, que não cabe em ${n} bits com sinal: os bits voltam iguais. Mesmo assim, a soma dá certo quando o resultado cabe.`:Bv?`O 1 entra pela direita${z>1?` e o vai-um passa por ${z-1} bit${z>2?'s':''} em 1, que vira${z>2?'m':''} 0, até achar um 0`:''}. Agora ${B(neg)} representa −${o.sg&&val(Bv)<0?'('+fmtV(val(Bv))+')':Bv}.`:'O negativo de zero é o próprio zero: o vai-um atravessa todos os bits e cai fora.',1.2);
+    M.forEach(q=>{if(/^b\d/.test(q.id))q.c='ink';});M.get('sg').s='+';foto('agora é uma soma',`Some A com −B, coluna por coluna.`,.7);
+    const c=soma(A,neg,ya,yb,ys,yc),r=A-Bv&mascara(n),vr=val(A)-val(Bv);tira(/^c\d+$/);
+    if(c){M.set('c'+n,{id:'c'+n,s:'1',x:X(n),y:yc,z:18,c:'hot'});foto('o último vai-um','Saiu um 1 pela esquerda. '+(o.sg?'Com sinal, ele não interessa.':'Na subtração por complemento de 2, isso quer dizer que A é maior ou igual a B.'),.7);M.delete('c'+n);}
+    if(o.sg){const ok=val(r)===vr;rot('rs',(ok?'':'≠ ')+fmtV(vr),ys,ok?'ink':'hot');foto(ok?`${B(r)} = ${fmtV(vr)}`:'estouro',ok?`${fmtV(val(A))} − (${fmtV(val(Bv))}) = ${fmtV(vr)}. O vai-um final foi descartado.`:`A conta dá ${fmtV(vr)}, que não cabe em ${n} bits com sinal: os bits se leem ${fmtV(val(r))}.`,1);}
+    else if(A>=Bv){rot('rs',String(vr),ys,'ink');foto(`${B(r)} = ${r}`,`${c?'O 1 que saiu é descartado, e o':'O'} resultado está pronto: ${A} − ${Bv} = ${r}.`,1);}
+    else{rot('rs','negativo',ys,'hot');foto('não saiu vai-um',`Sem o 1 na saída, A é menor que B: o resultado é negativo e está em complemento de 2. Para ler o tamanho, inverta e some 1 outra vez.`,1);const ym=ys+48,m=Bv-A;for(let i=0;i<n;i++)g('q'+i,bt(m,i),X(i),ym,{de:'s'+i,at:i*.06});rot('rq',`= −${m}`,ym,'ink');foto(`${A} − ${Bv} = −${m}`,`${B(r)} invertido e somado a 1 dá ${B(m)}, que é ${m}. `+(r>>(n-1)&1?`Então ${B(r)} vale −${m}, desde que seja lido com sinal.`:`O resultado é −${m}, mas o bit de sinal saiu 0: ele não cabe em ${n} bits com sinal. Seria preciso mais um bit.`),1.1);}}
+  else if(o.op==='mul'){const rh=Math.min(40,300/n),ya=30,yb=68,y0=122,ys=y0+n*rh+22;for(let i=0;i<n;i++)g('a'+i,bt(A,i),X(i),ya);for(let i=0;i<n;i++)g('b'+i,bt(Bv,i),X(i),yb);rot('ra','A = '+A,ya);rot('rb','B = '+Bv,yb);g('sg','×',X(n),yb,{c:'mute'});lin(0,2*n-1,yb+24);foto(`${A} × ${Bv}`,'É a conta do papel, só que mais fácil: em binário, cada parcela é uma cópia de A ou é zero. Não há tabuada.');let ac=0;
+    for(let i=0;i<n;i++){const v=bt(Bv,i),y=y0+i*rh;M.forEach(q=>{if(/^b\d/.test(q.id))q.c=q.id==='b'+i?'hot':'mute';if(/^p/.test(q.id))q.c=/^pz/.test(q.id)?'dim':'mute';if(/^a\d/.test(q.id))q.c=v?'ink':'mute';if(/^t\d/.test(q.id))q.c='ink';});for(let j=0;j<n;j++)g(`p${i}_${j}`,v?bt(A,j):0,X(j),y,{de:v?'a'+j:'b'+i,at:v?j*.04:0,c:v?'hot':'mute',z:24});
+      foto(`bit ${i} de B: ${v}`,v?`O bit vale 1: desce uma cópia de A.`:`O bit vale 0: a parcela é zero.`,.9);if(i){for(let j=0;j<n;j++){const q=M.get(`p${i}_${j}`);q.x=X(j+i);}for(let k=0;k<i;k++)g(`pz${i}_${k}`,0,X(k),y,{c:'dim',z:24,at:.5});foto(`desloca ${i} casa${i>1?'s':''}`,`O bit ${i} de B vale ${1<<i}. Por isso a parcela anda ${i} casa${i>1?'s':''} para a esquerda, o que multiplica por ${1<<i}${v?`: ${A} × ${1<<i} = ${A<<i}`:''}.`,.9);}
+      const an=ac;ac+=v*(A<<i);if(!i){L.push([X(2*n-1)-cw/2,ys-22,X(0)+cw/2,ys-22]);for(let j=0;j<2*n;j++)g('t'+j,bt(ac,j),X(j),ys,{de:j<n?'p0_'+j:undefined,c:'hot'});rot('rt','soma = '+ac,ys,'ink');foto('começa a soma',`A primeira parcela é o começo do acumulado: ${ac}.`,.9);}
+      else{let m=0;for(let j=0;j<2*n;j++){const q=M.get('t'+j),s=String(bt(ac,j));if(q.s!==s){q.s=s;q.c='hot';q.at=m++*.07;}else q.c='ink';}rot('rt','soma = '+ac,ys,'ink');foto('soma a parcela',v?`${an} + ${A<<i} = ${ac}. Só os bits que mudaram aparecem em destaque.`:'Somar zero não muda nada.',v?1.1:.6);}}
+    M.forEach(q=>{if(/^b\d|^a\d/.test(q.id))q.c='ink';if(/^p\d/.test(q.id))q.c='mute';if(/^t\d/.test(q.id))q.c='hot';});foto(`${B(ac,2*n)} = ${ac}`,`${A} × ${Bv} = ${ac}. Dois números de ${n} bits podem dar um resultado de até ${2*n} bits. O circuito faz igual: desloca e soma, uma vez por bit.`,1);}
+  else{const yq=36,yd=80,yr=164,yv=208,yx=262,D=i=>X(i);for(let i=0;i<n;i++)g('d'+i,bt(A,i),D(i),yd);rot('ra','dividendo = '+A,yd);rot('rq','quociente',yq);rot('rr','resto',yr);rot('rv','divisor = '+Bv,yv);let R=[];for(let j=n;j>=0;j--){const id='z'+j;R.push(id);g(id,0,X(j),yr,{c:'dim'});}for(let j=0;j<=n;j++)g('v'+j,bt(Bv,j),X(j),yv,{c:j<n?'ink':'dim'});for(let i=0;i<n;i++)cel.push([D(i)-cw/2+3,yq-18,cw-6,36]);lin(0,n,yx-28);foto(`${A} ÷ ${Bv}`,'O resto começa em zero. A cada passo, desce um bit do dividendo, da esquerda para a direita, e o programa pergunta: o divisor cabe?');let r=0,qv=0;
+    for(let i=n-1;i>=0;i--){const b=bt(A,i),fora=R.shift(),nv='n'+i;M.delete(fora);r=r*2+b;g(nv,b,X(0),yr,{de:'d'+i,arc:1,c:'hot'});R.push(nv);R.forEach((id,j)=>{const q=M.get(id);q.x=X(n-j);if(id!==nv)q.c=r>>(n-j)?'ink':'dim';});M.get('d'+i).c='dim';tira(/^x\d/,'cp');foto(`desce o bit ${i}`,`O resto anda uma casa para a esquerda, e o bit ${b} do dividendo entra na direita. Agora o resto é ${r}.`,.95);
+      const cabe=r>=Bv;g('cp',`${r} ${cabe?'≥':'<'} ${Bv}`,kx,ret?yx+60:yr+22,{z:32,c:cabe?'hot':'mute'});if(!cabe){g('q'+i,0,D(i),yq,{at:.35});foto('não cabe',`${r} é menor que ${Bv}: o bit ${i} do quociente é 0, e o resto fica como está.`,.95);continue;}
+      const nr=r-Bv;g('q'+i,1,D(i),yq,{at:.35,c:'hot'});for(let j=0;j<=n;j++)g('x'+j,bt(nr,j),X(j),yx,{de:'v'+j,at:.2+j*.05,c:'hot'});foto('cabe',`${r} é maior ou igual a ${Bv}: o bit ${i} do quociente é 1. Tira o divisor: ${r} − ${Bv} = ${nr}.`,1.2);qv|=1<<i;
+      R.forEach(id=>M.delete(id));const nn=[];for(let j=n;j>=0;j--){const id=`w${i}_${j}`;nn.push(id);g(id,bt(nr,j),X(j),yr,{de:'x'+j,c:nr>>j?'ink':'dim'});}R=nn;tira(/^x\d/);M.get('q'+i).c='ink';r=nr;foto('novo resto',`O que sobrou, ${nr}, sobe e vira o resto do próximo passo.`,.7);}
+    tira('cp');M.forEach(q=>{if(/^q\d/.test(q.id))q.c='hot';});rot('rq','quociente = '+qv,yq,'hot');rot('rr','resto = '+r,yr,'hot');foto(`quociente ${qv}, resto ${r}`,`Prova real: ${Bv} × ${qv} + ${r} = ${A}. O circuito divisor faz o mesmo: desloca, compara e subtrai, uma vez por bit.`,1);}
+  return P;}
+function caixaO(){if(O.cx&&O.cxP===O.P)return O.cx;let a=1e9,b=-1e9,u=1e9,v=-1e9;c.font=fonte(16,T.text);O.P.forEach(q=>q.G.forEach(g=>{const w=g.tx?c.measureText(g.s).width:g.al==='left'?50:0;a=Math.min(a,g.al==='right'?g.x-w:g.x-20);b=Math.max(b,g.al==='left'?g.x+w:g.x+20);u=Math.min(u,g.y-22);v=Math.max(v,g.y+22);}));
+  const f=Math.min((VW-60)/(b-a),(retrato?620:430)/(v-u),1.7);O.cxP=O.P;return O.cx={f,y:u,h:v-u,tx:VW/2-(a+b)/2*f};}
+const suav=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+const durO=i=>(O.P[i]?O.P[i].d:1)/O.vel;
+const corO=c_=>c_==='bg'?T.bg:T[c_]||T.ink;
+function cenaOp(t){if(!O.P.length||O.ret!==retrato||O.th!==T){O.th=T;O.ret=retrato;const i=O.i;O.P=monta(O);O.i=Math.min(i,O.P.length-1);}
+  // andar sozinho
+  let p=reduz?1:Math.min(1,(t-O.t0)/durO(O.i));if(O.toca&&t-O.t0>durO(O.i)+.75/O.vel){if(O.i<O.P.length-1)irO(O.i+1,true);else{O.toca=false;botoes();}p=reduz?1:Math.min(1,(t-O.t0)/durO(O.i));}
+  const Q=O.P[O.i],ant=O.vai&&O.i?new Map(O.P[O.i-1].G.map(g=>[g.id,g])):null,y0=64;
+  // abas das operações
+  const za=retrato?27:18,zb=retrato?21:14;c.font=fonte(za,T.text);let ax=40;Object.keys(NOP).forEach(o=>{const w=c.measureText(NOP[o]).width,on=O.op===o;Tx(NOP[o],ax,22,za,on?T.hot:T.mute,'left',T.text);if(on)Ln([[ax,22+za*.8],[ax+w,22+za*.8]],T.hot,1.5);zona(ax-6,4,w+12,38,()=>escolheO(o),NOP[o]);ax+=w+34;});
+  const cx=caixaO(),f=cx.f,tx=cx.tx,ty=y0-cx.y*f;
+  c.save();c.translate(tx,ty);c.scale(f,f);Q.cel.forEach(q=>Rc(...q,T.dim,1,null,5));Q.L.forEach(q=>Ln([[q[0],q[1]],[q[2],q[3]]],T.mute,1.4));if(Q.co!==undefined){const g=Q.G.find(e=>e.id==='a'+Q.co);if(g)Rc(g.x-22,18,44,196,null,0,T.band,8);}
+  const vivos=new Set(Q.G.map(g=>g.id));if(ant&&p<1)ant.forEach(g=>{if(!vivos.has(g.id)&&!Q.G.some(q=>q.de===g.id)){c.globalAlpha=1-suav(p*1.8);if(c.globalAlpha>0)Tx(g.s,g.x,g.y,g.z,corO(g.c),g.al||'center',g.tx?T.text:T.mono);c.globalAlpha=1;}});
+  let ym=0;Q.G.forEach(g=>{ym=Math.max(ym,g.y);let {x,y,z,s}=g,al=1,sy=1;if(ant&&p<1){const at=g.at||0,q=suav((p-at)/(1-Math.min(.75,at*1)||1)),a=ant.get(g.id),o=a||(g.de&&ant.get(g.de));if(o){x=o.x+(g.x-o.x)*q;y=o.y+(g.y-o.y)*q;z=o.z+(g.z-o.z)*q;if(g.arc)y-=Math.sin(Math.PI*q)*26;if(a&&a.s!==g.s&&!g.tx){sy=Math.abs(Math.cos(Math.PI*q));s=q<.5?a.s:g.s;}else if(!a&&o.s!==g.s&&q<.35)al=q/.35;if(!a&&q<=0&&!g.tx)al=0;}else al=q;}
+    if(al<=0)return;c.globalAlpha=al;const on=g.c==='hot'&&!g.tx;if(on)glow(true);if(sy<.99){c.save();c.translate(x,y);c.scale(1,Math.max(.05,sy));Tx(s,0,0,z,corO(g.c),g.al||'center');c.restore();}else Tx(s,x,y,z,corO(g.c),g.al||'center',g.tx?T.text:T.mono,0);glow(false);c.globalAlpha=1;});
+  c.restore();
+  const base=y0+cx.h*f+22;
+  // operandos: clicar nos bits muda o número
+  if(O.i===0)[['a',O.op==='div'?'d':'a'],['b',O.op==='div'?'v':'b']].forEach(([k,pf])=>Q.G.forEach(g=>{const m=g.id.match(new RegExp(`^${pf}(\\d+)$`));if(m&&+m[1]<O.n)zona(tx+(g.x-20)*f,ty+(g.y-20)*f,40*f,40*f,()=>{O[k]^=1<<+m[1];if(O.op==='div'&&!O.b)O.b=1;preparaO();},`bit ${m[1]} de ${k.toUpperCase()}`);}));
+  // linha do tempo
+  const n=O.P.length,x0=40,x1=VW-40,w=(x1-x0)/n;for(let i=0;i<n;i++){const x=x0+i*w,on=i===O.i;Rc(x+1,base,Math.max(2,w-3),7,null,0,on?T.hot:i<O.i?T.ink:T.dim,2);zona(x,base-10,w,28,()=>{O.toca=false;irO(i,false);botoes();},`passo ${i+1}`);}
+  Tx(`passo ${O.i+1} de ${n}`,VW-40,base+30,zb,T.mute,'right');Tx(O.i===0?'clique nos bits de A e de B para mudar os números':'clique na barra para ir a qualquer passo',40,base+30,zb,T.mute,'left',T.text,VW-260);
+  return Math.max(base+50,480);}
+function irO(i,anima){i=Math.max(0,Math.min(O.P.length-1,i));O.vai=anima&&i===O.i+1;O.i=i;O.t0=O.vai?agora():-9;if(O.toca&&!O.vai)O.t0=agora()-durO(i);if(O.vai)bip(i===O.P.length-1?[523.25,659.25]:620,.08,.04);legenda();botoes();}
+function escolheO(o){O.op=o;if((o==='mul'||o==='div'))O.sg=false;if(o==='div'&&!O.b)O.b=3;preparaO();}
+function acaoO(a){if(a==='ant'){O.toca=false;irO(O.i-1,false);}else if(a==='prox'){O.toca=false;irO(O.i+1,true);}else if(a==='toca'){if(O.toca)O.toca=false;else{if(O.i>=O.P.length-1)irO(0,false);O.toca=true;O.t0=agora()-durO(O.i);}botoes();}else if(a==='ini'){O.toca=false;irO(0,false);}else if(a==='fim'){O.toca=false;irO(O.P.length-1,false);}
+  else if(a==='sorteia'){const m=mascara(O.n);O.a=1+Math.floor(Math.random()*m);O.b=1+Math.floor(Math.random()*(O.op==='div'?Math.max(1,m>>1):m));if(O.op==='div'&&O.a<O.b)[O.a,O.b]=[O.b,O.a];preparaO();}
+  else if(a==='onm'||a==='onp'){O.n=Math.max(3,Math.min(8,O.n+(a==='onp'?1:-1)));O.a&=mascara(O.n);O.b&=mascara(O.n);if(O.op==='div'&&!O.b)O.b=1;preparaO();}else if(a==='osg'&&(O.op==='som'||O.op==='sub')){O.sg=!O.sg;preparaO();}}
+let oerr='';
+function entraO(k,s){s=s.trim().replace('−','-');if(!s)return true;const m=s.match(/^(-?)(?:0b([01]+)|0x([0-9a-f]+)|(\d+))$/i);const f=t=>{oerr=t;bip([300,220],.25,.06);legenda();return false;};if(!m)return f(`“${s}” não é um número. Use decimal, 0b1010 ou 0x0A.`);const v=(m[1]?-1:1)*(m[2]?parseInt(m[2],2):m[3]?parseInt(m[3],16):+m[4]),sg=O.sg&&!m[2]&&!m[3],[lo,hi]=faixa(O.n,sg);
+  if(v<0&&!O.sg)return f(O.op==='som'||O.op==='sub'?'Para usar negativos, ligue “com sinal”.':'Aqui, a multiplicação e a divisão são sem sinal. Com negativos, faça a conta com os módulos e ponha o sinal no fim.');if(v<lo||v>hi)return f(`${fmtV(v)} não cabe em ${O.n} bits ${O.sg?'com':'sem'} sinal: de ${fmtV(lo)} a ${fmtV(hi)}.`);if(O.op==='div'&&k==='b'&&!v)return f('Não existe divisão por zero.');O[k]=doValor(v,O.n);oerr='';preparaO();return true;}
+
+/* ---------- telas ---------- */
+function tela(x){if(x!=='num'&&S.modo!=='livre')modo('livre');if(x!=='op')O.toca=false;S.tela=x;if(x==='op'&&!O.P.length)preparaO();zFoco=-1;try{history.replaceState(null,'',x==='num'?location.pathname+location.search:'#'+(x==='calc'?'calculadora':'operacoes'));}catch(e){}botoes();legenda();}
+const cena=t=>S.tela==='calc'?cenaCalc(t):S.tela==='op'?cenaOp(t):cenaNum(t);
+function legendaX(){const h=$('#cap-h'),p=$('#cap-p');let a,b,e=false;if(S.tela==='calc'){a=`${mE(K.v)}${K.base===10?'':baseN(K.base)}`;b=kmsg||(K.tk.length?'Digite o próximo número e tecle =. A ordem é a da linguagem C: × e ÷, depois + e −, deslocamentos, AND, XOR e OR. Use parênteses para mudar.':`Clique numa base para digitar nela. As contas são inteiras, em ${K.n} bits ${K.sg?'com':'sem'} sinal. Clique nos bits para trocá-los.`);e=kerr;}else{const q=O.P[O.i];a=q?q.tit:'';b=oerr||(q?q.txt:'');e=!!oerr;oerr='';}
+  h.textContent=a;p.textContent=b;p.classList.toggle('err',e);$('#live').textContent=a+'. '+b;cv.setAttribute('aria-label',S.tela==='calc'?`Calculadora de ${K.n} bits. ${escB(K.v,10,K.n,K.sg)} em decimal, ${escB(K.v,16,K.n,K.sg)} em hexadecimal.`:`${NOP[O.op]} em binário, passo ${O.i+1} de ${O.P.length}. ${a}`);}
+function botoesX(){document.body.classList.toggle('calc',S.tela==='calc');document.body.classList.toggle('oper',S.tela==='op');document.querySelectorAll('#telas button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tela===S.tela)));document.querySelectorAll('.nav .pl').forEach(d=>{d.classList.toggle('fora',(d.dataset.de||'num')!==S.tela);});document.querySelectorAll('#ktam [data-n]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.n===K.n)));$('#ksg').setAttribute('aria-pressed',String(K.sg));
+  $('#onb').textContent=O.n;$('#osg').setAttribute('aria-pressed',String(O.sg));$('#osg').disabled=O.op==='mul'||O.op==='div';$('#otoca').textContent=O.toca?'pausar':'tocar';$('#otoca').setAttribute('aria-pressed',String(O.toca));$('#oant').disabled=O.i<1;$('#oprox').disabled=O.i>=O.P.length-1;const v=x=>fmtV(O.sg?valor(x,O.n,true):x);['a','b'].forEach(k=>{const e=$('#o'+k);if(document.activeElement!==e)e.value=v(O[k]);});}
+const TECK={Enter:'=','=':'=',Backspace:'⌫',Escape:'C',Delete:'CE','+':'+','-':'−','*':'×','/':'÷','%':'mod','&':'AND','|':'OR','^':'XOR','~':'NOT','<':'≪','>':'≫','(':'(',')':')'};
+function teclaX(e){if(e.ctrlKey||e.metaKey||e.altKey)return;if(S.tela==='calc'){let k=TECK[e.key];const d=/^[0-9a-f]$/i.test(e.key)?e.key.toUpperCase():null;if(d){tecT=d==='C'?'Cx':d;tecTT=agora();digito(parseInt(d,16));}else if(k){tecT=k;tecTT=agora();tecla(k);}else return;e.preventDefault();}else{const a={ArrowRight:'prox',ArrowLeft:'ant',' ':'toca',Home:'ini',End:'fim'}[e.key];if(a){acaoO(a);e.preventDefault();}}}
+
 /* ---------- quadro ---------- */
 function quadro(){const t=agora();
   if(S.modo!=='livre'&&t>=S.fim)fimJogo();
@@ -369,7 +573,8 @@ addEventListener('keydown',e=>{
   if(document.activeElement===cv&&e.key==='Tab'&&$('#help').hidden){kbd=true;const p=zFoco+(e.shiftKey?-1:1);
     if(p>=0&&p<zonas.length){zFoco=p;e.preventDefault();$('#live').textContent=zonas[p].nome;return;}zFoco=-1;return;}
   if(document.activeElement===cv&&(e.key==='Enter'||e.key===' ')&&zFoco>=0&&zonas[zFoco]){zonas[zFoco].fn();e.preventDefault();return;}
-  if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+  if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter')&&!(S.tela!=='num'&&e.key==='Enter'&&!kfoco))return;
+  if(S.tela!=='num'){if(e.target.tagName==='BUTTON')e.target.blur();teclaX(e);return;}
   if(e.key==='<'){acao('shl');e.preventDefault();}else if(e.key==='>'){acao('shr');e.preventDefault();}
   else if(e.key==='~'){acao('inv');e.preventDefault();}else if(e.key==='+'){acao('inc');e.preventDefault();}
 });
@@ -390,6 +595,15 @@ $('#som').addEventListener('click',()=>{S.som=!S.som;botoes();salva();});
 $('#tema').addEventListener('click',()=>{T=T===TH.papel?TH.fosforo:TH.papel;document.documentElement.className=T===TH.fosforo?'fosforo':'papel';botoes();salva();});
 $('#fs').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});});
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'sair da tela cheia':'tela cheia';setTimeout(ajusta,50);});
+$('#telas').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tela(b.dataset.tela);});
+$('#ktam').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.n)tamK(+b.dataset.n);});
+$('#ksg').addEventListener('click',sinalK);
+$('#kcopia').addEventListener('click',()=>copiaT(({16:'0x',2:'0b',8:'0o'}[K.base]||'')+escB(K.v,K.base,K.n,K.sg,true).replace('−','-')));
+$('#klimpa').addEventListener('click',()=>{K.hist=[];limpaK();});
+addEventListener('paste',e=>{if(S.tela!=='calc'||e.target.tagName==='INPUT')return;colaK((e.clipboardData||window.clipboardData).getData('text'));e.preventDefault();});
+['#onum','#oand'].forEach(q=>$(q).addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)acaoO(b.dataset.o);}));
+$('#ovel').addEventListener('change',e=>{O.vel=+e.target.value;});
+[['#oa','a'],['#ob','b']].forEach(([q,k])=>{const f=e=>{if(entraO(k,e.target.value))e.target.blur();};$(q).addEventListener('keydown',e=>{if(e.key==='Enter'){f(e);e.preventDefault();}});$(q).addEventListener('change',f);$(q).addEventListener('focus',e=>e.target.select());});
 let ajudaVolta=null;
 function abreAjuda(o){const h=$('#help'),era=!h.hidden;h.hidden=!o;$('#helpb').setAttribute('aria-expanded',String(o));
   if(o&&!era){ajudaVolta=document.activeElement;$('#help-x').focus();}else if(!o&&era){(ajudaVolta&&ajudaVolta!==document.body?ajudaVolta:$('#helpb')).focus();}}
@@ -397,7 +611,7 @@ $('#helpb').addEventListener('click',()=>abreAjuda($('#help').hidden));
 $('#help-x').addEventListener('click',()=>abreAjuda(false));
 
 document.documentElement.className=T===TH.fosforo?'fosforo':'papel';
-S.b&=mascara(S.n);legenda();botoes();ajusta();requestAnimationFrame(quadro);
+S.b&=mascara(S.n);if(location.hash==='#calculadora')S.tela='calc';else if(location.hash==='#operacoes')S.tela='op';legenda();botoes();ajusta();if(S.tela==='op')preparaO();requestAnimationFrame(quadro);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(ajusta);
 </script>
 </body>
