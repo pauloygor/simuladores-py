@@ -190,7 +190,7 @@ html.fosforo .fb{font-size:1.25rem}
 </header>
 <div class="workspace">
 <main class="stage" id="stage">
-  <nav class="tabs cenas" id="cenas" aria-label="circuito"><button data-v="mux">multiplexador</button><button data-v="dmx">demultiplexador</button><button data-v="tr">vários canais em um fio</button><button data-v="fn">gerador de funções</button></nav>
+  <nav class="tabs cenas" id="cenas" aria-label="circuito"><button data-v="mux">multiplexador</button><button data-v="dmx">demultiplexador</button><button data-v="cod">codificador</button><button data-v="tr">vários canais em um fio</button><button data-v="fn">gerador de funções</button></nav>
   <div class="subtabs" id="subtabs" hidden aria-label="modo do circuito"></div>
   <canvas id="cir" role="img" aria-label="circuito"></canvas>
   <div class="hint" id="hint"></div>
@@ -216,17 +216,19 @@ html.fosforo .fb{font-size:1.25rem}
   <div id="pass-c"></div>
 </aside>
 <aside class="dw" id="desp" hidden aria-label="Desafio">
-  <div class="hh"><div><small>desafio</small><h2>Sete tarefas</h2></div><button class="lk" id="des-x">fechar</button></div>
+  <div class="hh"><div><small>desafio</small><h2>Nove tarefas</h2></div><button class="lk" id="des-x">fechar</button></div>
   <div id="des-c"></div>
 </aside>
 <aside class="dw" id="help" hidden aria-label="Como funciona">
   <div class="hh"><div><small>como funciona</small><h2>Multiplexador e demultiplexador</h2></div><button class="lk" id="help-x">fechar</button></div>
   <h3>Como usar</h3>
-  <p>Clique nas caixas de bit para mudar entradas, seleção (S) e habilitação (<span class="ov">E</span>); os botões − e + mudam S em decimal. “Percorrer S” e “contar S” passam por todas as seleções. O botão 01 mostra as contas; a tabela de valores e o gráfico ficam na coluna da direita.</p>
+  <p>Clique nas caixas de bit para mudar entradas, seleção (S) e habilitação (<span class="ov">E</span>); os botões − e + mudam S em decimal. “Percorrer S” e “contar S” passam por todas as seleções. No codificador, clique nas teclas numeradas para apertar e soltar, uma ou várias. O botão 01 mostra as contas; a tabela de valores e o gráfico ficam na coluna da direita.</p>
   <h3>Multiplexador</h3>
   <p>Várias entradas, uma saída: S escolhe qual entrada passa. Com m linhas de seleção há 2^m entradas. Exemplo: MUX 4:1 com S = 10 liga I2 à saída. Por dentro, um AND por entrada (com uma combinação de S) e uma OR.</p>
   <h3>Demultiplexador</h3>
   <p>Uma entrada, várias saídas: S escolhe qual saída recebe o dado; as outras ficam em 0. Com D = 1 fixo, é um decodificador. Exemplo: 74HC138 com CBA = 101 leva <span class="ov">Y</span>5 a 0.</p>
+  <h3>Codificador</h3>
+  <p>É o contrário do decodificador: uma linha ativa entra e o número dela sai em binário. Com n entradas, são log₂ n bits de saída. O simples usa só portas OR (de 8 para 3: A2 = I4 + I5 + I6 + I7) e erra com duas teclas: 3 e 5 dão 011 OR 101 = 111 = 7. O de prioridade entrega a de maior número, 5. A saída GS diz se há alguma tecla, porque a tecla 0 e nenhuma tecla dão o mesmo código. O 74HC148 (8 para 3) e o 74HC147 (decimal para BCD) têm entradas e saídas ativas em 0.</p>
   <h3>Vários canais em um fio</h3>
   <p>Um MUX e um DEMUX com a mesma seleção, avançada por um contador, levam vários sinais por um fio, um de cada vez. Exemplo: 4 canais de 0,8 s; cada saída é atualizada a cada 3,2 s. Se as seleções saem de sincronismo, os dados vão para as saídas erradas.</p>
   <h3>Gerador de funções</h3>
@@ -234,7 +236,7 @@ html.fosforo .fb{font-size:1.25rem}
   <h3>Simplificações</h3>
   <p class="s">Portas ideais, sem atraso; a divisão de tempo está em câmera lenta. No desafio, respostas exatas, e 2% de tolerância no período.</p>
   <h3>Vocabulário</h3>
-  <p class="s">multiplexador (MUX) · demultiplexador (DEMUX) · decodificador · linhas de seleção · habilitação (enable) · ativo em 0 · chip select · divisão de tempo · tabela (LUT)</p>
+  <p class="s">multiplexador (MUX) · demultiplexador (DEMUX) · decodificador · codificador · prioridade · BCD · linhas de seleção · habilitação (enable) · ativo em 0 · chip select · divisão de tempo · tabela (LUT)</p>
 </aside>
 <script>
 
@@ -446,7 +448,7 @@ const nota=t=>`<p class="nota">${t}</p>`;
 function lst(k,l){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);return row(l,`<div class="stp"><button data-a="ld" data-k="${k}" data-d="-1" aria-label="menos"${i<=0?' disabled':''}>−</button><b>${fm(o[f])}</b><button data-a="ld" data-k="${k}" data-d="1" aria-label="mais"${i>=L.length-1?' disabled':''}>+</button></div>`)
   +row('',`<input type="range" data-a="lv" data-k="${k}" min="0" max="${L.length-1}" value="${i}" aria-label="${l}">`);}
 const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v=>bt('set',v,fm(v),near(o[f],v),` data-k="${k}"`)).join('')}</div>`;};
-/* ---------- controles visíveis na cena (Paulo: tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
+/* ---------- controles visíveis na cena (tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
    btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
    btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
 function btn(g,u,k,x,y,w,h,txt,on,dis){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
@@ -530,7 +532,7 @@ const escG=()=>{const g=quadroG(),u=mk(g);u.T('valores escondidos durante a tare
 function tabelaG(g,u,cols,L,at,cw){const x=GB.x0-30,y=GB.yT,rh=Math.min(GB.det?34:22,(GB.yB-GB.yT)/(L.length+1)),z=GB.det?15:11.5;cols.forEach((c,j)=>u.T(c,x+j*cw+cw/2,y,z,C.mute));
   L.forEach((l,i)=>{const yy=y+(i+1)*rh;if(i===at){g.fillStyle=C.f?'#0f5a28':'#ffe1d6';g.fillRect(x,yy-rh/2,cols.length*cw,rh);}l.forEach((v,j)=>u.T(String(v),x+j*cw+cw/2,yy,z,v===1?C.hot:C.ink));});}
 /* ===================== MULTIPLEXADOR E DEMULTIPLEXADOR =====================
-   Abas: multiplexador (bloco ou portas) · demultiplexador e decodificador · vários canais em um fio · gerador de funções. */
+   Abas: multiplexador (bloco ou portas) · demultiplexador e decodificador · codificador · vários canais em um fio · gerador de funções. */
 const S={cena:'mux',sub:{},g:{},real:false,pausa:false,des:null,congela:false};
 const oc=()=>!!(S.des&&!S.des.done&&!S.des.last),q=s=>oc()?'?':s;
 const esc_=()=>oc()&&!!(S.des.items[S.des.k]||{}).esconde;
@@ -752,6 +754,80 @@ const CENAS={
       {t:'Paridade',tx:'Escolha a função paridade.',ok:()=>FN.p==='par',ex:'As entradas mudam para 0 1 1 0 1 0 0 1.'},
       {t:'MUX 4:1',tx:'Passe para o MUX 4:1 com C nas entradas.',ok:()=>FN.modo===4,ex:'Paridade: C, C̅, C̅, C.'}]};}}
 };
+/* ===================== ABA: CODIFICADOR ===================== */
+// n entradas, uma por tecla; simples (só portas OR) ou com prioridade (vale a de maior número)
+const CD={n:8,tipo:'p',vis:'b',in:[0,0,0,0,0,1,0,0,0,0],baixo:false,auto:false,t0:0};
+const mCD=()=>CD.n===10?4:lg2(CD.n);
+const atCD=()=>{const L=[];for(let k=0;k<CD.n;k++)if(CD.in[k])L.push(k);return L;};
+const codDe=(L,tipo)=>!L.length?0:tipo==='s'?L.reduce((a,b)=>a|b,0):Math.max(...L);
+const codCD=()=>codDe(atCD(),CD.tipo);
+const nvCD=v=>CD.baixo?1-v:v;
+const CI_COD=()=>CD.tipo==='s'?'só portas OR':CD.baixo?{4:'74HC148 (use 4 entradas)',8:'74HC148',10:'74HC147'}[CD.n]:CD.n===10?'74HC147, mas ativo em 0':`CD4532${CD.n===4?' (use 4 entradas)':''}`;
+const NM=(p,k)=>CD.baixo?`${p}̅${k}`:p+k;
+function botaoCod(k){if(k.startsWith('n-')){CD.n=+k.slice(2);for(let i=CD.n;i<10;i++)CD.in[i]=0;}else if(k.startsWith('tipo-'))CD.tipo=k.slice(5);else if(k.startsWith('vis-'))CD.vis=k.slice(4);else if(k.startsWith('nv-'))CD.baixo=k==='nv-1';
+  else if(k==='solta'){CD.in.fill(0);CD.auto=false;}else if(k==='auto'){CD.auto=!CD.auto;CD.t0=agora();}else if(k.startsWith('in-')){CD.in[+k.slice(3)]^=1;CD.auto=false;}
+  if(CD.vis==='p'&&(CD.n===10||CD.baixo||(CD.tipo==='p'&&CD.n===8)))CD.vis='b';}
+// por dentro: um trilho por entrada e, em cada saída, uma OR com as entradas que têm 1 naquele bit
+function portasCD(g,u,esc){const n=CD.n,m=mCD(),pr=CD.tipo==='p',ys=k=>n===8?92+k*50:130+k*76,bx=k=>130+k*24,cod=codCD(),v=k=>CD.in[k],fim=[];
+  for(let k=0;k<n;k++){chave(g,u,'in-'+k,70,ys(k),`I${k}`,v(k),false);if(k)u.L([[92,ys(k)],[bx(k),ys(k)]],corV(v(k)),1.3);}
+  u.T('código 0: sem porta',102,ys(0),10.5,C.mute,'left',C.mono,118);
+  const usa=(k,y)=>{fim[k]=fim[k]||[ys(k),ys(k)];fim[k][0]=Math.min(fim[k][0],y);fim[k][1]=Math.max(fim[k][1],y);},tap=(k,p)=>{u.L([[bx(k),p[1]],[p[0],p[1]]],corV(v(k)),1.2);u.P(bx(k),p[1],2.8,corV(v(k)));usa(k,p[1]);};
+  const saida=(j,r)=>{const b=(cod>>j)&1;u.L([[r.out[0],r.out[1]],[730,r.out[1]]],corV(esc?0:b),1.8);led(g,u,750,r.out[1],esc?0:b);u.T(`A${j} = ${esc?'?':b}`,776,r.out[1],15,b&&!esc?C.hot:C.ink,'left');u.T(`peso ${1<<j}`,776,r.out[1]+20,11,C.mute,'left');};
+  if(pr){const nt=(v(2)?0:1),na=portaSim(g,u,'NOT',300,380,40,1,false,nt?C.hot:C.ink),an=portaSim(g,u,'AND',430,330,62,2,false,v(1)&&nt?C.hot:C.ink),o1=portaSim(g,u,'OR',560,180,76,2,false,(cod>>1)&1&&!esc?C.hot:C.ink),o0=portaSim(g,u,'OR',560,350,76,2,false,cod&1&&!esc?C.hot:C.ink);
+    tap(2,o1.ins[0]);tap(3,o1.ins[1]);tap(1,an.ins[0]);tap(2,na.ins[0]);u.L([[na.out[0],380],[390,380],[390,an.ins[1][1]],[an.ins[1][0],an.ins[1][1]]],corV(nt),1.2);u.L([[an.out[0],an.out[1]],[an.out[0]+20,an.out[1]],[an.out[0]+20,o0.ins[0][1]],[o0.ins[0][0],o0.ins[0][1]]],corV(v(1)&&nt),1.2);
+    const p=o0.ins[1];u.L([[bx(3),410],[530,410],[530,p[1]],[p[0],p[1]]],corV(v(3)),1.2);u.P(bx(3),410,2.8,corV(v(3)));usa(3,410);u.T('I2̅',372,368,10.5,C.mute);saida(1,o1);saida(0,o0);
+    if(!esc){u.T('A1 = I3 + I2',745,456,12,C.mute,'center');u.T('A0 = I3 + I2̅·I1',745,478,12,C.mute,'center');}}
+  else{for(let j=m-1,i=0;j>=0;j--,i++){const L=[];for(let k=1;k<n;k++)if((k>>j)&1)L.push(k);const y=n===8?126+i*133:195+i*150,r=portaSim(g,u,'OR',470,y,n===8?96:76,L.length,false,(cod>>j)&1&&!esc?C.hot:C.ink);L.forEach((k,q)=>tap(k,r.ins[q]));if(!esc)u.T(`A${j} = ${L.map(k=>'I'+k).join(' + ')}`,470,y+(n===8?62:52),11,C.mute,'left',C.mono,240);saida(j,r);}}
+  fim.forEach((f,k)=>{if(f)u.L([[bx(k),f[0]],[bx(k),f[1]]],corV(v(k)),1.3);});for(let k=1;k<n;k++)u.P(bx(k),ys(k),2.8,corV(v(k)));}
+function cenaCod(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),n=CD.n,m=mCD();HIT=[];
+  if(CD.auto){const p=Math.floor((agora()-CD.t0)/.9)%n;CD.in.fill(0);CD.in[p]=1;}
+  if(!esc){pills(g,u,'n',20,22,240,[[4,'4 para 2',n===4],[8,'8 para 3',n===8],[10,'10 para 4',n===10]],'');pills(g,u,'tipo',272,22,240,[['s','simples',CD.tipo==='s'],['p','com prioridade',CD.tipo==='p']],'');
+    pills(g,u,'vis',524,22,150,[['b','bloco',CD.vis==='b'],['p','portas',CD.vis==='p',n===10||CD.baixo||(CD.tipo==='p'&&n===8)]],'');pills(g,u,'nv',686,22,194,[[0,'ativo em 1',!CD.baixo],[1,'ativo em 0',CD.baixo]],'');}
+  if(CD.vis==='p'){portasCD(g,u,esc);desenhaSel(g);return;}
+  const L=atCD(),cod=codCD(),win=L.length?Math.max(...L):-1,H=n===4?230:n===8?370:400,yc=280,x=370,w=130,T=trapezio(g,u,x,yc,w,H,'e');
+  for(let k=0;k<n;k++){const yk=T.y0+(k+.5)*H/n,at=CD.in[k],niv=nvCD(at),usa=at&&(CD.tipo==='s'||k===win);
+    g.strokeStyle=at?C.hot:C.mute;g.lineWidth=at?1.8:1.2;g.fillStyle=at?(C.f?'#0f5a28':'#ffe1d6'):C.bg;g.beginPath();g.roundRect(256,yk-15,60,30,6);g.fill();g.stroke();u.T(String(k),274,yk+1,15,at?C.hot:C.ink);u.T(String(niv),300,yk+1,13,C.mute);hit('b:in-'+k,254,yk-16,64,32);
+    u.T(NM('I',k),246,yk,12,C.mute,'right');u.L([[316,yk],[x,yk]],at?C.hot:C.ink,1.3);
+    if(at&&!esc)u.L([[x,yk],[x+22,yk],[x+w-26,yc]],usa?C.hot:C.mute,usa?2.4:1.2,usa?[]:[4,4]);}
+  if(!esc&&L.length){u.P(x+w-26,yc,4,C.hot);}
+  u.T(CD.tipo==='p'?'codificador de prioridade':'codificador simples',x+w-14,T.y0+12,12,C.mute,'left');
+  // saídas: um bit por linha, do maior peso para o menor, e o GS
+  const y0=yc-(m*44)/2;for(let i=0;i<m;i++){const j=m-1-i,y=y0+i*44,b=(cod>>j)&1,niv=nvCD(b);u.L([[x+w,y],[570,y]],corV(esc?0:niv),1.6);led(g,u,588,y,esc?0:niv,11);u.T(`${NM('A',j)} = ${esc?'?':niv}`,610,y,14,niv&&!esc?C.hot:C.ink,'left');u.T(`peso ${1<<j}`,682,y,11,C.mute,'left');}
+  const yg=y0+m*44+6,gs=nvCD(L.length?1:0);u.L([[x+w,yg],[570,yg]],corV(esc?0:gs),1.6);led(g,u,588,yg,esc?0:gs,11);u.T(`${CD.baixo?'GS̅':'GS'} = ${esc?'?':gs}`,610,yg,14,gs&&!esc?C.hot:C.ink,'left');u.T(esc?'há tecla?':L.length?'há tecla':'nenhuma tecla',682,yg,11,C.mute,'left');
+  u.T('código lido',822,yc-62,12,C.mute);u.T(esc?'?':L.length?String(cod):'—',822,yc-10,64,L.length&&!esc?C.hot:C.dim);if(!esc)u.T(L.length?bin(cod,m):'',822,yc+42,15,C.ink);
+  if(!esc){btn(g,u,'solta',20,430,140,28,'soltar todas',false,!L.length);btn(g,u,'auto',20,470,140,28,CD.auto?'parar':'uma por vez',CD.auto);u.T(CI_COD(),822,yc+70,11,C.mute,'center',C.mono,150);}
+  desenhaSel(g);}
+function gCodT(){if(esc_())return escG();const n=CD.n,m=mCD(),[a,b,c]=n===4?[1,2,3]:n===8?[2,6,5]:[4,9,7],E=[[],[1],[],[a],[a,b],[b],[b,c],[c],[],[0],[]],N=E.length,R=n+m+1,g=quadroG(),u=mk(g),h=(GB.yB-GB.yT)/R,X=t=>GB.x0+(GB.x1-GB.x0)*t/N;
+  const lin=[];for(let k=0;k<n;k++)lin.push([NM('I',k),L=>L.includes(k),C.ink]);for(let j=m-1;j>=0;j--)lin.push([NM('A',j),L=>(codDe(L,CD.tipo)>>j)&1,C.hot]);lin.push([CD.baixo?'GS̅':'GS',L=>L.length>0,C.hot]);
+  g.fillStyle=C.f?'rgba(201,255,216,.10)':'rgba(255,61,0,.07)';E.forEach((L,t)=>{if(L.length>1)g.fillRect(X(t),GB.yT,X(1)-X(0),GB.yB-GB.yT);});
+  lin.forEach(([nm,f,co],r)=>{const y=GB.yT+r*h,hi=y+h*.2,lo=y+h*.8,p=[];u.T(nm,GB.x0-6,(hi+lo)/2,Math.min(fs(),h*.95),C.mute,'right');E.forEach((L,t)=>{const v=nvCD(f(L)?1:0);p.push([X(t),v?hi:lo],[X(t+1),v?hi:lo]);});u.L(p,co,GB.det?2:1.2);});
+  E.forEach((L,t)=>u.T(L.length?String(codDe(L,CD.tipo)):'—',X(t+.5),GB.yB+(GB.det?14:10),fs(),L.length>1?C.hot:C.mute));
+  leg(`Teclas apertadas e soltas; embaixo, o código lido. Nas faixas, há duas ao mesmo tempo: ${CD.tipo==='s'?`o codificador simples junta os bits e ${a} com ${b} vira ${a|b}`:'vale a de maior número'}. A tecla 0 dá o mesmo código que nenhuma: só o GS mostra a diferença.`);}
+function linhasCD(){const n=CD.n,m=mCD(),L=[],x=CD.tipo==='p'?'×':0;for(let k=0;k<n;k++){const r=[];for(let i=0;i<n;i++)r.push(i===k?nvCD(1):i<k?(x===0?nvCD(0):x):nvCD(0));for(let j=m-1;j>=0;j--)r.push(nvCD((k>>j)&1));L.push(r.concat([nvCD(1)]));}
+  L.push(Array(n).fill(nvCD(0)).concat(Array(m).fill(nvCD(0)),[nvCD(0)]));return L;}
+function gCodV(){if(esc_())return escG();const g=quadroG(),u=mk(g),n=CD.n,m=mCD(),cols=[];for(let k=0;k<n;k++)cols.push(NM('I',k));for(let j=m-1;j>=0;j--)cols.push(NM('A',j));cols.push(CD.baixo?'GS̅':'GS');const L=atCD(),at=!L.length?n:CD.tipo==='p'||L.length===1?Math.max(...L):-1;
+  tabelaG(g,u,cols,linhasCD(),at,(GB.x1-GB.x0+30)/cols.length);leg(CD.tipo==='p'?'× = tanto faz: com uma tecla de número maior apertada, as menores não importam.':'A tabela do codificador simples só vale com uma tecla por vez.');}
+CENAS.cod={desenha:cenaCod,estatico:true,anima:()=>CD.auto,grafs:[['t','diagrama de tempo'],['v','tabela-verdade']],gdraw:{t:gCodT,v:gCodV},botao:botaoCod,popHTML:()=>'',
+    textos(){if(esc_())return ['qual é o código?','O codificador escreve em binário o número da entrada ativa.'];const L=atCD(),cod=codCD(),m=mCD(),erro=CD.tipo==='s'&&L.length>1&&!L.every(k=>k===cod);
+      if(erro)av(1,`Duas ou mais teclas: os bits de ${L.join(' e ')} se juntaram e saiu ${cod}${L.includes(cod)?', que esconde as outras':', que ninguém apertou'}.`);
+      if(CD.vis==='b'&&L.length===1&&L[0]===0)av(0,`O código da tecla 0 é igual ao de nenhuma tecla: quem avisa é o ${CD.baixo?'GS̅':'GS'}.`);
+      return [!L.length?'nenhuma tecla':`${CD.tipo==='p'&&L.length>1?`vale a maior: ${cod}`:`tecla ${L.join(' e ')}`} · código ${bin(cod,m)}`,`O codificador faz o contrário do decodificador: recebe uma linha ativa entre ${CD.n} e entrega o número dela em ${m} bits. `+(CD.tipo==='s'?'O simples é feito só com portas OR: cada saída junta as entradas que têm 1 naquele bit. Ele supõe uma tecla por vez.':'O de prioridade aceita várias entradas ao mesmo tempo e entrega a de maior número. As outras são ignoradas.')+(CD.baixo?' Ativo em 0: a tecla apertada manda 0, e o código sai com os bits invertidos.':'')];},
+    tabela(){const n=CD.n,m=mCD(),L=[];for(let k=0;k<n;k++)L.push([`tecla ${k}`,bin(CD.baixo?~k:k,m),atCD().includes(k)]);return {t:`Código de saída${CD.baixo?' (ativo em 0)':''}`,L};},
+    ctx:['Onde se usa o codificador?','Para ler teclados e chaves de várias posições com poucos fios, e para dizer ao processador qual periférico pediu atenção: com vários pedidos de interrupção ao mesmo tempo, o de prioridade escolhe qual atender primeiro. O conversor analógico-digital do tipo flash também termina num codificador de prioridade, que transforma os comparadores acesos em um número.'],
+    dicas:()=>'<button data-a="duas">apertar 3 e 5</button><button data-a="zero">só a tecla 0</button>',acao(a){CD.auto=false;CD.in.fill(0);if(a==='zero')CD.in[0]=1;else{if(CD.n===4)botaoCod('n-8');CD.in[3]=CD.in[5]=1;}},
+    calc(){const L=atCD(),n=CD.n,m=mCD(),cod=codCD(),r=[ln('bits de saída',n===10?'2⁴ = 16 ≥ 10: 4 bits':`log₂ ${n} = ${m}`),ln('entradas ativas',L.length?L.join(', '):'nenhuma')];
+      if(CD.tipo==='s'&&L.length>1)r.push(ln('OR bit a bit',`${L.map(k=>bin(k,m)).join(' + ')} = ${H(bin(cod,m))}`));else if(L.length)r.push(ln('código',`${cod} = ${H(bin(cod,m))}`));if(CD.baixo&&L.length)r.push(ln('na saída, invertido',bin(~cod,m)));
+      if(n!==10&&CD.tipo==='s')for(let j=m-1;j>=0;j--)r.push(ln(`A${j}`,Array.from({length:n},(_,k)=>k).filter(k=>(k>>j)&1).map(k=>'I'+k).join(' + ')));if(n===4&&CD.tipo==='p')r.push(ln('A1','I3 + I2'),ln('A0','I3 + I2̅·I1'));r.push(ln('circuito integrado',CI_COD()));
+      return {t:`Codificador ${n} para ${m}`,L:r,p:'O 74HC148 e o 74HC147 têm entradas e saídas ativas em 0. O 74HC147 não tem a entrada 0: com nenhuma tecla, ele já entrega o código do 0.'};},
+    roteiro(){return {nome:'Do codificador simples ao de prioridade',inicio:()=>Object.assign(CD,{n:8,tipo:'s',vis:'b',in:Array(10).fill(0),baixo:false,auto:false}),passos:[
+      {t:'Tecla 5',tx:'Aperte só a tecla 5.',ok:()=>CD.n===8&&atCD().join()==='5',ex:'5 = 101.'},
+      {t:'Bits de saída',tx:'Quantos bits de saída tem um codificador de 16 entradas?',num:4,un:['(número)'],ex:'2⁴ = 16.'},
+      {t:'Duas teclas',tx:'Sem soltar a 5, aperte também a 3.',ok:()=>CD.tipo==='s'&&atCD().join()==='3,5',ex:'O codificador simples se perde.'},
+      {t:'Código errado',tx:'Que número aparece com 3 e 5 apertadas?',num:7,un:['(número)'],ex:'011 + 101, bit a bit, dá 111 = 7: ninguém apertou a 7.'},
+      {t:'Prioridade',tx:'Mude para o codificador com prioridade.',ok:()=>CD.tipo==='p',ex:'Agora sai 5: vale a de maior número.'},
+      {t:'Tecla 0',tx:'Solte todas e aperte só a 0.',ok:()=>atCD().join()==='0',ex:'O código é 000, igual ao de nenhuma tecla.'},
+      {t:'GS',tx:'O que diferencia a tecla 0 de nenhuma tecla?',sel:['a saída GS','a saída A0','nada'],ans:0,ex:'GS = 1 quando há alguma entrada ativa.'},
+      {t:'Ativo em 0',tx:'Passe para ativo em 0, como no 74HC148.',ok:()=>CD.baixo,ex:'Entradas e saídas trocam de nível; o código sai invertido.'}]};}};
 const CENA=()=>CENAS[S.cena];
 const cenaPP=()=>S.cena+(S.sub[S.cena]?'_'+S.sub[S.cena]:'');
 function cena(){CENA().desenha();}
@@ -868,8 +944,17 @@ const TAREFAS={
     return {title:'Função com MUX',tab:'fn',esconde:true,setup:()=>Object.assign(FN,{modo:8,p,f:FUN[p].f.slice(),a:0,b:0,c:0}),
       text:`Para um MUX 8:1 (A, B e C na seleção) fazer ${FUN[p].ex}, que valor vai na entrada I${k}?`,fields:[{label:`I${k}`,sel:['0','1']}],
       check(a){return [{name:`I${k}`,ok:a[0]===v,msg:'Ik é a saída da função na linha k: ponha A B C = k em binário.'}];},sol:[v],ans:()=>`Linha ${k} (A B C = ${bin(k,3)}): S = ${v}.`};}};
-const ORDEM=['muxY','muxS','nsel','dmx','d138','tdm','fnI'];
-const DES_INTRO='Sete tarefas por rodada: a saída de um MUX, a seleção certa, o número de linhas de seleção, a saída de um DEMUX e do 74HC138, o período da divisão de tempo e uma função montada com MUX.';
+Object.assign(TAREFAS,{
+  codp(){let L=[];while(L.length<3){const k=rI(8);if(!L.includes(k))L.push(k);}L=L.slice(0,pick([2,3])).sort((a,b)=>a-b);const k=L[L.length-1],ops=[...new Set([k,codDe(L,'s'),L[0],7-k,k^1,k^2])].slice(0,4).sort((a,b)=>a-b),i=ops.indexOf(k);
+    return {title:'Codificador de prioridade',tab:'cod',esconde:true,setup:()=>{Object.assign(CD,{n:8,tipo:'p',vis:'b',baixo:false,auto:false});CD.in.fill(0);L.forEach(q=>CD.in[q]=1);},
+      text:`Num codificador de prioridade de 8 para 3, ativo em 1, as teclas ${L.slice(0,-1).join(', ')} e ${k} estão apertadas ao mesmo tempo. Que código sai em A2 A1 A0?`,fields:[{label:'A2 A1 A0',sel:ops.map(o=>bin(o,3))}],
+      check(a){return [{name:'código',ok:a[0]===i,msg:'Só conta a entrada de maior número: escreva-a em binário.'}];},sol:[i],ans:()=>`Vale a ${k}: ${bin(k,3)}.`};},
+  cods(){let a=1+rI(7),b=1+rI(7);while(b===a||(a|b)===a||(a|b)===b){a=1+rI(7);b=1+rI(7);}if(a>b)[a,b]=[b,a];const y=a|b;
+    return {title:'Duas teclas no codificador simples',tab:'cod',esconde:true,setup:()=>{Object.assign(CD,{n:8,tipo:'s',vis:'b',baixo:false,auto:false});CD.in.fill(0);CD.in[a]=CD.in[b]=1;},
+      text:`Um codificador simples de 8 para 3, feito com portas OR, recebe as teclas ${a} e ${b} juntas. Que número ele entrega, em decimal?`,fields:[{label:'número',units:['(número)']}],
+      check(r){return [{name:'número',ok:dentro_(r[0],y,0),msg:'Faça o OR dos dois códigos, bit a bit.'}];},sol:[y],ans:()=>`${bin(a,3)} OR ${bin(b,3)} = ${bin(y,3)} = ${y}.`};}});
+const ORDEM=['muxY','muxS','nsel','dmx','d138','codp','cods','tdm','fnI'];
+const DES_INTRO='Nove tarefas por rodada: a saída de um MUX, a seleção certa, o número de linhas de seleção, a saída de um DEMUX e do 74HC138, o código de um codificador com várias teclas apertadas, o período da divisão de tempo e uma função montada com MUX.';
 function limpaDes(){S.congela=false;}
 function novaRodada(){S.des={items:ORDEM.map(k=>TAREFAS[k]()),k:0,res:[],last:null,done:false};carregaTarefa();}
 function carregaTarefa(){const t=S.des.items[S.des.k];fecha();limpaDes();t.setup();S.cena=t.tab;atualiza();}
