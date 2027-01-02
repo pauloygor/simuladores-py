@@ -189,7 +189,7 @@ html.fosforo .fb{font-size:1.25rem}
 </header>
 <div class="workspace">
 <main class="stage" id="stage">
-  <nav class="tabs cenas" id="cenas" aria-label="circuito"><button data-v="ldr">ldr</button><button data-v="umid">umidade do solo</button></nav>
+  <nav class="tabs cenas" id="cenas" aria-label="circuito"><button data-v="ldr">ldr</button><button data-v="ntc">ntc</button><button data-v="ptc">ptc</button><button data-v="umid">umidade do solo</button></nav>
   <div class="subtabs" id="subtabs" hidden aria-label="modo do circuito"></div>
   <canvas id="cir" role="img" aria-label="circuito"></canvas>
   <div class="hint" id="hint"></div>
@@ -215,27 +215,31 @@ html.fosforo .fb{font-size:1.25rem}
   <div id="pass-c"></div>
 </aside>
 <aside class="dw" id="desp" hidden aria-label="Desafio">
-  <div class="hh"><div><small>desafio</small><h2>Quatro tarefas</h2></div><button class="lk" id="des-x">fechar</button></div>
+  <div class="hh"><div><small>desafio</small><h2>Seis tarefas</h2></div><button class="lk" id="des-x">fechar</button></div>
   <div id="des-c"></div>
 </aside>
 <aside class="dw" id="help" hidden aria-label="Como funciona">
   <div class="hh"><div><small>como funciona</small><h2>Sensores resistivos</h2></div><button class="lk" id="help-x">fechar</button></div>
   <h3>Como usar</h3>
-  <p>Tudo o que se ajusta aparece como botão. Na aba LDR, mude a iluminação, o resistor fixo, a posição do LDR e a placa. Na aba umidade do solo, mude a umidade, o tipo de sensor e o resistor fixo; grave os valores seco e molhado para calibrar o map(). Os números de cada aba ficam na tabela da coluna da direita. O botão Ω mostra as contas; o passo a passo e o desafio trazem perguntas.</p>
+  <p>Tudo o que se ajusta aparece como botão. Na aba LDR, mude a iluminação, o resistor fixo, a posição do LDR e a placa. Na aba NTC, a temperatura faz o papel da luz. Na aba PTC, escolha a carga e o ambiente e acompanhe o disparo no gráfico. Na aba umidade do solo, mude a umidade, o tipo de sensor e o resistor fixo; grave os valores seco e molhado para calibrar o map(). Os números de cada aba ficam na tabela da coluna da direita. O botão Ω mostra as contas; o passo a passo e o desafio trazem perguntas.</p>
   <h3>LDR</h3>
   <p>O LDR (resistor dependente de luz) diminui a resistência com a luz: R = R10 · (lux ÷ 10)^−γ. Aqui, R10 = 20 kΩ e γ = 0,7: 20 kΩ com 10 lux, 1,85 kΩ com 300 lux, 0,8 kΩ com 1000 lux. O microcontrolador não mede resistência; por isso o LDR entra num divisor de tensão com um resistor fixo.</p>
   <h3>Divisor de tensão</h3>
   <p>Vout = Vcc · Rbaixo ÷ (Rcima + Rbaixo). Com o LDR em cima, Vout sobe com a luz; com o LDR embaixo, desce. Exemplo (Uno): 300 lux, R = 10 kΩ embaixo → Vout = 5 × 10 ÷ 11,85 = 4,22 V → código 864. No programa: int luz = analogRead(A0);</p>
   <h3>Escolha do resistor fixo</h3>
   <p>A maior faixa de leitura entre dois extremos de luz sai com R ≈ √(Rmin · Rmax) do LDR nesses extremos. Entre 10 lux (20 kΩ) e 1000 lux (0,8 kΩ): √(0,8 × 20) ≈ 4 kΩ, ou seja, 3,9 kΩ ou 4,7 kΩ. Um resistor muito maior ou muito menor deixa Vout preso perto de 0 V ou de Vcc.</p>
+  <h3>NTC</h3>
+  <p>No NTC (coeficiente de temperatura negativo), a resistência cai quando esquenta: R = R25 · e^(B · (1/T − 1/298,15)), com T em kelvin. Aqui, R25 = 10 kΩ e B = 3950: 33 kΩ a 0 °C, 10 kΩ a 25 °C, 2,5 kΩ a 60 °C e 0,7 kΩ a 100 °C. Ele entra num divisor, como o LDR, e o programa faz o caminho de volta: RNTC = R · (2^N ÷ código − 1), com o NTC em cima, e depois a temperatura. O resistor fixo deve ficar perto da resistência do NTC no meio da faixa que interessa.</p>
+  <h3>PTC</h3>
+  <p>No PTC (coeficiente positivo), a resistência sobe com a temperatura. O fusível rearmável é um PTC em série com a carga: frio, tem décimos de ohm; quando a corrente passa do limite, ele aquece até uns 125 °C, a resistência sobe mais de mil vezes e a corrente cai para miliampères. Ele continua disparado enquanto houver tensão; para rearmar, é preciso desligar e esperar esfriar. Quanto maior a corrente, mais rápido o disparo; quanto mais quente o ambiente, menor a corrente que ele aguenta.</p>
   <h3>Umidade do solo</h3>
   <p>A sonda resistiva mede a condução da água entre dois eletrodos: de cerca de 1 MΩ no solo seco a 1 kΩ no encharcado, num divisor com o resistor fixo. A corrente contínua corrói os eletrodos: alimente a sonda por um pino digital só na hora da leitura. O sensor capacitivo mede a constante dielétrica do solo, sem metal exposto; tem regulador de 3,3 V, e a saída cai com a umidade (aqui, de 2,8 V a 1,3 V). Os dois precisam de calibração: leia o valor no solo seco e no encharcado e use u = map(leitura, seco, molhado, 0, 100), com constrain(u, 0, 100).</p>
   <h3>Placas</h3>
   <p>Arduino Uno: 5 V e 10 bits (0 a 1023). ESP32: 3,3 V e 12 bits (0 a 4095); use os pinos do ADC1 (GPIO 32 a 39), porque o ADC2 não funciona com o Wi-Fi ligado.</p>
   <h3>Simplificações</h3>
-  <p class="s">O LDR segue a curva ideal com R10 = 20 kΩ e γ = 0,7 (no Wokwi, o padrão é RL10 = 50 kΩ); não há atraso de resposta. As curvas dos sensores de umidade são aproximadas e mudam com o tipo de solo. O ADC é ideal (no ESP32 real, a leitura não é linear perto de 0 V e de 3,3 V). No desafio, as contas têm tolerância de 2% (resistência, 3%), e os códigos, de 0,5% do fundo de escala.</p>
+  <p class="s">O LDR segue a curva ideal com R10 = 20 kΩ e γ = 0,7 (no Wokwi, o padrão é RL10 = 50 kΩ); não há atraso de resposta. O NTC segue a equação do coeficiente B, sem autoaquecimento. O PTC tem 0,3 Ω a frio, 350 °C/W e cerca de 14 s de constante térmica, com valores típicos de um modelo de 0,5 A; a corrente do curto é limitada pelo 1 Ω da fonte e dos fios. As curvas dos sensores de umidade são aproximadas e mudam com o tipo de solo. O ADC é ideal (no ESP32 real, a leitura não é linear perto de 0 V e de 3,3 V). No desafio, as contas têm tolerância de 2% (resistência, 3%), e os códigos, de 0,5% do fundo de escala.</p>
   <h3>Vocabulário</h3>
-  <p class="s">LDR = fotorresistor, light dependent resistor · lux = unidade de iluminância · divisor de tensão = voltage divider · resistor fixo = resistor de referência · sonda resistiva = higrômetro resistivo, YL-69 · sensor capacitivo = capacitive soil moisture sensor v1.2 · calibração = mapear seco e molhado · map() = conversão linear de faixa · constrain() = limitar a faixa.</p>
+  <p class="s">termistor · NTC · PTC · coeficiente B · fusível rearmável = polyfuse, PPTC · LDR = fotorresistor, light dependent resistor · lux = unidade de iluminância · divisor de tensão = voltage divider · resistor fixo = resistor de referência · sonda resistiva = higrômetro resistivo, YL-69 · sensor capacitivo = capacitive soil moisture sensor v1.2 · calibração = mapear seco e molhado · map() = conversão linear de faixa · constrain() = limitar a faixa.</p>
 </aside>
 <script>
 
@@ -440,7 +444,7 @@ function btnPop(g,u,k,x,y,w,txt,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left')
   u.T(txt,x+12,y+14,13,C.ink,'left',C.mono,w-36);u.T('▾',x+w-14,y+14,13,C.mute);hit(k,x,y,w,28);}
 
 /* ===================== SENSORES RESISTIVOS =====================
-   Duas abas: LDR (divisor de tensão e escolha do resistor fixo) e umidade do solo (sonda resistiva × sensor capacitivo, calibração com map).
+   Quatro abas: LDR (divisor de tensão e escolha do resistor fixo), NTC (temperatura pelo coeficiente B), PTC (fusível rearmável) e umidade do solo (sonda resistiva × sensor capacitivo, calibração com map).
    ADC ideal: código = arredonda(V ÷ LSB), LSB = Vcc ÷ 2^N (Uno: 5 V e 10 bits; ESP32: 3,3 V e 12 bits). */
 const R10=20000,GAMMA=.7;   // LDR: 20 kΩ com 10 lux; R = R10 · (lux ÷ 10)^(−γ)
 const LUXL=[1,2,5,10,20,50,100,200,300,500,1000,2000,5000,10000,20000];
@@ -533,6 +537,85 @@ function tabLDR(){const p=PLc(),r=rLDR(L.lux),v=vLDR(L.lux),a=vLDR(10),b=vLDR(10
   return {t:'Valores do LDR',L:[['iluminação',fLux(L.lux)],['RLDR = 20 kΩ · (lux ÷ 10)^−0,7',q(fR(r))],['resistor fixo',fR(L.rf)],[`Vout = ${fV(p.vcc)} × ${L.topo==='cima'?'R':'RLDR'} ÷ (RLDR + R)`,q(fVm(v)),1],
     [`código = Vout ÷ (${fV(p.vcc)} ÷ ${NN()})`,q(String(cod(v))),1],['Vout com 10 lux',q(fVm(a))],['Vout com 1000 lux',q(fVm(b))],['R ideal para 10 a 1000 lux = √(Rmin · Rmax)',fR(ot)]]};}
 
+/* ---------- aba NTC ---------- */
+const BETA=3950,TL=[-20,-10,0,10,20,25,30,40,50,60,80,100,120],NT={t:25,rf:10000,topo:'cima'};   // NTC de 10 kΩ a 25 °C
+const fG=v=>nf1(v)+' °C',nf1=v=>vir(Math.abs(v-Math.round(v))<.05?Math.round(v):v.toFixed(1)).replace('-','−');
+const rNTC=t=>10000*Math.exp(BETA*(1/(t+273.15)-1/298.15));
+const tNTC=r=>1/(Math.log(r/10000)/BETA+1/298.15)-273.15;
+const vNT=(t,rf,topo)=>{const r=rNTC(t),f=rf==null?NT.rf:rf;return (topo||NT.topo)==='cima'?vDiv(r,f):vDiv(f,r);};
+// o que o programa faz: do código à resistência e da resistência à temperatura
+function progNT(){const c=cod(vNT(NT.t)),M=NN();if(c<=0||c>=M-1)return {c,r:NaN,t:NaN};const k=M/c-1,r=NT.topo==='cima'?NT.rf*k:NT.rf/k;return {c,r,t:tNTC(r)};}
+function termo(g,u,x,y,h,t,a,b){const k=Math.max(0,Math.min(1,(t-a)/(b-a)));u.B(x-16,y,32,h+34);g.strokeStyle=C.ink;g.lineWidth=1.6;g.beginPath();g.roundRect(x-7,y,14,h+4,7);g.fillStyle=C.bg;g.fill();g.stroke();
+  g.fillStyle=C.hot;g.fillRect(x-3.5,y+6+(h-6)*(1-k),7,(h-2)*k+6);g.beginPath();g.arc(x,y+h+16,14,0,7);g.fill();g.stroke();}
+function termistor(g,u,x,y,sinal){resV(g,u,x,y,0);u.L([[x-26,y+30],[x-18,y+30],[x+20,y-26]],C.ink,1.6);u.T(sinal,x+32,y-26,13,C.hot);}
+function cenaNTC(){const g=prepCena($('#cir'),VW,VH),u=mk(g),p=PLc(),r=rNTC(NT.t),v=vNT(NT.t),P=progNT(),cima=NT.topo==='cima',X=420;HIT=[];
+  u.T('temperatura',140,60,12,C.mute);termo(g,u,140,76,110,NT.t,-20,120);u.T(fG(NT.t),186,140,17,C.hot,'left');
+  stpPK(g,u,'NT.t',40,250,200,'');pills(g,u,'nt',40,294,200,[['0','gelo',NT.t===0],['25','sala',NT.t===25]]);pills(g,u,'nt',40,328,200,[['60','motor',NT.t===60],['100','fervura',NT.t===100]]);
+  u.T(fE(p.vcc),X,52,13,C.ink);u.L([[X-14,62],[X+14,62]],C.ink,2);u.L([[X,62],[X,110]],C.ink);u.L([[X,190],[X,260]],C.ink);u.L([[X,340],[X,372]],C.ink);gnd(u,X,372);
+  const yL=cima?150:300,yR=cima?300:150;termistor(g,u,X,yL,'−t°');resV(g,u,X,yR,0);
+  u.T('NTC',X-36,yL-8,F1,C.ink,'right');u.T(q(fR(r)),X-36,yL+12,F2,C.ink,'right');u.T('R',X-36,yR-8,F1,C.ink,'right');u.T(fR(NT.rf),X-36,yR+12,F2,C.mute,'right');
+  u.P(X,225,4.5,C.ink);u.L([[X,225],[580,225]],C.ink,2);u.T(q(fVm(v)),500,210,16,C.hot);u.T('Vout',500,244,11.5,C.mute);
+  stpPK(g,u,'NT.rf',300,412,180,'resistor fixo');pills(g,u,'np',40,412,240,[['cima','NTC em cima',cima],['baixo','NTC embaixo',!cima]],'posição do NTC');
+  mcuBox(g,u,580,60,300,190);u.T(p.pino,574,244,11,C.ink,'right');u.T(q('código = '+P.c),730,200,18,C.hot);u.T(`${p.bits} bits · 0 a ${NN()-1}`,730,226,11.5,C.mute);
+  const yc=codBox(g,u,580,286,300,'programa',[`float k = ${NN()}.0 / analogRead(${p.arg}) - 1;`,`float r = ${NT.rf}.0 ${cima?'*':'/'} k;`,'float t = 1/(log(r/10000)/3950+1/298.15)-273.15;']);
+  codBox(g,u,580,yc+32,300,'monitor serial',[q(isFinite(P.t)?`r = ${Math.round(P.r)}  t = ${P.t.toFixed(1)}`:'fora da faixa do ADC')]);
+  desenhaSel(g);}
+function gNTdiv(){if(oc()){plotT({t0:0,W:140,fx:x=>fG(x-20),panels:[{lab:'Vout × temperatura',un:'V',min:0,max:PLc().vcc,ser:[]}],vazio:'escondido durante a tarefa'});leg('Faça a conta do divisor.');return;}
+  const rs=[NT.rf/10,NT.rf,NT.rf*10].filter(r=>r>=100&&r<=1e6),ser=rs.map(rf=>serV('R = '+fR(rf),rf===NT.rf?C.hot:C.ink,amostra(0,140,300,x=>vNT(x-20,rf)),rf===NT.rf?null:(rf<NT.rf?[5,4]:[2,3])));
+  const g=plotT({t0:0,W:140,zero:0,fx:x=>fG(x-20),xlab:'temperatura',panels:[{lab:'Vout × temperatura',un:'V',min:0,max:PLc().vcc*1.05,ser}]}),uu=mk(g);u_marca(g,uu,GB.x0+(NT.t+20)/140*(GB.x1-GB.x0));
+  leg('A curva é quase reta no meio da faixa, onde o NTC vale perto do resistor fixo. Com R = 10 kΩ, essa região fica em torno de 25 °C; com R menor, ela vai para temperaturas mais altas.');}
+const rPTC=t=>.3*Math.pow(10,4/(1+Math.exp(-(t-125)/5)));
+function gTerm(){const a=amostra(0,140,300,x=>Math.log10(rNTC(x-20))),b=amostra(0,160,300,x=>Math.log10(rPTC(x)));const ntc=S.cena==='ntc';
+  const g=plotT(ntc?{t0:0,W:140,zero:0,fx:x=>fG(x-20),xlab:'temperatura',panels:[{lab:'resistência do NTC (escala log)',un:'',fy:y=>fR(+(10**y).toPrecision(2)),min:2,max:5,ser:[serV('NTC de 10 kΩ',C.hot,a)]}]}
+    :{t0:0,W:160,zero:0,fx:fG,xlab:'temperatura',panels:[{lab:'resistência do PTC (escala log)',un:'',fy:y=>fR(+(10**y).toPrecision(2)),min:-1,max:4,ser:[serV('PTC rearmável',C.hot,b)]}]}),uu=mk(g);
+  if(!oc())u_marca(g,uu,ntc?GB.x0+(NT.t+20)/140*(GB.x1-GB.x0):GB.x0+PT.T/160*(GB.x1-GB.x0));
+  leg(ntc?'O NTC perde resistência de forma contínua: cerca de 4% a menos por grau perto de 25 °C. Por isso ele serve para medir.':'O PTC de proteção quase não muda até perto de 110 °C; dali em diante, a resistência sobe mais de mil vezes em poucos graus. Por isso ele serve para cortar.');}
+function txNTC(){const p=PLc(),r=rNTC(NT.t),v=vNT(NT.t),P=progNT(),cima=NT.topo==='cima';
+  if(!isFinite(P.t))av(1,'O código chegou ao limite do ADC: o programa não consegue calcular a resistência.');else if(Math.abs(vNT(NT.t+1)-v)<2*p.vcc/NN())av(1,'Nessa temperatura, 1 °C muda menos de 2 códigos: troque o resistor fixo por um valor perto da resistência do NTC.');
+  else if(Math.abs(P.t-NT.t)>.3)av(0,`O programa mostra ${fG(P.t)}: a diferença vem do arredondamento do ADC.`);
+  return [`${fG(NT.t)} · NTC com ${fR(r)}`,`Quanto mais quente, menor a resistência do NTC. Com ele ${cima?'em cima':'embaixo'}, Vout = ${fVm(v)}: ${cima?'sobe':'desce'} com a temperatura. O programa faz o caminho de volta: do código acha a resistência e, com o coeficiente B = 3950, a temperatura.`];}
+function tabNTC(){const r=rNTC(NT.t),v=vNT(NT.t),P=progNT();return {t:'Valores do NTC',L:[['temperatura',fG(NT.t)],['RNTC',q(fR(r)),1],['resistor fixo',fR(NT.rf)],['Vout',q(fVm(v)),1],['código',q(String(P.c))],['temperatura calculada',q(fG(P.t))],['RNTC a 0 °C · 25 °C · 100 °C',oc()?'?':`${fR(rNTC(0))} · 10 kΩ · ${fR(rNTC(100))}`]]};}
+
+/* ---------- aba PTC: fusível rearmável ---------- */
+// equilíbrio térmico: C · dT/dt = R · I² − (T − ambiente) ÷ θ; a resistência dispara perto de 125 °C
+const PTH=350,PCC=.04,PV=12,PRI=1,PLK={normal:24,sobre:8,curto:.05},PNM={normal:'normal',sobre:'sobrecarga',curto:'curto'};
+const PT={on:true,carga:'normal',ta:25,T:51,t:0,hist:[],ev:0,disp:false,td:null};
+const iPT=()=>PT.on?PV/(PRI+rPTC(PT.T)+PLK[PT.carga]):0;
+function manPT(){PT.hist=[];PT.ev=PT.t;PT.td=null;}
+function avPT(dt){const n=Math.max(1,Math.ceil(dt/.0005)),h=dt/n,p0=.03;for(let k=0;k<n;k++){const i=iPT();PT.T+=h*(i*i*rPTC(PT.T)-(PT.T-PT.ta)/PTH)/PCC;PT.T=Math.max(PT.ta-.01,Math.min(165,PT.T));PT.t+=h;
+    const d=rPTC(PT.T)>10;if(d&&!PT.disp&&PT.td==null)PT.td=PT.t-PT.ev;PT.disp=d;if(!PT.hist.length||PT.t-PT.hist[PT.hist.length-1][0]>=(PT.t-PT.ev<1?.01:p0))PT.hist.push([PT.t,iPT(),PT.T]);}
+  if(PT.hist.length>2500)PT.hist.splice(0,PT.hist.length-2500);}
+function zeraPT(x){Object.assign(PT,{on:true,carga:'normal',ta:25,disp:false},x||{});PT.T=PT.ta+26;manPT();}
+function cenaPTC(){const g=prepCena($('#cir'),VW,VH),u=mk(g),i=iPT(),r=rPTC(PT.T),yT=130,yB=330;HIT=[];
+  // fonte, chave, PTC e carga em série
+  u.L([[90,yT],[90,212]],C.ink,2);u.L([[90,248],[90,yB]],C.ink,2);u.L([[72,212],[108,212]],C.ink,2.4);u.L([[80,222],[100,222]],C.ink,2.4);u.L([[72,234],[108,234]],C.ink,2.4);u.L([[80,244],[100,244]],C.ink,2.4);u.T('12 V',60,228,14,C.ink,'right');
+  u.L([[90,yT],[150,yT]],C.ink,2);u.P(150,yT,3.6,C.ink);u.P(204,yT,3.6,C.ink);u.L(PT.on?[[150,yT],[204,yT]]:[[150,yT],[200,yT-26]],C.ink,2.6);u.L([[204,yT],[270,yT]],C.ink,2);
+  const q0=Math.max(0,Math.min(1,(PT.T-25)/100));g.beginPath();g.arc(310,yT,36,0,7);g.fillStyle=C.bg;g.fill();g.globalAlpha=.12+.75*q0;g.fillStyle=C.hot;g.fill();g.globalAlpha=1;g.strokeStyle=PT.disp?C.hot:C.ink;g.lineWidth=PT.disp?2.6:1.8;g.stroke();u.L([[270,yT],[274,yT]],C.ink,2);u.L([[346,yT],[530,yT],[530,190]],C.ink,2);
+  u.T('PTC',310,yT,15,C.ink);u.T('+t°',356,yT-28,13,C.hot,'left');u.T(q(fG(Math.round(PT.T))),310,yT+54,15,C.hot);u.T(q(fR(+r.toPrecision(2))),310,yT+76,13.5,C.ink);u.T(PT.disp?'disparado: quase aberto':'frio: quase um fio',310,yT+96,11.5,PT.disp?C.hot:C.mute);
+  if(PT.carga==='curto'){u.L([[530,190],[530,270]],C.hot,3);u.T('curto na carga',514,230,13,C.hot,'right');}else{resV(g,u,530,230,Math.min(1,i*i*PLK[PT.carga]/16));u.T('carga',552,220,F1,C.ink,'left');u.T(fR(PLK[PT.carga]),552,240,F2,C.mute,'left');}
+  u.L([[530,270],[530,yB],[90,yB]],C.ink,2);fluxo(g,'pt1',[[204,yT],[274,yT]],i/2);fluxo(g,'pt2',[[346,yT],[530,yT],[530,190]],i/2);fluxo(g,'pt3',[[530,270],[530,yB],[90,yB]],i/2);
+  u.T(q(fI(i)),440,yT-18,18,C.hot);
+  // leituras
+  u.B(640,90,240,166);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(640,90,240,166,10);g.stroke();
+  [['tensão na carga',q(fVm(i*PLK[PT.carga]))],['tensão no PTC',q(fVm(i*r))],['potência no PTC',q(si(i*i*r,'W',2))],['corrente sem o PTC',q(fI(PT.on?PV/(PRI+PLK[PT.carga]):0))],['disparou em',q(PT.td==null?'—':fT(+PT.td.toPrecision(2)))]].forEach(([a,b],k)=>{u.T(a,656,114+k*30,12,C.mute,'left');u.T(b,866,114+k*30,13.5,k===4&&PT.td!=null?C.hot:C.ink,'right');});
+  // controles
+  pills(g,u,'pg',30,400,360,Object.keys(PLK).map(k=>[k,PNM[k],PT.carga===k]),'carga');pills(g,u,'pa',420,400,240,[[0,'0 °C',PT.ta===0],[25,'25 °C',PT.ta===25],[60,'60 °C',PT.ta===60]],'ambiente');
+  btn(g,u,'pon',700,400,180,28,PT.on?'desligar a fonte':'ligar a fonte',!PT.on);
+  desenhaSel(g);}
+function gPT(){const W=30,t0=Math.max(PT.ev,PT.t-W),H=PT.hist.filter(p=>p[0]>=t0-.05);
+  if(oc()){plotT({t0:0,W,panels:[{lab:'corrente',un:'A',min:0,max:2,ser:[]}],vazio:'escondido durante a tarefa'});leg('Responda no painel do desafio.');return;}
+  const mi=Math.max(1,...H.map(p=>p[1]))*1.15;
+  plotT({t0,W,zero:PT.ev,ponto:true,panels:[{lab:'corrente',un:'A',min:0,max:mi,ser:[serV('',C.hot,H.map(p=>[p[0],p[1]]))]},{lab:'temperatura do PTC',un:'°C',fy:v=>nf1(v),min:0,max:160,ser:[serV('',C.ink,H.map(p=>[p[0],p[2]]))],refs:[{y:125,t:'125 °C',c:C.mute}]}]});
+  leg('Quanto maior a corrente, mais depressa ele dispara. Depois, uma corrente pequena basta para mantê-lo quente.');}
+function txPTC(){const i=iPT();let h,p;
+  if(!PT.on){h=PT.T>60?'esfriando':'frio e rearmado';p=PT.T>60?'Sem corrente, o PTC esfria e a resistência volta a cair. Espere alguns segundos antes de religar.':'O PTC voltou à resistência baixa: pode religar a fonte.';}
+  else if(PT.disp){h=`disparado · ${fI(i)}`;p=`O PTC aqueceu até passar de 120 °C, a resistência disparou e ele ficou com quase toda a tensão. ${PT.carga==='normal'?'A carga voltou ao normal, mas ele continua disparado: a corrente que passa ainda o mantém quente.':'A corrente caiu de ampères para miliampères.'} Para rearmar, desligue a fonte e deixe esfriar.`;}
+  else if(PT.carga==='normal'){h=`operação normal · ${fI(i)}`;p=`Com 0,3 Ω em série, o PTC quase não aparece no circuito: perde ${fVm(i*rPTC(PT.T))}. Ele aquece um pouco e estabiliza.`;}
+  else{h=`aquecendo · ${fI(i)}`;p='A corrente passou do que ele aguenta: o calor gerado (R · I²) é maior do que o que ele perde para o ar, e a temperatura sobe até o disparo.';}
+  if(PT.ta===60)av(0,'Ambiente quente: ele dispara com menos corrente e mais cedo.');if(PT.ta===0&&PT.carga==='sobre')av(0,'Ambiente frio: a mesma sobrecarga demora mais para disparar.');
+  return [h,p];}
+function tabPTC(){const i=iPT();return {t:'Valores do PTC',L:[['a frio','0,3 Ω'],['temperatura de disparo','cerca de 125 °C'],['resistência agora',q(fR(+rPTC(PT.T).toPrecision(2))),1],['corrente',q(fI(i)),1],['temperatura',q(fG(Math.round(PT.T)))],['carga normal · sobrecarga','24 Ω · 8 Ω']]};}
+
 /* ---------- aba umidade do solo ---------- */
 function cenaUm(){const g=prepCena($('#cir'),VW,510),u=mk(g),p=PLc(),v=vUm(U.u),c=cod(v),res=U.tipo==='res',X=420;HIT=[];
   u.T('vaso',120,60,12,C.mute);vaso(g,u,40,80,U.u);u.T(fPc(U.u)+' de umidade',120,240,16,C.hot);
@@ -572,6 +655,11 @@ function botao(k){
   if(k.startsWith('pl-')){B.placa=k.slice(3);zeraCal();}
   else if(k.startsWith('lp-'))L.lux=+k.slice(3);
   else if(k.startsWith('tp-'))L.topo=k.slice(3);
+  else if(k.startsWith('nt-'))NT.t=+k.slice(3);
+  else if(k.startsWith('np-'))NT.topo=k.slice(3);
+  else if(k.startsWith('pg-')){PT.carga=k.slice(3);manPT();}
+  else if(k.startsWith('pa-')){PT.ta=+k.slice(3);manPT();}
+  else if(k==='pon'){PT.on=!PT.on;manPT();}
   else if(k.startsWith('ts-')){U.tipo=k.slice(3);zeraCal();}
   else if(k==='gs')U.cs=cod(vUm(U.u));else if(k==='gm')U.cm=cod(vUm(U.u));}
 const CENAS={
@@ -593,6 +681,42 @@ const CENAS={
       {t:'Inverter',tx:'Mude a posição: LDR embaixo.',ok:()=>L.topo==='baixo',ex:'Agora Vout desce com a luz.'},
       {t:'Faixa de leitura',tx:'Volte a 10 lux e troque o resistor fixo para 100 kΩ. Veja no gráfico quanto Vout muda entre o escuro e o claro.',ok:()=>L.rf===100000&&L.lux<=10,ex:'Com 100 kΩ, Vout fica quase sempre perto de 0 V: a faixa é pequena.'},
       {t:'Resistor ideal',tx:'Entre 10 lux (20 kΩ) e 1000 lux (0,8 kΩ), o resistor que dá a maior faixa é √(Rmin · Rmax). Quanto vale?',num:Math.sqrt(rLDR(10)*rLDR(1000)),un:['kΩ','Ω'],ex:'√(0,8 kΩ × 20 kΩ) ≈ 4 kΩ: use 3,9 kΩ ou 4,7 kΩ.'}]};}
+  },
+  ntc:{
+    desenha:cenaNTC,estatico:true,botao,
+    grafs:[['div','Vout × temperatura'],['r','R × temperatura']],gdraw:{div:gNTdiv,r:gTerm},
+    popHTML(){return '';},textos:txNTC,tabela:tabNTC,
+    ctx:['NTC, LM35 ou termopar?','O NTC é barato e muito sensível: bom para medir de −20 °C a 120 °C, em ar-condicionado, baterias e impressoras 3D. A curva não é reta, e o programa precisa da conta com o coeficiente B. O LM35 entrega 10 mV por grau, já linear. O termopar aguenta fornos, mas gera só microvolts e pede amplificador.'],
+    dicas:()=>oc()?'':'<button data-a="gelo">água com gelo</button><button data-a="ferve">água fervendo</button><button data-a="ot">resistor para 60 °C</button>',
+    acao(a){if(a==='gelo')NT.t=0;else if(a==='ferve')NT.t=100;else{NT.t=60;NT.rf=RLIST[ix(RLIST,rNTC(60))];}},
+    calc(){const p=PLc(),r=rNTC(NT.t),v=vNT(NT.t),P=progNT(),cima=NT.topo==='cima';return {t:'Temperatura com NTC',L:[ln('R = R25 · e^(B · (1/T − 1/T25))',`10 kΩ · e^(3950 · (1/${vir((NT.t+273.15).toFixed(1))} − 1/298,15)) = ${H(fR(r))}`),
+      ln(cima?'Vout = Vcc · R ÷ (RNTC + R)':'Vout = Vcc · RNTC ÷ (RNTC + R)',H(fVm(v))),'',ln('do código à resistência',cima?'RNTC = R · (2^N ÷ código − 1)':'RNTC = R ÷ (2^N ÷ código − 1)'),ln('',`código ${P.c} → ${H(fR(P.r))}`),ln('T = 1 ÷ (ln(R ÷ 10 kΩ) ÷ B + 1/298,15)',H(fG(P.t)))],
+      p:'Na conta, as temperaturas entram em kelvin: T(K) = T(°C) + 273,15. O coeficiente B vem na folha de dados.'};},
+    roteiro(){return {nome:'Termômetro com NTC de 10 kΩ',inicio:()=>{B.placa='uno';Object.assign(NT,{t:25,rf:10000,topo:'cima'});},passos:[
+      {t:'A 25 °C',tx:'A 25 °C, o NTC vale 10 kΩ. Com R = 10 kΩ e 5 V, calcule Vout.',num:2.5,un:['V','mV'],ex:'Resistores iguais dividem a tensão ao meio.'},
+      {t:'Esquentar',tx:'Aumente a temperatura até 60 °C ou mais.',ok:()=>NT.t>=60,ex:'A resistência do NTC caiu para cerca de um quarto.'},
+      {t:'Sentido do NTC',tx:'O que quer dizer a letra N de NTC?',sel:['coeficiente negativo: esquenta, a resistência cai','nível: mede até um nível de temperatura','normal: a resistência não muda'],ans:0},
+      {t:'Resistência lida',tx:'O programa leu 614 no Uno, com o NTC em cima. Calcule RNTC = 10 kΩ × (1024 ÷ 614 − 1).',num:10000*(1024/614-1),un:['kΩ','Ω'],ex:'10 kΩ × 0,668 = 6,7 kΩ: mais quente que 25 °C.'},
+      {t:'Resistor para o calor',tx:'Para medir em torno de 60 °C, troque o resistor fixo por um perto da resistência do NTC nessa temperatura (2,2 kΩ ou 2,7 kΩ).',ok:()=>NT.rf===2200||NT.rf===2700,ex:'A região mais inclinada da curva foi para perto de 60 °C.'},
+      {t:'NTC embaixo',tx:'Mude a posição: NTC embaixo.',ok:()=>NT.topo==='baixo'},
+      {t:'Para onde vai Vout',tx:'Com o NTC embaixo, o que acontece com Vout quando esquenta?',sel:['diminui','aumenta','não muda'],ans:0,ex:'A resistência de baixo diminui e fica com menos tensão.'}]};}
+  },
+  ptc:{
+    desenha:cenaPTC,botao,obj:()=>PT,janela:()=>10,avanca:avPT,
+    grafs:[['i','corrente × t'],['r','R × temperatura']],gdraw:{i:gPT,r:gTerm},
+    popHTML(){return '';},textos:txPTC,tabela:tabPTC,
+    ctx:['Fusível comum ou rearmável?','O fusível comum abre de vez e isola o circuito, mas precisa ser trocado. O PTC rearmável volta sozinho depois de esfriar: bom para portas USB, baterias e motores pequenos. Em troca, tem alguma resistência em série, demora mais na sobrecarga leve e deixa passar uma corrente pequena depois de disparado. Outro tipo de PTC vai dentro do enrolamento de motores, para avisar o relé de proteção quando esquenta.'],
+    dicas:()=>oc()?'':'<button data-a="curto">curto</button><button data-a="rearma">rearmar</button>',
+    acao(a){if(a==='curto'){PT.carga='curto';manPT();}else zeraPT();},
+    calc(){const i=iPT(),r=rPTC(PT.T);return {t:'PTC em série',L:[ln('I = 12 V ÷ (1 Ω + RPTC + carga)',`12 ÷ (1 + ${vir(+r.toPrecision(2))} + ${vir(PLK[PT.carga])}) = ${H(fI(i))}`),ln('P no PTC = R · I²',H(si(i*i*r,'W',2))),ln('temperatura final = ambiente + P · 350 °C/W',''),'',ln('carga normal',`12 ÷ 25,3 = ${fI(12/25.3)}`),ln('sobrecarga',`12 ÷ 9,3 = ${fI(12/9.3)}`),ln('curto',`12 ÷ 1,35 = ${fI(12/1.35)}`)],p:'O 1 Ω representa a fonte e os fios. Disparado, o PTC dissipa cerca de 0,3 W: o bastante para se manter a uns 125 °C.'};},
+    roteiro(){return {nome:'Curto e rearme',inicio:()=>{zeraPT();S.pausa=false;},passos:[
+      {t:'Corrente normal',tx:'A carga é de 24 Ω, o PTC frio tem 0,3 Ω, e a fonte com os fios, 1 Ω. Calcule a corrente com 12 V.',num:12/25.3,un:['mA','A'],ex:'12 ÷ 25,3 = 0,47 A.'},
+      {t:'Curto na carga',tx:'Ponha a carga em curto e espere o PTC disparar.',ok:()=>PT.carga==='curto'&&PT.disp,ex:'A corrente passou de 8 A por uma fração de segundo e caiu.'},
+      {t:'O que limitou',tx:'O que fez a corrente cair?',sel:['o PTC esquentou e a resistência subiu mais de mil vezes','o PTC derreteu e abriu','a fonte desligou'],ans:0},
+      {t:'Tirar o curto',tx:'Volte a carga para normal, sem desligar a fonte.',ok:()=>PT.carga==='normal'&&PT.on,ex:'Repare: a carga continua quase sem tensão.'},
+      {t:'Por que não voltou',tx:'O curto acabou, mas a carga não funciona. Por quê?',sel:['a corrente que passa ainda mantém o PTC quente','o PTC queimou','a carga queimou'],ans:0},
+      {t:'Desligar',tx:'Desligue a fonte e espere o PTC esfriar abaixo de 60 °C.',ok:()=>!PT.on&&PT.T<60},
+      {t:'Religar',tx:'Ligue a fonte de novo, com a carga normal.',ok:()=>PT.on&&PT.carga==='normal'&&!PT.disp&&PT.T<80,ex:'Rearmado: 0,3 Ω outra vez.'}]};}
   },
   umid:{
     desenha:cenaUm,estatico:true,botao,
@@ -641,7 +765,7 @@ function textos(){avisos.length=0;let h,p;const c=CENA();
 
 /* ---------- ajustes do componente ---------- */
 // valores ajustáveis: 'OBJ.campo': [objeto, campo, lista, formato]; depois de mudar, refaz(objeto) recomeça o trecho atual com os valores novos
-const PK={'L.lux':[L,'lux',LUXL,fLux],'L.rf':[L,'rf',RLIST,fR],'U.u':[U,'u',UL,fPc],'U.rf':[U,'rf',RLIST,fR]};
+const PK={'NT.t':[NT,'t',TL,fG],'NT.rf':[NT,'rf',RLIST,fR],'L.lux':[L,'lux',LUXL,fLux],'L.rf':[L,'rf',RLIST,fR],'U.u':[U,'u',UL,fPc],'U.rf':[U,'rf',RLIST,fR]};
 function refaz(o){if(o===U&&U.tipo==='res')zeraCal();}
 function popHTML(k){return CENA().popHTML(k)||topo('','');}
 const travado=()=>!!(S.des&&!S.des.done&&!S.des.last&&!(S.des.items[S.des.k]||{}).livre);
@@ -729,8 +853,20 @@ const TAREFAS={
       fields:[{label:'umidade',units:['%']}],
       check(a){return [{name:'umidade',ok:isFinite(a[0])&&Math.abs(a[0]*100-x)<=1,msg:'u = (leitura − seco) × 100 ÷ (molhado − seco).'}];},
       sol:[x/100],ans:()=>`(${l} − ${s}) × 100 ÷ (${m} − ${s}) = ${x}%.`};}};
-const ORDEM=['divisor','resistor','inverso','map'];
-const DES_INTRO='Quatro tarefas por rodada: calcular o divisor com LDR, escolher o resistor fixo, voltar do código à resistência e converter uma leitura em umidade com map(). Durante a tarefa, a cena fica travada, e as contas ficam escondidas.';
+TAREFAS.ntc=()=>{const pl=placaT(),rf=pick([4700,10000,22000]),t=pick([0,10,30,40,50,60]),topo='cima';let c,r;const fixa=()=>{B.placa=pl;Object.assign(NT,{t,rf,topo});};fixa();c=cod(vNT(t));r=rf*(NN()/c-1);
+  return {title:'Do código à temperatura',tab:'ntc',setup:fixa,
+    text:`Num ${nomeP(pl)}, um NTC de 10 kΩ está em cima e o resistor fixo é de ${fR(rf)}. O programa leu ${c}. Calcule a resistência do NTC e diga se está mais quente ou mais frio que 25 °C.`,
+    fields:[{label:'RNTC',units:['kΩ','Ω']},{label:'temperatura',sel:['acima de 25 °C','abaixo de 25 °C']}],
+    check(a){return [{name:'RNTC',ok:dentro_(a[0],r,.03),msg:'RNTC = R × (2^N ÷ código − 1).'},{name:'temperatura',ok:a[1]===(t>25?0:1),msg:'A 25 °C ele tem 10 kΩ; menos resistência quer dizer mais quente.'}];},
+    sol:[r,t>25?0:1],ans:()=>`RNTC = ${fR(r)}: cerca de ${fG(Math.round(tNTC(r)))}.`};};
+TAREFAS.ptc=()=>{const [carga,nome]=pick([['sobre','uma sobrecarga de 8 Ω'],['curto','um curto']]),R=PRI+.3+PLK[carga],I=PV/R;
+  return {title:'Fusível rearmável',tab:'ptc',setup:()=>{zeraPT({carga});S.congela=true;},
+    text:`Um PTC rearmável de 0,3 Ω está em série com 12 V. A fonte e os fios somam 1 Ω, e a carga sofreu ${nome}${carga==='curto'?' (considere 0,05 Ω)':''}. Qual é a corrente antes do disparo, e como ele volta ao normal depois?`,
+    fields:[{label:'corrente antes do disparo',units:['A','mA']},{label:'para rearmar',sel:['desligar a fonte e esperar esfriar','só retirar o defeito','trocar o PTC']}],
+    check(a){return [{name:'corrente',ok:dentro_(a[0],I,.02),msg:'I = 12 V ÷ (1 Ω + 0,3 Ω + carga).'},{name:'rearme',ok:a[1]===0,msg:'Com a fonte ligada, a pequena corrente que passa o mantém quente.'}];},
+    sol:[I,0],ans:()=>`I = 12 ÷ ${vir(+R.toFixed(2))} = ${fI(I)}; desligar a fonte e esperar esfriar.`};};
+const ORDEM=['divisor','resistor','inverso','ntc','ptc','map'];
+const DES_INTRO='Seis tarefas por rodada: calcular o divisor com LDR, escolher o resistor fixo, voltar do código à resistência do LDR e do NTC, proteger um circuito com PTC e converter uma leitura em umidade com map(). Durante a tarefa, a cena fica travada, e as contas ficam escondidas.';
 function limpaDes(){S.congela=false;}
 function novaRodada(){S.des={items:ORDEM.map(k=>TAREFAS[k]()),k:0,res:[],last:null,done:false};carregaTarefa();}
 function carregaTarefa(){const t=S.des.items[S.des.k];fecha();limpaDes();t.setup();S.cena=t.tab;atualiza();}
