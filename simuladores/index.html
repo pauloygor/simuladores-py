@@ -1,5 +1,636 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Simuladores</title>
-<script>location.replace('../index.html'+location.search+location.hash)</script>
-<meta http-equiv="refresh" content="0;url=../index.html"></head>
-<body><a href="../index.html">Simuladores</a></body></html>
+<html lang="pt-BR" class="papel">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simuladores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --ink:#111111; --mute:#8c8c8c; --line:#e6e6e6; --band:#fafafa; --hot:#ff3d00;
+  --ft:'Instrument Serif',Georgia,'Times New Roman',serif;
+  --fm:'DM Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+html.fosforo{
+  color-scheme:dark;
+  --bg:#020a04; --ink:#2fdc62; --mute:#1c9447; --line:#0f5a28; --band:#062312; --hot:#c9ffd8;
+  --ft:VT323,ui-monospace,monospace; --fm:VT323,ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--fm);
+  display:flex; flex-direction:column; align-items:center;
+  padding:52px 24px 36px;
+}
+html.fosforo body{text-shadow:0 0 7px rgba(60,255,120,.55)}
+html.fosforo body::after{
+  content:""; position:fixed; inset:0; pointer-events:none;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),
+             radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.48) 100%);
+}
+a{color:inherit; text-decoration:none}
+button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
+:focus-visible{outline:2px solid var(--hot); outline-offset:4px}
+
+.wrap{width:100%; max-width:960px; flex:1; display:flex; flex-direction:column}
+
+header{
+  display:flex; align-items:flex-end; justify-content:space-between; gap:16px;
+  padding-bottom:28px; margin-bottom:28px; border-bottom:1px solid var(--line);
+}
+.kicker{
+  display:block; font-size:.76rem; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--mute); margin-bottom:6px;
+}
+h1{font:400 2.5rem/1 var(--ft); margin:0; letter-spacing:-.015em}
+html.fosforo .kicker{font-size:1.05rem}
+html.fosforo h1{font-size:2.9rem; letter-spacing:.04em}
+
+#tema{
+  font-size:.86rem; color:var(--mute); border-bottom:1px solid var(--line);
+  padding:2px 0; transition:color .15s, border-color .15s;
+}
+#tema:hover{color:var(--ink); border-color:var(--ink)}
+html.fosforo #tema{font-size:1.2rem}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(270px, 1fr));
+  gap:18px;
+}
+
+.card{
+  display:flex; flex-direction:column; justify-content:space-between;
+  min-height:192px; padding:22px 22px 18px;
+  border:1px solid var(--line); background:var(--bg);
+  transition:border-color .18s, background-color .18s, transform .18s;
+}
+.card:hover{
+  border-color:var(--ink); background:var(--band); transform:translateY(-2px);
+}
+
+.top{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  font-size:.8rem; color:var(--mute); margin-bottom:16px;
+}
+.num{transition:color .18s}
+.seta{transition:transform .18s ease, color .18s}
+
+.tit{
+  font:400 1.65rem/1.15 var(--ft); margin:0 0 8px; display:block;
+}
+.sub{
+  font-size:.78rem; line-height:1.45; color:var(--mute); margin:0;
+}
+
+.meta{
+  margin-top:18px; padding-top:12px; border-top:1px solid var(--line);
+  font-size:.74rem; color:var(--mute);
+  display:flex; justify-content:space-between; gap:8px;
+}
+
+.card.futuro{opacity:.5; cursor:default}
+.card.futuro:hover{border-color:var(--line); background:var(--bg); transform:none}
+.breve{font-size:.72rem; letter-spacing:.06em; text-transform:uppercase}
+html.fosforo .breve{font-size:1rem}
+
+.card:not(.futuro):hover .num,
+.card:hover .seta{color:var(--hot)}
+.card:hover .seta{transform:translateX(4px)}
+
+html.fosforo .top{font-size:1.12rem}
+html.fosforo .tit{font-size:2rem; letter-spacing:.02em}
+html.fosforo .sub{font-size:1.08rem; line-height:1.2}
+html.fosforo .meta{font-size:1.02rem}
+
+footer{
+  margin-top:auto; padding-top:40px;
+  font-size:.76rem; color:var(--mute);
+  display:flex; justify-content:space-between; gap:12px;
+}
+html.fosforo footer{font-size:1.05rem}
+
+.filtro{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:-10px 0 24px;font-size:.84rem;color:var(--mute)}
+.filtro button,.filtro a{color:var(--mute);border-bottom:1px solid transparent;padding:2px 0}
+.filtro button:hover,.filtro a:hover{color:var(--ink)}
+.filtro button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+html.fosforo .filtro{font-size:1.2rem}
+/* assuntos que abrem e fecham */
+.temas{position:relative}
+.temas details{border-top:1px solid var(--line)}
+.temas details:last-child{border-bottom:1px solid var(--line)}
+.temas summary{display:flex;align-items:center;gap:14px;padding:15px 0;cursor:pointer;list-style:none;font:400 1.9rem/1.1 var(--ft)}
+.temas summary::-webkit-details-marker{display:none}
+.temas summary::before{content:"";flex:none;width:0;height:0;margin:0 4px;border:6px solid transparent;border-left:9px solid var(--ink);border-right:0;transition:transform .16s}
+.temas details[open]>summary::before{transform:rotate(90deg)}
+.temas summary:hover{color:var(--hot)}
+.temas summary:hover::before{border-left-color:var(--hot)}
+.temas summary small{font:400 .84rem var(--fm);color:var(--mute)}
+.temas .grid{padding:6px 0 28px}
+html.fosforo .temas summary{font-size:2.2rem}
+html.fosforo .temas summary small{font-size:1.2rem}
+#tudo{position:absolute;right:0;top:-52px;font-size:.84rem;color:var(--mute);padding:4px 0}
+#tudo:hover{color:var(--ink)}
+html.fosforo #tudo{font-size:1.2rem;top:-56px}
+@media (prefers-reduced-motion:reduce){.temas summary::before{transition:none}}
+.volta{display:block;font-size:.84rem;color:var(--mute);margin-bottom:22px}
+.volta:hover{color:var(--hot)}
+html.fosforo .volta{font-size:1.2rem}
+.meta:empty{display:none}
+.meta span:first-child{white-space:nowrap}
+.meta span:last-child{text-align:right}
+.vazio{color:var(--mute);font-style:italic}
+
+/* ---------- vistas da UC e cronograma ---------- */
+.vistas{display:flex;gap:22px;margin:-8px 0 26px;font-size:.95rem}
+.vistas:empty{display:none}
+.vistas button{color:var(--mute);border-bottom:2px solid transparent;padding:3px 0}
+.vistas button:hover{color:var(--ink)}
+.vistas button[aria-pressed="true"]{color:var(--ink);border-color:var(--hot)}
+html.fosforo .vistas{font-size:1.3rem}
+.crono[hidden],.grid[hidden]{display:none}
+.ctop{display:grid;grid-template-columns:auto 1fr;gap:14px 22px;align-items:center;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.ctop .big{border:1px solid var(--hot);color:var(--hot);padding:10px 16px;font-size:.95rem;white-space:nowrap}
+.ctop .big small{color:var(--mute);margin-left:6px;font-size:.78rem}
+.ctop .big:hover{background:var(--hot);color:var(--bg)}
+.ctop .big:hover small{color:var(--bg)}
+#busca{font:inherit;font-size:.92rem;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);padding:8px 2px;width:100%}
+#busca:focus{outline:none;border-color:var(--hot)}
+#busca::placeholder{color:var(--mute)}
+.cfil{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;font-size:.84rem;color:var(--mute)}
+.cfil button{color:var(--mute);border-bottom:1px solid transparent;padding:2px 0}
+.cfil button:hover{color:var(--ink)}
+.cfil button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
+.cfil .dir{margin-left:auto}
+.cfil .cont{color:var(--mute)}
+.sa h2{font:400 1.7rem/1.1 var(--ft);margin:34px 0 4px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.sa h2 .sak{color:var(--hot)}
+.sa h2 .sar{font:400 .8rem var(--fm);color:var(--mute);margin-left:auto}
+.aula{display:grid;grid-template-columns:70px 1fr;gap:4px 18px;padding:20px 0;border-top:1px solid var(--line)}
+.aula:first-of-type{border-top:0}
+.aula .an{font:400 2.6rem/1 var(--ft);color:var(--mute)}
+.aula h3{font:400 1.45rem/1.15 var(--ft);margin:2px 0 12px}
+.lk{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:baseline}
+.aula .pdf{color:var(--hot);border-bottom:1px solid var(--hot);font-size:.88rem}
+.lk .g{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;font-size:.82rem}
+.lk .g b{font-weight:400;color:var(--mute);margin-right:2px}
+.lk .g a{border:1px solid var(--line);padding:2px 7px}
+.lk .g a:hover{border-color:var(--hot);color:var(--hot)}
+.aula .li{font-size:.84rem;margin:12px 0 0;line-height:1.45}
+.aula .li b,.pl dt{font-weight:400;color:var(--mute)}
+.aula details{margin-top:12px}
+.aula summary{cursor:pointer;font-size:.84rem;color:var(--mute);list-style:none}
+.aula summary::before{content:'+ ';color:var(--hot)}
+.aula details[open] summary::before{content:'− '}
+.aula summary:hover{color:var(--ink)}
+.pl{display:grid;grid-template-columns:170px 1fr;gap:10px 18px;margin:14px 0 4px;font-size:.84rem;line-height:1.45}
+.pl dd{margin:0}
+.pl ul{margin:0;padding-left:1.1em}
+.pl li{margin-bottom:3px}
+html.fosforo .lk .g,html.fosforo .aula .li,html.fosforo .pl,html.fosforo .cfil,html.fosforo #busca{font-size:1.15rem}
+html.fosforo .aula h3{font-size:1.7rem}
+html.fosforo .ctop .big,html.fosforo .aula .pdf,html.fosforo .aula summary{font-size:1.25rem}
+html.fosforo .ctop .big small,html.fosforo .sa h2 .sar{font-size:1.05rem}
+@media (max-width:560px){
+  .ctop{grid-template-columns:1fr}
+  .aula{grid-template-columns:1fr}
+  .aula .an{font-size:1.8rem}
+  .pl{grid-template-columns:1fr;gap:2px}
+  .pl dd{margin-bottom:10px}
+}
+
+@media (max-width:560px){
+  body{padding:32px 18px 28px}
+  h1{font-size:2.1rem}
+  .grid{grid-template-columns:1fr}
+  .card{min-height:160px}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <a class="volta" href="../index.html">← início</a>
+      <span class="kicker" id="kicker">Eletrônica e sistemas embarcados</span>
+      <h1 id="h1">Simuladores</h1>
+    </div>
+    <button id="tema" title="Alternar tema">fósforo</button>
+  </header>
+
+  <nav class="filtro" id="filtro" aria-label="Filtrar por disciplina"></nav>
+
+  <nav class="vistas" id="vistas" aria-label="O que ver desta unidade curricular"></nav>
+
+  <main class="grid" id="grid" aria-label="Simuladores disponíveis"></main>
+
+  <section class="crono" id="crono" hidden aria-label="Cronograma de aulas"></section>
+
+  <footer>
+    <span>Paulo Y. B. Santos</span>
+  </footer>
+</div>
+
+<script>
+'use strict';
+
+/* Unidades curriculares que aparecem no filtro.
+   A chave (ex.: VEE) é usada em cada simulador e no endereço: index.html#vee */
+const UCS = {
+  VEE: { nome: 'Virtualização de Eletrônica Embarcada' },
+  FDE: { nome: 'Fundamentos da Eletrônica' },
+};
+
+/* Assuntos, na ordem da página. Cada simulador fica em um só, na ordem de estudo.
+   A chave também vale no endereço: index.html#digital abre esse assunto */
+const ASSUNTOS = {
+  eletricidade:  { nome: 'Eletricidade', sims: ['61', '60', '17', '16', '33', '06', '55', '56'] },
+  instrumentos:  { nome: 'Instrumentos e bancada', sims: ['15', '32', '31', '10', '57'] },
+  analogica:     { nome: 'Eletrônica analógica', sims: ['58', '19', '20', '02', '05', '36', '21', '35'] },
+  potencia:      { nome: 'Potência e motores', sims: ['18', '34', '54', '62', '63', '64'] },
+  digital:       { nome: 'Eletrônica digital', sims: ['12', '30', '23', '24', '08', '25', '26', '28', '29', '59', '22', '27'] },
+  micro:         { nome: 'Microcontroladores', sims: ['01', '07', '13', '04', '09', '53'] },
+  sensores:      { nome: 'Sensores e atuadores', sims: ['11', '37', '52', '39', '38'] },
+  comunicacao:   { nome: 'Comunicação', sims: ['03', '43', '44', '45', '46', '47', '48', '49', '14'] },
+  programacao:   { nome: 'Programação e controle', sims: ['41', '42', '40', '51', '50'] },
+};
+
+/* Para incluir um simulador, adicione uma linha aqui e o número no assunto. Em "ucs", informe as
+   unidades curriculares que o usam, com a SA e as aulas de cada uma.
+   "pronto: false" marca os planejados: aparecem como "em breve" e,
+   no site publicado, viram link sozinhos assim que o arquivo existir. */
+const SIMULADORES = [
+  { n: '01', titulo: 'Entradas e saídas digitais', sub: 'pull-up, pull-down, source/sink e relé',    arquivo: '01-gpio.html',
+    ucs: { VEE: { sa: 'SA1',        aulas: 'Aulas 2, 3, 4 e 10' } } },
+  { n: '02', titulo: 'LED e resistor limitador',   sub: 'séries E12/E24, potência e reta de carga', arquivo: '02-led.html',
+    ucs: { VEE: { sa: 'SA1, SA2',   aulas: 'Aulas 2 e 15' },
+           FDE: { sa: 'Analógica', aulas: 'Aula 11', ordem: 11.3 } } },
+  { n: '03', titulo: 'Comunicação serial (UART)',  sub: 'quadro 8N1, baud rate e monitor serial',   arquivo: '03-uart.html',
+    ucs: { VEE: { sa: 'SA1',        aulas: 'Aulas 3 e 12' } } },
+  { n: '04', titulo: 'PWM, LED RGB e motor',       sub: 'ciclo de trabalho, cores e motor com MOSFET', arquivo: '04-pwm-rgb.html',
+    ucs: { VEE: { sa: 'SA1, SA3',   aulas: 'Aulas 3, 6, 22 e 23' } } },
+  { n: '05', titulo: 'Transistor como chave',      sub: 'NPN, PNP, MOSFET, IGBT e multímetro',      arquivo: '05-transistor.html',
+    ucs: { VEE: { sa: 'SA1 a SA3',  aulas: 'Aulas 3, 6, 8, 9, 16 e 22' },
+           FDE: { sa: 'Analógica', aulas: 'Aulas 14 e 15' } } },
+  { n: '06', titulo: 'Capacitores e indutores',    sub: 'carga RC/RL, filtros e pico da bobina',    arquivo: '06-capacitores-indutores.html',
+    ucs: { VEE: { sa: 'SA1 a SA3',  aulas: 'Aulas 3, 6, 16 e 22' },
+           FDE: { sa: 'Eletricidade', aulas: 'Aulas 7, 8 e 10' } } },
+  { n: '07', titulo: 'Debounce de botão',          sub: 'repique, delay(), millis() e filtro RC',   arquivo: '07-debounce.html',
+    ucs: { VEE: { sa: 'SA1, SA3',   aulas: 'Aulas 4, 7 e 23' } } },
+  { n: '08', titulo: 'Níveis lógicos',              sub: 'TTL, CMOS, Arduino, ESP32, histerese e ruído', arquivo: '08-niveis-logicos.html',
+    ucs: { VEE: { sa: 'SA1, SA2',   aulas: 'Aulas 4, 10 e 19' },
+           FDE: { sa: 'Digital', aulas: 'Aula 19', ordem: 19.3 } } },
+  { n: '09', titulo: 'Conversor analógico-digital', sub: 'LSB, Vref, amostragem, ruído e LM35',          arquivo: '09-adc.html',
+    ucs: { VEE: { sa: 'SA1',        aulas: 'Aula 5' } } },
+  { n: '10', titulo: 'Gerador e osciloscópio',      sub: 'escalas, disparo, ponta 10X e garra de terra', arquivo: '10-gerador-osciloscopio.html',
+    ucs: { FDE: { sa: 'Eletricidade, Analógica', aulas: 'Aulas 9 e 14' } } },
+  { n: '11', titulo: 'Sensores resistivos',         sub: 'LDR, divisor de tensão, umidade do solo e map()', arquivo: '11-sensores-resistivos.html',
+    ucs: { VEE: { sa: 'SA1',        aulas: 'Aulas 5 e 8' } } },
+  { n: '12', titulo: 'Sistemas de numeração',      sub: 'bases, complemento de 2, calculadora e contas bit a bit', arquivo: '12-sistemas-numeracao.html',
+    ucs: { VEE: { sa: 'SA1',        aulas: 'Aula 5' },
+           FDE: { sa: 'Digital', aulas: 'Aula 17' } } },
+  { n: '13', titulo: 'Interrupções',               sub: 'polling, repique, borda, volatile e IRAM_ATTR', arquivo: '13-interrupcoes.html',
+    ucs: { VEE: { sa: 'SA1',        aulas: 'Aulas 7 e 9' } } },
+  { n: '14', titulo: 'OSI e TCP/IP',               sub: 'camadas, captura, encapsulamento e conexão TCP', arquivo: '14-osi-tcpip.html',
+    ucs: { VEE: { sa: 'SA1',        aulas: 'Aula 11' } } },
+  { n: '15', titulo: 'Multímetro',                 sub: 'tensão, corrente, resistência, continuidade e escalas', arquivo: '15-multimetro.html',
+    ucs: { VEE: { sa: 'SA1',        aulas: 'Aulas 12 e 13' },
+           FDE: { sa: 'Eletricidade', aulas: 'Aulas 3 e 9', ordem: 3.2 } } },
+  { n: '16', titulo: 'Lei de Ohm',                 sub: 'tensão, corrente, resistência e potência',  arquivo: '16-lei-de-ohm.html',
+    ucs: { VEE: { sa: 'SA2',        aulas: 'Aula 15' },
+           FDE: { sa: 'Eletricidade', aulas: 'Aula 3', ordem: 3.3 } } },
+  { n: '17', titulo: 'Código de cores',            sub: 'faixas, tolerância, séries E12/E24 e SMD', arquivo: '17-codigo-de-cores.html',
+    ucs: { VEE: { sa: 'SA2',        aulas: 'Aula 15' },
+           FDE: { sa: 'Eletricidade', aulas: 'Aula 3', ordem: 3.1 } } },
+  { n: '18', titulo: 'Fonte linear',               sub: 'retificação, filtro, 7805, LM317 e dissipação', arquivo: '18-fonte-linear.html',
+    ucs: { VEE: { sa: 'SA2, SA3',   aulas: 'Aulas 17 e 22' },
+           FDE: { sa: 'Analógica', aulas: 'Aulas 12 e 13' } } },
+  { n: '19', titulo: 'Diodo',                      sub: 'curva, multímetro, proteção de polaridade e duas fontes', arquivo: '19-diodo.html',
+    ucs: { VEE: { sa: 'SA2',        aulas: 'Aula 17' },
+           FDE: { sa: 'Analógica', aulas: 'Aula 11', ordem: 11.2 } } },
+  { n: '20', titulo: 'Diodo zener',                sub: 'regulação, resistor série e potência',      arquivo: '20-zener.html',
+    ucs: { VEE: { sa: 'SA2',        aulas: 'Aula 17' },
+           FDE: { sa: 'Analógica', aulas: 'Aula 13' } } },
+  { n: '21', titulo: 'Amp-op e 555',               sub: 'amplificador, tensão de offset, comparador, astável e monostável', arquivo: '21-ampop-555.html',
+    ucs: { VEE: { sa: 'SA3',        aulas: 'Aula 22' },
+           FDE: { sa: 'Analógica, Digital', aulas: 'Aulas 16 e 20' } } },
+  { n: '22', titulo: 'Registrador de deslocamento', sub: '74HC595, clock, latch e ligação em cascata', arquivo: '22-shift-register.html',
+    ucs: { VEE: { sa: 'SA3',        aulas: 'Aula 23' } } },
+  { n: '23', titulo: 'Portas lógicas',                  sub: 'BUFFER, NOT, AND, OR, NAND, NOR, XOR, CIs 74HC e De Morgan', arquivo: '23-portas-logicas.html',
+    ucs: { FDE: { sa: 'Digital', aulas: 'Aula 17' } } },
+  { n: '24', titulo: 'Mapa de Karnaugh',                sub: 'tabela-verdade, grupos, irrelevantes e circuito mínimo', arquivo: '24-mapa-karnaugh.html',
+    ucs: { FDE: { sa: 'Digital', aulas: 'Aula 18' } } },
+  { n: '25', titulo: 'Somadores',                       sub: 'meio somador, somador completo, vai-um em cascata e subtração', arquivo: '25-somadores.html',
+    ucs: {} },
+  { n: '26', titulo: 'Multiplexador e demultiplexador', sub: 'MUX, DEMUX, decodificador, codificador, divisão de tempo e funções', arquivo: '26-mux-demux.html',
+    ucs: { FDE: { sa: 'Digital', aulas: 'Aula 19', ordem: 19.1 } } },
+  { n: '27', titulo: 'Unidade lógica e aritmética',     sub: 'das portas à ULA: registradores, barramento e sinalizadores', arquivo: '27-ula.html',
+    ucs: {} },
+  { n: '28', titulo: 'Decodificador BCD e display',     sub: '7447 e 7448, apagar zeros, resistores, Karnaugh e varredura', arquivo: '28-decodificador-7seg.html',
+    ucs: { FDE: { sa: 'Digital', aulas: 'Aula 19', ordem: 19.2 } } },
+  { n: '29', titulo: 'Flip-flops',                      sub: 'RS, D, JK, T, clock e diagrama de tempo', arquivo: '29-flip-flops.html',
+    ucs: { FDE: { sa: 'Digital', aulas: 'Aula 20' } } },
+  { n: '30', titulo: 'Ponto flutuante',                 sub: 'IEEE 754: sinal, expoente e mantissa em 8, 16 e 32 bits', arquivo: '30-ponto-flutuante.html',
+    ucs: {} },
+  { n: '31', titulo: 'Fonte de bancada',                sub: 'tensão e corrente constantes, série, paralelo e simétrica', arquivo: '31-fonte-de-bancada.html',
+    ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aula 4' } } },
+  { n: '32', titulo: 'Matriz de contatos',              sub: 'ligações internas, montagem do diagrama e erros de ligação', arquivo: '32-matriz-de-contatos.html',
+    ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aula 5', ordem: 5.1 } } },
+  { n: '33', titulo: 'Leis de Kirchhoff',               sub: 'associação de resistores, nós, malhas e ponte de Wheatstone', arquivo: '33-kirchhoff.html',
+    ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aulas 5 e 6', ordem: 5.2 } } },
+  { n: '34', titulo: 'Fonte chaveada',                  sub: 'PWM, buck, boost, buck-boost e rendimento', arquivo: '34-fonte-chaveada.html',
+    ucs: {} },
+  { n: '35', titulo: 'Tiristores',                      sub: 'SCR, TRIAC, DIAC, ângulo de disparo e optoacopladores', arquivo: '35-tiristores.html',
+    ucs: { FDE: { sa: 'Analógica', aulas: 'Aula 11', ordem: 11.4 } } },
+  { n: '36', titulo: 'Amplificador emissor comum',      sub: 'polarização, ponto Q, ganho, ceifamento e coletor comum', arquivo: '36-emissor-comum.html',
+    ucs: { FDE: { sa: 'Analógica', aulas: 'Aula 14' } } },
+  { n: '37', titulo: 'Sensor ultrassônico',             sub: 'trigger, eco, tempo de voo e distância', arquivo: '37-ultrassonico.html',
+    ucs: {} },
+  { n: '38', titulo: 'Ponte H',                         sub: 'sentido de giro, PWM, L298N e curto entre transistores', arquivo: '38-ponte-h.html',
+    ucs: {} },
+  { n: '39', titulo: 'Servomotor',                      sub: 'pulso de comando, malha fechada, carga e alimentação', arquivo: '39-servomotor.html',
+    ucs: {} },
+  { n: '40', titulo: 'Máquina de estados',              sub: 'estados, eventos, transições e switch-case', arquivo: '40-maquina-de-estados.html',
+    ucs: {} },
+  { n: '41', titulo: 'Ponteiros',                       sub: 'endereço, & e *, aritmética de ponteiros, pilha e heap', arquivo: '41-ponteiros.html',
+    ucs: {} },
+  { n: '42', titulo: 'Orientação a objetos',            sub: 'classe, construtor, encapsulamento, herança e polimorfismo', arquivo: '42-orientacao-objetos.html',
+    ucs: {} },
+  { n: '43', titulo: 'I2C',                             sub: 'SDA e SCL, endereço, ACK, escrita e leitura', arquivo: '43-i2c.html',
+    ucs: {} },
+  { n: '44', titulo: 'SPI',                             sub: 'MOSI, MISO, SCK, CS e os quatro modos', arquivo: '44-spi.html',
+    ucs: {} },
+  { n: '45', titulo: 'RS-485',                          sub: 'par diferencial, ruído, terminação e half-duplex', arquivo: '45-rs485.html',
+    ucs: {} },
+  { n: '46', titulo: 'Modbus RTU',                      sub: 'mestre e escravo, funções 03 e 06 e CRC', arquivo: '46-modbus-rtu.html',
+    ucs: {} },
+  { n: '47', titulo: 'Barramento CAN',                  sub: 'quadro, arbitragem, bit stuffing e ACK', arquivo: '47-can.html',
+    ucs: {} },
+  { n: '48', titulo: 'MQTT',                            sub: 'broker, tópicos, QoS, mensagem retida e last will', arquivo: '48-mqtt.html',
+    ucs: {} },
+  { n: '49', titulo: 'LoRa',                            sub: 'spreading factor, largura de banda, coding rate e tempo no ar', arquivo: '49-lora.html',
+    ucs: {} },
+  { n: '50', titulo: 'Lógica fuzzy',                    sub: 'conjuntos, regras, inferência e defuzzificação', arquivo: '50-fuzzy.html',
+    ucs: {} },
+  { n: '51', titulo: 'Redes de Petri',                  sub: 'lugares, transições, fichas, análise e geração de Verilog', arquivo: '51-redes-de-petri.html',
+    ucs: {} },
+  { n: '52', titulo: 'Encoder',                              sub: 'quadratura, código Gray, botão giratório e velocidade', arquivo: '52-encoder.html',
+    ucs: {} },
+  { n: '53', titulo: 'Display TFT',                          sub: 'pixel, comandos SPI, desenho, texto, orientação e velocidade', arquivo: '53-display-tft.html',
+    ucs: {} },
+  { n: '54', titulo: 'Carregador por dentro',                sub: 'fonte flyback: blocos, defeitos, realimentação e dimensionamento', arquivo: '54-carregador.html',
+    ucs: {} },
+  { n: '55', titulo: 'Eletromagnetismo e transformador',     sub: 'campo, força, indução, relação de espiras, ligações e perdas', arquivo: '55-transformador.html',
+    ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aula 8', ordem: 8.1 } } },
+  { n: '56', titulo: 'Reatância e potência em CA',           sub: 'senoide, reatância, impedância, wattímetro e fator de potência', arquivo: '56-potencia-ca.html',
+    ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aula 10', ordem: 10.1 } } },
+  { n: '57', titulo: 'Medidor RLC',                          sub: 'R, L e C, série e paralelo, perdas, frequência e garras', arquivo: '57-medidor-rlc.html',
+    ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aula 10', ordem: 10.2 } } },
+  { n: '58', titulo: 'Junção PN',                            sub: 'silício, dopagem, depleção, polarização, temperatura e luz', arquivo: '58-juncao-pn.html',
+    ucs: { FDE: { sa: 'Analógica', aulas: 'Aula 11', ordem: 11.1 } } },
+  { n: '59', titulo: 'Contadores',                           sub: 'assíncrono, síncrono, módulo, 74HC161, divisor, cascata e anel', arquivo: '59-contadores.html',
+    ucs: { FDE: { sa: 'Digital', aulas: 'Aula 20' } } },
+  { n: '60', titulo: 'Choque elétrico e DR',                 sub: 'corrente no corpo, tempo, DR, aterramento e segurança', arquivo: '60-choque-dr.html',
+    ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aula 2' } } },
+  { n: '61', titulo: 'Eletrostática',                        sub: 'carga, lei de Coulomb, campo, placas, blindagem e descarga', arquivo: '61-eletrostatica.html',
+    ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aula 1' } } },
+  { n: '62', titulo: 'Inversor por dentro',                  sub: 'ponte H, SPWM, filtro, gates, proteção, defeitos e dimensionamento', arquivo: '62-inversor.html',
+    ucs: {} },
+  { n: '63', titulo: 'Motor de indução em 3D',               sub: 'desmontagem, estator, rotor, rolamentos, ventilação e medidas', arquivo: '63-motor-3d.html',
+    ucs: {} },
+  { n: '64', titulo: 'Motor de indução: parte elétrica',     sub: 'campo girante, ligação, placa, carga, partida, rede e V/f', arquivo: '64-motor-parte-eletrica.html',
+    ucs: {} },
+];
+
+/* Cronograma por unidade curricular: uma entrada por aula, gerada da planilha.
+   Os PDFs ficam na pasta, com o nome do arquivo em cada aula (nota, lista).
+   ap: seções (s), atividades (a) e projetos (p) da apostila, com a página do PDF. */
+const CRONO = {
+  VEE: {
+    pasta: '../materiais/', apostila: 'Apostila Virtualizacao de Eletronica Embarcada.pdf', paginas: 166,
+    sas: { SA1: 'Irrigação automática do Condomínio VerdeLar', SA2: 'Placas de circuito impresso', SA3: 'Revisão da placa do controlador da estufa' },
+    aulas: [
+      {"n": 1, "sa": "SA1", "t": "Algoritmos", "ap": {"s": [["3.1", 27, "Fluxograma"], ["3.2", 29, "Elaborar fluxograma no Flowgorithm"]], "a": [], "p": []}, "li": [], "si": [], "es": ["Apresentação do docente e da turma.", "Apresentação da unidade curricular, do plano de ensino e do cronograma.", "Alinhamento de expectativas.", "Aula expositiva sobre fluxogramas e demonstração do Flowgorithm.", "Pesquisa discente.", "Atividade: algoritmo do troco."], "cr": ["N/A"], "in": ["Observação da participação"], "ca": ["Digitalizar a integração por meio da virtualização de sistemas"], "co": ["Apresentação da UC, do plano de ensino e do cronograma", "Lógica de programação: algoritmo", "Fluxograma"], "re": ["Computador com acesso à internet", "Projetor multimídia", "Flowgorithm"], "rf": ["FORBELLONE, André Luiz Villar; EBERSPÄCHER, Henri Frederico. Lógica de programação: a construção de algoritmos e estruturas de dados. 3. ed. São Paulo: Pearson, 2005."], "nota": "Aula 1 - Algoritmos.pdf"},
+      {"n": 2, "sa": "SA1", "t": "Microcontrolador e Tinkercad", "ap": {"s": [["1.1", 4, "Softwares de simulação e de projeto de circuitos"], ["1.2", 7, "Montar circuito no TinkerCAD"], ["2.1", 13, "Microcontrolador: arquitetura e circuito padrão"], ["2.2", 16, "Linguagem de programação do Arduino"], ["2.3", 19, "Programar e simular o microcontrolador no TinkerCAD"]], "a": [["1.1", 10]], "p": [[1, 11]]}, "li": ["exercícios 1 a 6"], "si": [["01", ""], ["02", ""]], "es": ["Aula expositiva sobre placas de desenvolvimento e circuito padrão do microcontrolador.", "Aula expositiva sobre a estrutura do programa: setup(), loop(), constantes, variáveis e funções.", "Tinkercad: apresentação da montagem, do editor de código e da simulação.", "Tinkercad: primeiro programa (piscar um LED) e variações de tempo."], "cr": ["Desenvolveu o código de programação para o microcontrolador que implementa a lógica de controle proposta."], "in": ["Exercícios práticos no simulador"], "ca": ["Digitalizar a integração por meio da virtualização de sistemas"], "co": ["Microcontroladores em ambiente virtual: arquitetura, circuito padrão para funcionamento, software de edição, compilação e gravação", "Linguagem de programação: conjunto de instruções, declaração de constantes e variáveis, funções, loop infinito"], "re": ["Computador com acesso à internet", "Projetor multimídia", "Tinkercad Circuits"], "rf": ["MONK, Simon. Programação com Arduino: começando com sketches. 2. ed. Porto Alegre: Bookman, 2017.", "Documentação do Tinkercad Circuits."], "nota": "Aula 2 - Microcontrolador e Tinkercad.pdf", "lista": "Aula 2 - Lista de exercícios - Saídas digitais.pdf"},
+      {"n": 3, "sa": "SA1", "t": "Saídas digitais, relé, LED RGB e funções", "ap": {"s": [["1.2", 7, "Montar circuito no TinkerCAD"], ["2.2", 16, "Linguagem de programação do Arduino"], ["2.3", 19, "Programar e simular o microcontrolador no TinkerCAD"], ["4.1", 35, "Interfaces de entrada e saída"], ["5.1", 44, "Sensores e atuadores do sistema de irrigação"], ["6.2", 58, "Comunicação serial"], ["6.3", 60, "Monitorar variáveis pelo monitor e pelo plotter serial"]], "a": [["2.1", 22]], "p": [[2, 25]]}, "li": ["exercícios 7 a 13"], "si": [["01", ""], ["03", "UART"], ["04", ""], ["05", ""], ["06", ""]], "es": ["Aula expositiva sobre o acionamento de cargas por transistor e o diodo de roda livre.", "Tinkercad: saídas digitais com LEDs em polling (piscar, alternar, sequências).", "Tinkercad: acionamento por relé.", "Tinkercad: acionamento de LED RGB.", "Tinkercad: acompanhamento do programa pelo monitor serial."], "cr": ["Desenvolveu o código de programação para o microcontrolador que implementa a lógica de controle proposta."], "in": ["Exercícios práticos no simulador"], "ca": ["Digitalizar a integração por meio da virtualização de sistemas"], "co": ["Interfaces de entrada e saída (open colector)", "Linguagem de programação: funções, loop infinito, serial"], "re": ["Computador com acesso à internet", "Projetor multimídia", "Tinkercad Circuits"], "rf": ["MONK, Simon. Programação com Arduino: começando com sketches. 2. ed. Porto Alegre: Bookman, 2017.", "Documentação do Tinkercad Circuits."], "nota": "Aula 3 - Saidas digitais rele LED RGB e funcoes.pdf", "lista": "Aula 3 - Lista de exercícios - Saídas digitais, relé, LED RGB e funções.pdf"},
+      {"n": 4, "sa": "SA1", "t": "Entradas digitais e temporização com millis()", "ap": {"s": [["1.2", 7, "Montar circuito no TinkerCAD"], ["2.2", 16, "Linguagem de programação do Arduino"], ["2.3", 19, "Programar e simular o microcontrolador no TinkerCAD"], ["4.1", 35, "Interfaces de entrada e saída"], ["6.1", 55, "Interrupções, temporizadores e contadores"], ["6.2", 58, "Comunicação serial"], ["6.3", 60, "Monitorar variáveis pelo monitor e pelo plotter serial"]], "a": [["4.1", 38]], "p": [[4, 42]]}, "li": ["exercícios 14 a 32"], "si": [["01", ""], ["07", ""], ["08", ""]], "es": ["Aula expositiva sobre pull-up, pull-down e debounce.", "Tinkercad: leitura de botões, lógica inversora, AND, OR e contador.", "Tinkercad: temporização sem bloqueio com millis()."], "cr": ["Desenvolveu o código de programação para o microcontrolador que implementa a lógica de controle proposta."], "in": ["Exercícios práticos no simulador"], "ca": ["Digitalizar a integração por meio da virtualização de sistemas"], "co": ["Interfaces de entrada e saída (pull up, pull down, open colector)", "Linguagem de programação: operadores, temporizadores (millis())"], "re": ["Computador com acesso à internet", "Projetor multimídia", "Tinkercad Circuits"], "rf": ["MONK, Simon. Programação com Arduino: começando com sketches. 2. ed. Porto Alegre: Bookman, 2017.", "ALMEIDA, Rodrigo Maximiano Antunes de; MORAES, Carlos Henrique Valério de; SERAPHIN, Thatyana de Faria Piola. Programação de sistemas embarcados: desenvolvendo software para microcontroladores em linguagem C. 3. ed. Rio de Janeiro: Elsevier, 2016."], "nota": "Aula 4 - Entradas digitais e temporizacao com millis.pdf", "lista": "Aula 4 - Lista de exercícios - Entradas digitais e temporização com millis().pdf"},
+      {"n": 5, "sa": "SA1", "t": "Entradas analógicas", "ap": {"s": [["1.2", 7, "Montar circuito no TinkerCAD"], ["2.2", 16, "Linguagem de programação do Arduino"], ["2.3", 19, "Programar e simular o microcontrolador no TinkerCAD"], ["4.1", 35, "Interfaces de entrada e saída"], ["5.1", 44, "Sensores e atuadores do sistema de irrigação"], ["5.2", 47, "Medição virtual de grandezas"], ["5.3", 49, "Medir tensão e corrente com o multímetro virtual"], ["6.3", 60, "Monitorar variáveis pelo monitor e pelo plotter serial"]], "a": [], "p": []}, "li": ["exercícios 33 a 44"], "si": [["09", ""], ["11", ""], ["12", ""]], "es": ["Aula expositiva sobre conversão analógico-digital e resolução.", "Tinkercad: leitura do potenciômetro, conversão em tensão e map().", "Tinkercad: sensores resistivos (LDR, TMP36 e FSR) e plotter serial."], "cr": ["Desenvolveu o código de programação para o microcontrolador que implementa a lógica de controle proposta.", "Utilizou as ferramentas de monitoramento do simulador e o dashboard para visualizar as variáveis do sistema (ex: tensão, umidade, estado da bomba)."], "in": ["Exercícios práticos no simulador"], "ca": ["Digitalizar a integração por meio da virtualização de sistemas", "Monitorar os dados e as variáveis da integração entre sistemas eletrônicos"], "co": ["Linguagem de programação: operadores, funções (map())", "Integração virtual: medição de grandezas de forma virtual"], "re": ["Computador com acesso à internet", "Projetor multimídia", "Tinkercad Circuits (multímetro virtual)"], "rf": ["MONK, Simon. Programação com Arduino: começando com sketches. 2. ed. Porto Alegre: Bookman, 2017."], "nota": "Aula 5 - Entradas analogicas.pdf", "lista": "Aula 5 - Lista de exercícios - Entradas analógicas.pdf"},
+      {"n": 6, "sa": "SA1", "t": "Saídas analógicas (PWM)", "ap": {"s": [["1.2", 7, "Montar circuito no TinkerCAD"], ["2.2", 16, "Linguagem de programação do Arduino"], ["2.3", 19, "Programar e simular o microcontrolador no TinkerCAD"], ["4.1", 35, "Interfaces de entrada e saída"], ["5.1", 44, "Sensores e atuadores do sistema de irrigação"], ["5.2", 47, "Medição virtual de grandezas"], ["5.3", 49, "Medir tensão e corrente com o multímetro virtual"], ["6.1", 55, "Interrupções, temporizadores e contadores"], ["6.2", 58, "Comunicação serial"], ["6.3", 60, "Monitorar variáveis pelo monitor e pelo plotter serial"]], "a": [["4.2", 40]], "p": []}, "li": ["exercícios 45 a 66"], "si": [["04", ""], ["05", ""], ["06", ""]], "es": ["Aula expositiva sobre PWM: ciclo de trabalho, frequência e tensão média.", "Tinkercad: brilho, fade e mistura de cores no LED RGB.", "Tinkercad: PWM no osciloscópio e filtro RC medido com o multímetro virtual.", "Tinkercad: potenciômetros e LED RGB (Atividade 4.2)."], "cr": ["Desenvolveu o código de programação para o microcontrolador que implementa a lógica de controle proposta.", "Utilizou as ferramentas de monitoramento do simulador e o dashboard para visualizar as variáveis do sistema (ex: tensão, umidade, estado da bomba)."], "in": ["Exercícios práticos no simulador"], "ca": ["Digitalizar a integração por meio da virtualização de sistemas", "Monitorar os dados e as variáveis da integração entre sistemas eletrônicos"], "co": ["Interfaces de entrada e saída", "Integração virtual: medição de grandezas de forma virtual"], "re": ["Computador com acesso à internet", "Projetor multimídia", "Tinkercad Circuits (osciloscópio e multímetro virtuais)"], "rf": ["MONK, Simon. Programação com Arduino: começando com sketches. 2. ed. Porto Alegre: Bookman, 2017."], "nota": "Aula 6 - Saidas analogicas PWM.pdf", "lista": "Aula 6 - Lista de exercícios - Saídas analógicas (PWM).pdf"},
+      {"n": 7, "sa": "SA1", "t": "Interrupções e semáforo com botão de pedestre", "ap": {"s": [["1.2", 7, "Montar circuito no TinkerCAD"], ["2.2", 16, "Linguagem de programação do Arduino"], ["2.3", 19, "Programar e simular o microcontrolador no TinkerCAD"], ["3.1", 27, "Fluxograma"], ["4.1", 35, "Interfaces de entrada e saída"], ["6.1", 55, "Interrupções, temporizadores e contadores"], ["6.3", 60, "Monitorar variáveis pelo monitor e pelo plotter serial"]], "a": [["6.1", 62]], "p": []}, "li": ["exercícios 67 a 73"], "si": [["07", ""], ["13", ""]], "es": ["Aula expositiva sobre interrupções externas e temporizadores.", "Tinkercad: semáforo com botão de pedestre por interrupção."], "cr": ["Desenvolveu o código de programação para o microcontrolador que implementa a lógica de controle proposta."], "in": ["Análise do código"], "ca": ["Digitalizar a integração por meio da virtualização de sistemas"], "co": ["Linguagem de programação: interrupções, temporizadores, contadores"], "re": ["Computador com acesso à internet", "Projetor multimídia", "Tinkercad Circuits"], "rf": ["ALMEIDA, Rodrigo Maximiano Antunes de; MORAES, Carlos Henrique Valério de; SERAPHIN, Thatyana de Faria Piola. Programação de sistemas embarcados: desenvolvendo software para microcontroladores em linguagem C. 3. ed. Rio de Janeiro: Elsevier, 2016.", "MONK, Simon. Programação com Arduino: começando com sketches. 2. ed. Porto Alegre: Bookman, 2017."], "nota": "Aula 7 - Interrupcoes e semaforo com botao de pedestre.pdf", "lista": "Aula 7 - Lista de exercícios - Interrupções e semáforo com botão de pedestre.pdf"},
+      {"n": 8, "sa": "SA1", "t": "Sensor de umidade do solo", "ap": {"s": [["1.2", 7, "Montar circuito no TinkerCAD"], ["2.1", 13, "Microcontrolador: arquitetura e circuito padrão"], ["2.2", 16, "Linguagem de programação do Arduino"], ["3.1", 27, "Fluxograma"], ["3.2", 29, "Elaborar fluxograma no Flowgorithm"], ["5.1", 44, "Sensores e atuadores do sistema de irrigação"], ["5.2", 47, "Medição virtual de grandezas"], ["5.3", 49, "Medir tensão e corrente com o multímetro virtual"], ["6.3", 60, "Monitorar variáveis pelo monitor e pelo plotter serial"]], "a": [["3.1", 31], ["5.1", 50]], "p": [[3, 33]]}, "li": ["exercícios 74 e 75"], "si": [["05", ""], ["11", ""]], "es": ["Pesquisa orientada: sensores e atuadores do sistema de irrigação em folhas de dados.", "Flowgorithm: fluxograma da lógica de irrigação.", "Tinkercad: montagem do circuito de irrigação e medições com o multímetro virtual."], "cr": ["Elaborou o diagrama eletrônico completo do sistema de irrigação no software de simulação.", "Buscou informações adicionais em folhas de dados (datasheets) e manuais para solucionar dúvidas sobre componentes e software."], "in": ["Análise do fluxograma e do arquivo de simulação"], "ca": ["Digitalizar a integração por meio da virtualização de sistemas", "Demonstrar capacidade de autodesenvolvimento"], "co": ["Integração virtual: seleção de componentes, criação de diagramas eletrônicos", "Fluxograma", "Documentação técnica: folha de dados"], "re": ["Computador com acesso à internet", "Projetor multimídia", "Tinkercad Circuits", "Datasheets dos componentes", "Flowgorithm"], "rf": ["JAVED, Adeel. Criando projetos com Arduino para a Internet das Coisas. São Paulo: Novatec, 2017.", "Datasheets dos componentes utilizados."], "nota": "Aula 8 - Sensor de umidade do solo.pdf", "lista": "Aula 8 - Lista de exercícios - Sensor de umidade do solo.pdf"},
+      {"n": 9, "sa": "SA1", "t": "Irrigação automática no Arduino Uno", "ap": {"s": [["1.2", 7, "Montar circuito no TinkerCAD"], ["2.2", 16, "Linguagem de programação do Arduino"], ["2.3", 19, "Programar e simular o microcontrolador no TinkerCAD"], ["5.1", 44, "Sensores e atuadores do sistema de irrigação"], ["5.2", 47, "Medição virtual de grandezas"], ["5.3", 49, "Medir tensão e corrente com o multímetro virtual"], ["6.1", 55, "Interrupções, temporizadores e contadores"], ["6.2", 58, "Comunicação serial"], ["6.3", 60, "Monitorar variáveis pelo monitor e pelo plotter serial"], ["8.1", 87, "Falhas de firmware e depuração"]], "a": [["5.1", 50], ["6.2", 65]], "p": [[5, 53], [6, 68]]}, "li": ["exercícios 76 a 78"], "si": [["05", ""], ["13", ""]], "es": ["Tinkercad: leitura do sensor de umidade e acionamento da bomba.", "Tinkercad: irrigação manual por interrupção e tempo máximo da bomba.", "Análise individual dos pontos de falha previsíveis no projeto."], "cr": ["Desenvolveu o código de programação para o microcontrolador que implementa a lógica de controle proposta.", "Identificou previamente, no circuito e no código, os pontos de falha possíveis, como configuração de entradas e saídas, erros de lógica e de comunicação."], "in": ["Análise do código e do arquivo de simulação"], "ca": ["Digitalizar a integração por meio da virtualização de sistemas", "Prever falhas na integração entre sistemas eletrônicos"], "co": ["Linguagem de programação: bibliotecas, subrotinas", "Integração virtual: simulação de circuitos"], "re": ["Computador com acesso à internet", "Projetor multimídia", "Tinkercad Circuits"], "rf": ["ALMEIDA, Rodrigo Maximiano Antunes de; MORAES, Carlos Henrique Valério de; SERAPHIN, Thatyana de Faria Piola. Programação de sistemas embarcados: desenvolvendo software para microcontroladores em linguagem C. 3. ed. Rio de Janeiro: Elsevier, 2016.", "MONK, Simon. Programação com Arduino: começando com sketches. 2. ed. Porto Alegre: Bookman, 2017."], "nota": "Aula 9 - Irrigacao automatica no Arduino Uno.pdf", "lista": "Aula 9 - Lista de exercícios - Irrigação automática no Arduino Uno.pdf"},
+      {"n": 10, "sa": "SA1", "t": "ESP32 no Wokwi", "ap": {"s": [["2.1", 13, "Microcontrolador: arquitetura e circuito padrão"], ["2.2", 16, "Linguagem de programação do Arduino"], ["4.1", 35, "Interfaces de entrada e saída"], ["5.1", 44, "Sensores e atuadores do sistema de irrigação"], ["5.2", 47, "Medição virtual de grandezas"], ["6.1", 55, "Interrupções, temporizadores e contadores"], ["7.1", 70, "Computação em nuvem e Internet das Coisas"], ["7.3", 74, "Montar e programar circuito com ESP32 no Wokwi"]], "a": [["7.1", 81]], "p": []}, "li": ["exercícios 79 a 85"], "si": [["01", "modo ESP32"], ["08", ""]], "es": ["Aula expositiva comparando Arduino Uno e ESP32 (tensão de operação, resolução do ADC, Wi-Fi).", "Wokwi: migração do projeto de irrigação para o ESP32."], "cr": ["Elaborou o diagrama eletrônico completo do sistema de irrigação no software de simulação.", "Desenvolveu o código de programação para o microcontrolador que implementa a lógica de controle proposta."], "in": ["Análise do arquivo de simulação"], "ca": ["Digitalizar a integração por meio da virtualização de sistemas"], "co": ["Microcontroladores em ambiente virtual: arquitetura (ESP32), software de edição, compilação e gravação", "Integração virtual: seleção de componentes"], "re": ["Computador com acesso à internet", "Projetor multimídia", "Wokwi"], "rf": ["STEVAN JR, Sérgio Luiz. IOT Internet das Coisas: fundamentos e aplicações em Arduino e NodeMCU. São Paulo: Erica, 2018.", "Documentação do Wokwi."], "nota": "Aula 10 - ESP32 no Wokwi.pdf", "lista": "Aula 10 - Lista de exercícios - ESP32 no Wokwi.pdf"},
+      {"n": 11, "sa": "SA1", "t": "Internet das Coisas com ThingSpeak", "ap": {"s": [["7.1", 70, "Computação em nuvem e Internet das Coisas"], ["7.2", 73, "Segurança de serviços em nuvem"], ["7.3", 74, "Montar e programar circuito com ESP32 no Wokwi"], ["7.4", 79, "Configurar canal, chave de API e dashboard no ThingSpeak"]], "a": [["7.1", 81]], "p": [[7, 85]]}, "li": ["exercícios 86 a 88"], "si": [["14", ""]], "es": ["Exposição dialogada sobre computação em nuvem e plataformas IoT.", "ThingSpeak: demonstração de canal, campos e chaves de API.", "Wokwi e ThingSpeak: envio dos dados do projeto e criação do dashboard.", "Discussão: o que acontece se a chave de escrita for exposta?"], "cr": ["Configurou o envio de dados do sensor virtual para a plataforma IoT, com as chaves de acesso protegidas e a visibilidade do canal definida.", "Utilizou as ferramentas de monitoramento do simulador e o dashboard para visualizar as variáveis do sistema (ex: tensão, umidade, estado da bomba)."], "in": ["Análise do projeto e do dashboard"], "ca": ["Monitorar os dados e as variáveis da integração entre sistemas eletrônicos"], "co": ["Computação de nuvem: definições, nuvem, plataformas", "Internet das Coisas: aplicação, plataformas IoT, dashboards", "Segurança de serviços: definição, características, acesso aos serviços, nível de aplicação"], "re": ["Computador com acesso à internet", "Projetor multimídia", "Wokwi", "Conta no ThingSpeak"], "rf": ["JAVED, Adeel. Criando projetos com Arduino para a Internet das Coisas. São Paulo: Novatec, 2017.", "OLIVEIRA, Sérgio de. Internet das Coisas com ESP8266, Arduino e RASPBERRY PI. São Paulo: Novatec, 2017.", "Documentação do ThingSpeak."], "nota": "Aula 11 - Internet das Coisas com ThingSpeak.pdf", "lista": "Aula 11 - Lista de exercícios - Internet das Coisas com ThingSpeak.pdf"},
+      {"n": 12, "sa": "SA1", "t": "Depuração de falhas de firmware", "ap": {"s": [["6.3", 60, "Monitorar variáveis pelo monitor e pelo plotter serial"], ["7.3", 74, "Montar e programar circuito com ESP32 no Wokwi"], ["8.1", 87, "Falhas de firmware e depuração"], ["8.2", 90, "Depurar programa com pontos de parada"], ["9.2", 106, "Simular circuito no SimulIDE com osciloscópio e analisador lógico"]], "a": [["8.1", 96]], "p": []}, "li": ["sem lista: cópias com falhas entregues pelo docente", "gabarito: Códigos, seções 6.1.1 e 6.1.2"], "si": [["03", "UART"], ["15", ""]], "es": ["Estudo de caso: falhas comuns em projetos simulados.", "Wokwi: diagnóstico de falhas plantadas com monitor serial e analisador lógico.", "SimulIDE: medições virtuais de tensão e corrente."], "cr": ["Utilizou o monitor serial, o depurador ou o analisador lógico do simulador para diagnosticar as falhas encontradas.", "Corrigiu as falhas diagnosticadas e comprovou o funcionamento do sistema após a correção.", "Aplicou funcionalidades do software de simulação que não foram diretamente explicadas, demonstrando pesquisa e exploração autônoma."], "in": ["Análise do registro de falhas"], "ca": ["Prever falhas na integração entre sistemas eletrônicos", "Demonstrar capacidade de autodesenvolvimento", "Corrigir falhas na integração entre sistemas eletrônicos em meio virtual"], "co": ["Tipos de falhas: conexões incorretas, configuração inadequada de entradas e saídas, erros de lógica, erros de comunicação, analisador lógico, depurador", "Integração virtual: medição de grandezas de forma virtual"], "re": ["Computador com acesso à internet", "Projetor multimídia", "Tinkercad Circuits", "Wokwi", "SimulIDE"], "rf": ["ALMEIDA, Rodrigo Maximiano Antunes de; MORAES, Carlos Henrique Valério de; SERAPHIN, Thatyana de Faria Piola. Programação de sistemas embarcados: desenvolvendo software para microcontroladores em linguagem C. 3. ed. Rio de Janeiro: Elsevier, 2016.", "Documentação do Wokwi.", "Manual do SimulIDE."], "nota": "Aula 12 - Depuracao de falhas de firmware.pdf"},
+      {"n": 13, "sa": "SA1", "t": "Validação, plano de testes e relatório técnico", "ap": {"s": [["5.1", 44, "Sensores e atuadores do sistema de irrigação"], ["5.2", 47, "Medição virtual de grandezas"], ["5.3", 49, "Medir tensão e corrente com o multímetro virtual"], ["6.3", 60, "Monitorar variáveis pelo monitor e pelo plotter serial"], ["7.3", 74, "Montar e programar circuito com ESP32 no Wokwi"], ["7.4", 79, "Configurar canal, chave de API e dashboard no ThingSpeak"], ["8.3", 91, "Documentação técnica"], ["8.4", 93, "Elaborar e executar plano de testes"], ["8.5", 94, "Elaborar relatório técnico"]], "a": [["8.2", 97]], "p": [[8, 100]]}, "li": ["sem lista: Atividade 8.2 da apostila", "gabarito: Códigos, seção 7.1.1"], "si": [["15", ""]], "es": ["Aula dialogada sobre validação e elaboração de planos de teste.", "Wokwi: execução dos cenários de solo seco, solo úmido e falha do sensor.", "Aula expositiva sobre estrutura do relatório técnico e do parecer."], "cr": ["Executou um plano de testes que contempla, no mínimo, os cenários de solo seco e solo úmido.", "Realizou medições virtuais de grandezas elétricas para verificar se os componentes operam dentro das especificações.", "Incluiu no plano de testes cenários de falha do sensor e da comunicação com a plataforma IoT.", "Elaborou um relatório técnico contendo o diagrama do circuito e o fluxograma da lógica."], "in": ["Análise do plano de testes"], "ca": ["Prever falhas na integração entre sistemas eletrônicos", "Validar a integração entre sistemas eletrônicos em meio virtual", "Documentar os resultados da simulação da integração entre sistemas eletrônicos"], "co": ["Integração virtual: medição de grandezas de forma virtual", "Documentação técnica: relatórios de virtualização da integração, relatórios de desempenho, pareceres, planilhas e gráficos"], "re": ["Computador com acesso à internet", "Projetor multimídia", "Tinkercad Circuits", "Wokwi", "Editor de texto e de planilhas"], "rf": ["Modelo de relatório técnico fornecido pelo professor."], "nota": "Aula 13 - Validacao plano de testes e relatorio tecnico.pdf"},
+      {"n": 14, "sa": "SA1", "t": "Entrega, apresentação e encerramento da SA1", "ap": {"s": [["8.3", 91, "Documentação técnica"], ["8.5", 94, "Elaborar relatório técnico"]], "a": [["8.3", 98]], "p": []}, "li": [], "si": [], "es": ["Entrega do projeto e do relatório no início do encontro.", "Revisão por pares das entregas.", "Apresentação dos projetos pelas equipes.", "Feedback do professor e dos colegas.", "Autoavaliação e encerramento da SA1."], "cr": ["Apresentou no relatório os resultados dos testes, a análise de falhas com as soluções aplicadas e o parecer técnico.", "Entregou o projeto de simulação sem erros de conexão ou componentes incorretos.", "Apresentou a documentação e o código-fonte de forma organizada, clara e sem erros de formatação ou digitação.", "Demais critérios da SA1 (avaliação final das entregas e da apresentação)."], "in": ["Revisão por pares, apresentação oral, análise das entregas e autoavaliação"], "ca": ["Documentar os resultados da simulação da integração entre sistemas eletrônicos", "Demonstrar atenção a detalhes", "Demais capacidades da SA1"], "co": ["Documentação técnica: relatórios de virtualização da integração, pareceres", "Todos os conhecimentos da SA1 (revisão integrada)"], "re": ["Computador com acesso à internet", "Projetor multimídia", "Wokwi", "Editor de texto e de planilhas", "ThingSpeak"], "rf": ["Modelo de relatório técnico fornecido pelo professor.", "Datasheets dos componentes utilizados."], "nota": "Aula 14 - Entrega apresentacao e encerramento da SA1.pdf"},
+      {"n": 15, "sa": "SA2", "t": "Projeto de PCI no KiCad: placa de LEDs com bateria", "ap": {"s": [["10.1", 113, "Software de projeto de PCI"], ["10.2", 115, "Footprints e folhas de dados"], ["10.3", 117, "Desenhar esquemático no KiCad"], ["10.4", 119, "Associar footprints conforme a folha de dados"], ["11.1", 126, "Regras de projeto de PCI"], ["11.2", 128, "Definir o contorno e posicionar componentes"], ["11.3", 130, "Rotear trilhas e aplicar plano de terra"], ["11.4", 132, "Arquivos de manufatura de PCI"], ["11.5", 133, "Verificar o leiaute (DRC e visualizador 3D) e corrigir erros"], ["11.6", 135, "Gerar arquivos Gerber e de furação"]], "a": [["10.1", 121]], "p": []}, "li": [], "si": [["02", ""], ["16", ""], ["17", ""]], "es": ["Exposição dialogada sobre o desafio da SA2 e o fluxo de projeto de placas.", "KiCad: demonstração do fluxo de projeto.", "KiCad: placa de LEDs com bateria, do esquemático ao Gerber."], "cr": ["Associou o footprint (invólucro físico) correto para todos os componentes do esquemático no software de PCI."], "in": ["Análise dos arquivos de projeto"], "ca": ["Analisar a compatibilidade de componentes e de sistemas", "Validar a integração entre sistemas eletrônicos em meio virtual"], "co": ["Tipos de softwares: diagrama de circuitos eletrônicos, leiaute de placas de circuito impresso", "Documentação técnica: folha de dados"], "re": ["Computador com acesso à internet", "Projetor multimídia", "KiCad"], "rf": ["Documentação oficial do KiCad."], "nota": "Aula 15 - Projeto de PCI no KiCad placa de LEDs com bateria.pdf"},
+      {"n": 16, "sa": "SA2", "t": "Placa de relé: simulação e leiaute", "ap": {"s": [["4.1", 35, "Interfaces de entrada e saída"], ["5.1", 44, "Sensores e atuadores do sistema de irrigação"], ["9.1", 102, "Falhas de hardware na integração"], ["9.2", 106, "Simular circuito no SimulIDE com osciloscópio e analisador lógico"], ["10.2", 115, "Footprints e folhas de dados"], ["10.3", 117, "Desenhar esquemático no KiCad"], ["10.4", 119, "Associar footprints conforme a folha de dados"], ["11.1", 126, "Regras de projeto de PCI"], ["11.2", 128, "Definir o contorno e posicionar componentes"], ["11.3", 130, "Rotear trilhas e aplicar plano de terra"], ["11.4", 132, "Arquivos de manufatura de PCI"], ["11.5", 133, "Verificar o leiaute (DRC e visualizador 3D) e corrigir erros"], ["11.6", 135, "Gerar arquivos Gerber e de furação"]], "a": [["9.1", 108], ["11.1", 137]], "p": []}, "li": [], "si": [["05", ""], ["06", ""]], "es": ["Aula expositiva sobre transistor como chave e diodo de roda livre.", "SimulIDE: acionamento por relé.", "KiCad: leiaute da placa de relé com trilhas de potência."], "cr": ["Simulou a placa de relé e a fonte linear, verificando se os componentes operam dentro dos limites de tensão, corrente e potência.", "Dimensionou a largura das trilhas de acordo com a corrente de cada caminho, evitando sobreaquecimento e queda de tensão."], "in": ["Análise da simulação e do leiaute"], "ca": ["Analisar a compatibilidade de componentes e de sistemas", "Prever falhas na integração entre sistemas eletrônicos"], "co": ["Interfaces de entrada e saída (open colector)", "Integração virtual: seleção de componentes, simulação de circuitos", "Tipos de falhas: sobrecarga de componentes, componentes subdimensionados"], "re": ["Computador com acesso à internet", "Projetor multimídia", "SimulIDE", "KiCad", "Datasheets dos componentes"], "rf": ["Manual do SimulIDE.", "Documentação oficial do KiCad.", "Datasheets dos componentes utilizados."], "nota": "Aula 16 - Placa de rele simulacao e leiaute.pdf"},
+      {"n": 17, "sa": "SA2", "t": "Fonte linear: simulação e esquemático", "ap": {"s": [["9.1", 102, "Falhas de hardware na integração"], ["9.2", 106, "Simular circuito no SimulIDE com osciloscópio e analisador lógico"], ["10.1", 113, "Software de projeto de PCI"], ["10.2", 115, "Footprints e folhas de dados"], ["10.3", 117, "Desenhar esquemático no KiCad"], ["10.4", 119, "Associar footprints conforme a folha de dados"]], "a": [["9.1", 108], ["10.2", 123]], "p": [[9, 111]]}, "li": [], "si": [["18", ""], ["19", ""], ["20", ""]], "es": ["Aula expositiva sobre retificação, filtragem, regulação e dissipação térmica.", "SimulIDE: fonte linear e interfaces.", "KiCad: esquemático da fonte."], "cr": ["Simulou a placa de relé e a fonte linear, verificando se os componentes operam dentro dos limites de tensão, corrente e potência.", "Corrigiu na simulação os erros de polarização ou de dimensionamento identificados."], "in": ["Análise da simulação"], "ca": ["Prever falhas na integração entre sistemas eletrônicos", "Corrigir falhas na integração entre sistemas eletrônicos em meio virtual"], "co": ["Integração virtual: simulação de circuitos, medição de grandezas de forma virtual", "Tipos de falhas: componentes em saturação, deformando formas de onda, erros de polarização, modelos incompletos de componentes"], "re": ["Computador com acesso à internet", "Projetor multimídia", "SimulIDE", "KiCad"], "rf": ["Manual do SimulIDE.", "Datasheets dos componentes utilizados."], "nota": "Aula 17 - Fonte linear simulacao e esquematico.pdf"},
+      {"n": 18, "sa": "SA2", "t": "Regras de projeto e leiaute da fonte", "ap": {"s": [["10.1", 113, "Software de projeto de PCI"], ["11.1", 126, "Regras de projeto de PCI"], ["11.2", 128, "Definir o contorno e posicionar componentes"], ["11.3", 130, "Rotear trilhas e aplicar plano de terra"], ["11.4", 132, "Arquivos de manufatura de PCI"], ["11.5", 133, "Verificar o leiaute (DRC e visualizador 3D) e corrigir erros"], ["11.6", 135, "Gerar arquivos Gerber e de furação"]], "a": [["11.2", 139]], "p": []}, "li": [], "si": [], "es": ["Aula expositiva sobre regras de projeto, largura de trilhas e plano de terra.", "KiCad: leiaute da fonte linear e verificação de regras de projeto (DRC)."], "cr": ["Dimensionou a largura das trilhas de acordo com a corrente de cada caminho, evitando sobreaquecimento e queda de tensão.", "Executou a verificação de regras de projeto (DRC) e corrigiu todos os erros apontados pelo software."], "in": ["Análise do leiaute e do relatório de DRC"], "ca": ["Prever falhas na integração entre sistemas eletrônicos", "Corrigir falhas na integração entre sistemas eletrônicos em meio virtual"], "co": ["Tipos de softwares: leiaute de placas de circuito impresso", "Tipos de falhas: conexões incorretas, curto-circuitos"], "re": ["Computador com acesso à internet", "Projetor multimídia", "KiCad"], "rf": ["Documentação oficial do KiCad."], "nota": "Aula 18 - Regras de projeto e leiaute da fonte.pdf"},
+      {"n": 19, "sa": "SA2", "t": "Placa controladora: planejamento, esquemático e footprints", "ap": {"s": [["4.1", 35, "Interfaces de entrada e saída"], ["10.2", 115, "Footprints e folhas de dados"], ["10.3", 117, "Desenhar esquemático no KiCad"], ["10.4", 119, "Associar footprints conforme a folha de dados"], ["11.1", 126, "Regras de projeto de PCI"]], "a": [["11.3", 141]], "p": [[10, 125]]}, "li": [], "si": [["08", ""]], "es": ["Apresentação do planejamento da placa controladora ao docente.", "Pesquisa orientada: footprints do ESP32, conectores e componentes da placa controladora.", "KiCad: esquemático e associação de footprints."], "cr": ["Associou o footprint (invólucro físico) correto para todos os componentes do esquemático no software de PCI.", "Verificou nas folhas de dados as dimensões, a pinagem e os limites elétricos dos componentes selecionados."], "in": ["Análise do planejamento e do arquivo de projeto"], "ca": ["Analisar a compatibilidade de componentes e de sistemas"], "co": ["Tipos de softwares: diagrama de circuitos eletrônicos", "Integração virtual: seleção de componentes", "Documentação técnica: folha de dados"], "re": ["Computador com acesso à internet", "Projetor multimídia", "KiCad", "Datasheets dos componentes"], "rf": ["Documentação oficial do KiCad.", "Datasheets dos componentes utilizados."], "nota": "Aula 19 - Placa controladora planejamento esquematico e footprints.pdf"},
+      {"n": 20, "sa": "SA2", "t": "Placa controladora: roteamento, 3D e arquivos de fabricação", "ap": {"s": [["11.1", 126, "Regras de projeto de PCI"], ["11.2", 128, "Definir o contorno e posicionar componentes"], ["11.3", 130, "Rotear trilhas e aplicar plano de terra"], ["11.4", 132, "Arquivos de manufatura de PCI"], ["11.5", 133, "Verificar o leiaute (DRC e visualizador 3D) e corrigir erros"], ["11.6", 135, "Gerar arquivos Gerber e de furação"]], "a": [["11.3", 141]], "p": [[11, 144]]}, "li": [], "si": [], "es": ["KiCad: roteamento e DRC da placa controladora.", "KiCad: serigrafia, visualização 3D e geração dos arquivos Gerber."], "cr": ["Realizou uma verificação final do leiaute contra o esquemático para garantir que todas as conexões foram implementadas fisicamente.", "Utilizou o visualizador 3D do software para inspecionar a montagem virtual e verificar possíveis colisões entre componentes.", "Gerou o conjunto completo de arquivos Gerber e de furação de cada placa."], "in": ["Análise do leiaute, do modelo 3D e dos arquivos gerados"], "ca": ["Corrigir falhas na integração entre sistemas eletrônicos em meio virtual", "Validar a integração entre sistemas eletrônicos em meio virtual", "Documentar os resultados da simulação da integração entre sistemas eletrônicos"], "co": ["Tipos de softwares: leiaute de placas de circuito impresso", "Documentação técnica: relatórios de virtualização da integração"], "re": ["Computador com acesso à internet", "Projetor multimídia", "KiCad", "Visualizador de arquivos Gerber"], "rf": ["Documentação oficial do KiCad."], "nota": "Aula 20 - Placa controladora roteamento 3D e arquivos de fabricacao.pdf"},
+      {"n": 21, "sa": "SA2", "t": "Relatório de PCI e encerramento da SA2", "ap": {"s": [["8.3", 91, "Documentação técnica"], ["8.5", 94, "Elaborar relatório técnico"], ["10.1", 113, "Software de projeto de PCI"], ["11.1", 126, "Regras de projeto de PCI"], ["11.4", 132, "Arquivos de manufatura de PCI"]], "a": [["11.4", 143]], "p": []}, "li": [], "si": [], "es": ["Relatório técnico e parecer sobre a fabricação.", "Revisão por pares dos leiautes.", "Encerramento da SA2."], "cr": ["Elaborou um relatório técnico com as simulações, capturas do leiaute final e o parecer sobre a fabricação.", "Posicionou os textos de identificação (silkscreen) dos componentes de forma clara e sem sobrepor pads ou trilhas.", "Garantiu que o leiaute final está limpo, organizado e esteticamente profissional."], "in": ["Análise do relatório e revisão por pares"], "ca": ["Documentar os resultados da simulação da integração entre sistemas eletrônicos", "Demonstrar atenção a detalhes"], "co": ["Documentação técnica: relatórios de virtualização da integração, pareceres"], "re": ["Computador com acesso à internet", "Projetor multimídia", "KiCad", "Editor de texto"], "rf": ["Modelo de relatório técnico fornecido pelo professor.", "Documentação oficial do KiCad."], "nota": "Aula 21 - Relatorio de PCI e encerramento da SA2.pdf"},
+      {"n": 22, "sa": "SA3", "t": "Revisão de projeto: classificar defeitos e simular correções", "ap": {"s": [["9.1", 102, "Falhas de hardware na integração"], ["9.2", 106, "Simular circuito no SimulIDE com osciloscópio e analisador lógico"], ["10.2", 115, "Footprints e folhas de dados"], ["12.1", 147, "Revisão de projeto de placas e de firmware"]], "a": [["12.1", 153]], "p": []}, "li": [], "si": [["04", ""], ["05", ""], ["06", ""], ["18", ""], ["21", ""]], "es": ["Exposição dialogada sobre o desafio da SA3 e a integração com a UC de Manutenção.", "Estudo de caso: origem dos defeitos a partir das fichas de descrição de falhas.", "Classificação dos defeitos, individualmente.", "SimulIDE: simulação dos blocos alterados da placa do controlador."], "cr": ["Classificou cada defeito das fichas de Manutenção quanto à origem: montagem, projeto ou firmware.", "Simulou os blocos com valores alterados antes de aplicar a correção, prevendo o efeito sobre o funcionamento da placa.", "Identificou nas folhas de dados as especificações incompatíveis com o projeto, como a tensão da bobina e o passo dos terminais do relé."], "in": ["Análise da tabela de classificação e das simulações"], "ca": ["Analisar a compatibilidade de componentes e de sistemas", "Prever falhas na integração entre sistemas eletrônicos"], "co": ["Tipos de falhas: conexões incorretas, curto-circuitos, componentes subdimensionados, erros de polarização", "Integração virtual: simulação de circuitos, medição de grandezas de forma virtual", "Documentação técnica: folha de dados"], "re": ["Computador com acesso à internet", "Projetor multimídia", "SimulIDE", "KiCad", "Datasheets dos componentes", "Fichas de Manutenção"], "rf": ["Fichas de descrição de falhas, checklist de funcionamento e esquema da placa (UC de Manutenção).", "Manual do SimulIDE.", "Datasheets dos componentes utilizados."], "nota": "Aula 22 - Revisao de projeto classificar defeitos e simular correcoes.pdf"},
+      {"n": 23, "sa": "SA3", "t": "Registradores de deslocamento, firmware e revisão B", "ap": {"s": [["4.1", 35, "Interfaces de entrada e saída"], ["6.1", 55, "Interrupções, temporizadores e contadores"], ["6.3", 60, "Monitorar variáveis pelo monitor e pelo plotter serial"], ["8.1", 87, "Falhas de firmware e depuração"], ["8.2", 90, "Depurar programa com pontos de parada"], ["9.2", 106, "Simular circuito no SimulIDE com osciloscópio e analisador lógico"], ["10.2", 115, "Footprints e folhas de dados"], ["10.3", 117, "Desenhar esquemático no KiCad"], ["10.4", 119, "Associar footprints conforme a folha de dados"], ["12.1", 147, "Revisão de projeto de placas e de firmware"], ["12.2", 150, "Registradores de deslocamento, sincronismo e lógica programável"]], "a": [["12.2", 155], ["12.3", 157]], "p": []}, "li": ["exercícios 89 a 96"], "si": [["04", ""], ["07", ""], ["22", ""]], "es": ["Exposição dialogada sobre registradores de deslocamento, sincronismo de sinais e dispositivos lógicos programáveis.", "Wokwi: correção do firmware e validação com o analisador lógico.", "KiCad: esquemático da revisão B, com footprints conferidos."], "cr": ["Corrigiu o firmware e comprovou no simulador o funcionamento corrigido, com o analisador lógico quando necessário.", "Comparou o comportamento simulado com o checklist de funcionamento da placa.", "Conferiu o footprint e a marcação de polaridade na serigrafia de todos os componentes alterados."], "in": ["Análise do firmware e do esquemático"], "ca": ["Analisar a compatibilidade de componentes e de sistemas", "Corrigir falhas na integração entre sistemas eletrônicos em meio virtual", "Validar a integração entre sistemas eletrônicos em meio virtual"], "co": ["Tipos de softwares: programação de microcontroladores, programação de circuitos digitais (FPGA, CPLD), diagrama de circuitos eletrônicos", "Tipos de falhas: erros de lógica, problemas de sincronismo em circuitos digitais, analisador lógico"], "re": ["Computador com acesso à internet", "Projetor multimídia", "Wokwi", "KiCad", "Datasheets dos componentes"], "rf": ["Fichas de descrição de falhas, checklist de funcionamento e esquema da placa (UC de Manutenção).", "Documentação do Wokwi.", "Documentação oficial do KiCad."], "nota": "Aula 23 - Registradores de deslocamento firmware e revisao B.pdf", "lista": "Aula 23 - Lista de exercícios - Registradores de deslocamento, multiplexação e PWM no ESP32.pdf"},
+      {"n": 24, "sa": "SA3", "t": "Revisão B, parecer e encerramento da UC", "ap": {"s": [["8.3", 91, "Documentação técnica"], ["8.5", 94, "Elaborar relatório técnico"], ["11.1", 126, "Regras de projeto de PCI"], ["11.2", 128, "Definir o contorno e posicionar componentes"], ["11.3", 130, "Rotear trilhas e aplicar plano de terra"], ["11.4", 132, "Arquivos de manufatura de PCI"], ["11.5", 133, "Verificar o leiaute (DRC e visualizador 3D) e corrigir erros"], ["11.6", 135, "Gerar arquivos Gerber e de furação"], ["12.1", 147, "Revisão de projeto de placas e de firmware"]], "a": [["12.3", 157]], "p": [[12, 159]]}, "li": [], "si": [], "es": ["KiCad: leiaute da revisão B, DRC e arquivos de fabricação.", "Relatório de revisão e parecer.", "Encerramento da UC."], "cr": ["Corrigiu no esquemático e no leiaute as conexões, os valores e os footprints com defeito.", "Executou o ERC e o DRC sem erros e conferiu cada alteração contra a tabela de classificação dos defeitos.", "Elaborou a lista de alterações da revisão A para a revisão B, com a evidência de cada correção.", "Emitiu parecer sobre a liberação da revisão B para fabricação.", "Registrou a revisão na legenda do esquemático e na serigrafia da placa.", "Manteve as referências dos componentes da revisão A, preservando a rastreabilidade das alterações."], "in": ["Análise do projeto da revisão B e do relatório de revisão"], "ca": ["Corrigir falhas na integração entre sistemas eletrônicos em meio virtual", "Validar a integração entre sistemas eletrônicos em meio virtual", "Documentar os resultados da simulação da integração entre sistemas eletrônicos", "Demonstrar atenção a detalhes"], "co": ["Tipos de softwares: leiaute de placas de circuito impresso", "Documentação técnica: relatórios de virtualização da integração, pareceres"], "re": ["Computador com acesso à internet", "Projetor multimídia", "KiCad", "Visualizador de arquivos Gerber", "Editor de texto"], "rf": ["Documentação oficial do KiCad.", "Modelo de relatório técnico fornecido pelo professor."], "nota": "Aula 24 - Revisao B parecer e encerramento da UC.pdf"}
+    ],
+  },
+};
+
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function rota() {
+  const [u, v] = decodeURIComponent(location.hash.slice(1)).split('/');
+  const uc = UCS[(u || '').toUpperCase()] ? u.toUpperCase() : '';
+  return { uc, assunto: !uc && Object.hasOwn(ASSUNTOS, u || '') ? u : '', vista: uc && CRONO[uc] && v === 'cronograma' ? 'cronograma' : 'simuladores' };
+}
+function ucDaUrl() { return rota().uc; }
+
+/* ---------- cronograma ---------- */
+const pad = n => String(n).padStart(2, '0');
+const norm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const CF = { uc: '', sa: '', q: '' };
+function cronoHTML(uc) {
+  const C = CRONO[uc], ap = C.pasta + C.apostila, pg = p => p ? `${ap}#page=${p}` : ap;
+  const simn = Object.fromEntries(SIMULADORES.filter(s => s.n).map(s => [s.n, s]));
+  const lista = (t, xs) => xs.length ? `<dt>${t}</dt><dd><ul>${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></dd>` : '';
+  const sas = [...new Set(C.aulas.map(a => a.sa))];
+  let h = `<div class="ctop">
+    <a class="big" href="${encodeURI(ap)}" target="_blank" rel="noopener">apostila<small>PDF · ${C.paginas} páginas</small></a>
+    <input id="busca" type="search" placeholder="buscar: assunto, seção, simulador, software…" aria-label="Buscar no cronograma" value="${esc(CF.q)}">
+    <div class="cfil" id="cfil">${['', ...sas].map(k => `<button type="button" data-sa="${k}" aria-pressed="${k === CF.sa}">${k || 'todas as aulas'}</button>`).join('')}
+      <span class="dir cont" id="ccont"></span><button type="button" id="abre">abrir todos os planos</button></div>
+  </div>`;
+  sas.forEach(sa => {
+    const A = C.aulas.filter(a => a.sa === sa);
+    h += `<section class="sa" data-sa="${sa}"><h2><span class="sak">${sa}</span>${esc(C.sas[sa] || '')}<span class="sar">aulas ${A[0].n} a ${A[A.length - 1].n}</span></h2>`;
+    A.forEach(a => {
+      const sec = a.ap.s.map(([s, p, t]) => `<a href="${encodeURI(pg(p))}" target="_blank" rel="noopener" title="${esc(t)}">${s}</a>`)
+        .concat(a.ap.a.map(([s, p]) => `<a href="${encodeURI(pg(p))}" target="_blank" rel="noopener" title="Atividade ${s}">ativ. ${s}</a>`))
+        .concat(a.ap.p.map(([c, p]) => `<a href="${encodeURI(pg(p))}" target="_blank" rel="noopener" title="Projeto do capítulo ${c}">projeto ${c}</a>`));
+      const sims = a.si.filter(([k]) => simn[k]).map(([k, o]) => `<a href="${encodeURI(simn[k].arquivo)}" title="${esc(simn[k].sub)}">${k} ${esc(simn[k].titulo)}${o && !norm(simn[k].titulo).includes(norm(o)) ? ' · ' + esc(o) : ''}</a>`);
+      const txt = norm([a.n, a.t, a.li, a.es, a.cr, a.in, a.ca, a.co, a.re, a.rf, a.ap.s.map(x => x[0] + ' ' + x[2]), a.ap.a.map(x => 'atividade ' + x[0]), a.si.map(([k]) => simn[k] ? k + ' ' + simn[k].titulo : k)].flat(2).join(' '));
+      h += `<article class="aula" id="aula-${a.n}" data-txt="${esc(txt)}">
+      <div class="an">${pad(a.n)}</div>
+      <div>
+        <h3>${esc(a.t)}</h3>
+        <div class="lk">
+          <a class="pdf" href="${encodeURI(C.pasta + a.nota)}" target="_blank" rel="noopener">nota de aula ↗</a>
+          ${sec.length ? `<span class="g"><b>apostila</b>${sec.join('')}</span>` : ''}
+          ${sims.length ? `<span class="g"><b>simuladores</b>${sims.join('')}</span>` : ''}
+        </div>
+        ${a.lista ? `<p class="li"><a class="pdf" href="${encodeURI(C.pasta + a.lista)}" target="_blank" rel="noopener">lista de exercícios ↗</a>&ensp;${a.li.map(esc).join(' · ')}</p>`
+          : a.li.length ? `<p class="li"><b>lista de exercícios</b> · ${a.li.map(esc).join(' · ')}</p>` : ''}
+        <details><summary>plano da aula</summary><dl class="pl">
+          ${lista('estratégias', a.es)}${lista('critérios de avaliação', a.cr)}${lista('instrumento', a.in)}${lista('capacidades', a.ca)}${lista('conhecimentos', a.co)}${lista('recursos e ambientes', a.re)}${lista('referências', a.rf)}
+        </dl></details>
+      </div>
+    </article>`;
+    });
+    h += '</section>';
+  });
+  return h;
+}
+function filtraCrono() {
+  const q = norm(CF.q).split(/\s+/).filter(Boolean);let n = 0;
+  document.querySelectorAll('#crono .sa').forEach(sec => {
+    let vis = 0;
+    sec.querySelectorAll('.aula').forEach(a => {
+      const ok = (!CF.sa || sec.dataset.sa === CF.sa) && q.every(w => a.dataset.txt.includes(w));
+      a.hidden = !ok; if (ok) vis++;
+    });
+    sec.hidden = !vis; n += vis;
+  });
+  const c = $('ccont'); if (c) c.textContent = n === 1 ? '1 aula' : n + ' aulas';
+  document.querySelectorAll('#cfil [data-sa]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sa === CF.sa));
+}
+function desenhaCrono(uc) {
+  if (CF.uc !== uc) { CF.uc = uc; CF.sa = ''; CF.q = ''; $('crono').innerHTML = cronoHTML(uc); }
+  filtraCrono();
+}
+$('crono').addEventListener('input', e => { if (e.target.id === 'busca') { CF.q = e.target.value; filtraCrono(); } });
+$('crono').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'abre') { const ab = b.textContent.startsWith('abrir'); document.querySelectorAll('#crono details').forEach(d => d.open = ab); b.textContent = ab ? 'fechar todos os planos' : 'abrir todos os planos'; return; }
+  if ('sa' in b.dataset) { CF.sa = b.dataset.sa; filtraCrono(); }
+});
+
+function desenhar() {
+  const { uc, vista } = rota();
+  $('vistas').innerHTML = uc && CRONO[uc] ? ['simuladores', 'cronograma'].map(v =>
+    `<button type="button" data-v="${v}" aria-pressed="${v === vista}">${v}</button>`).join('') : '';
+  $('h1').textContent = vista === 'cronograma' ? 'Cronograma' : 'Simuladores';
+  $('grid').hidden = vista === 'cronograma'; $('crono').hidden = vista !== 'cronograma';
+  if (vista === 'cronograma') desenhaCrono(uc);
+
+  $('filtro').innerHTML = ['', ...Object.keys(UCS)].map(k =>
+    `<button type="button" data-uc="${k}" aria-pressed="${k === uc}">${k ? esc(k) : 'todos'}</button>`).join('');
+
+  $('kicker').textContent = uc ? UCS[uc].nome : 'Eletrônica e sistemas embarcados';
+  document.title = uc ? `${vista === 'cronograma' ? 'Cronograma' : 'Simuladores'} — ${uc}` : 'Simuladores';
+
+  /* na unidade curricular, a ordem dos cards é a das aulas;
+     "ordem" (opcional) desempata os da mesma aula */
+  const aula1 = s => s.ucs[uc].ordem || parseInt((s.ucs[uc].aulas.match(/\d+/) || [99])[0], 10);
+  const lista = uc ? SIMULADORES.filter(s => s.ucs && s.ucs[uc]).sort((a, b) => aula1(a) - aula1(b)) : SIMULADORES;
+  const grupo = (k, L) => ASSUNTOS[k].sims.map(n => L.find(s => (s.n) === n)).filter(Boolean);
+  const temas = Object.keys(ASSUNTOS).filter(k => grupo(k, lista).length);
+  const card = s => {
+    const u = uc ? s.ucs[uc] : null;
+    const meta = u
+      ? `<span>${esc(u.sa)}</span><span>${esc(u.aulas)}</span>`
+      : (s.ucs && Object.keys(s.ucs).length ? `<span>${Object.keys(s.ucs).map(esc).join(' · ')}</span>` : '');
+    const pronto = s.pronto !== false;
+    const corpo = `
+    <div>
+      <div class="top">
+        <span class="num">${esc(s.n)}</span>
+        ${pronto ? '<span class="seta" aria-hidden="true">→</span>' : '<span class="breve">em breve</span>'}
+      </div>
+      <span class="tit">${esc(s.titulo)}</span>
+      <p class="sub">${esc(s.sub)}</p>
+    </div>
+    <div class="meta">${meta}</div>`;
+    return pronto
+      ? `
+  <a class="card" href="${encodeURI(s.arquivo)}">${corpo}
+  </a>`
+      : `
+  <div class="card futuro" aria-disabled="true">${corpo}
+  </div>`;
+  };
+  /* sem disciplina: um título por assunto, que abre e fecha; na disciplina: na ordem das aulas */
+  $('grid').className = uc ? 'grid' : 'temas';
+  if (uc) { $('grid').innerHTML = lista.map(card).join('') || '<p class="vazio">Nenhum simulador nesta disciplina ainda.</p>'; return; }
+  const soltos = lista.filter(s => !temas.some(k => ASSUNTOS[k].sims.includes(s.n)));
+  const bloco = (k, nome, L) => `<details data-as="${k}"${ABERTOS.has(k) ? ' open' : ''}><summary><span>${esc(nome)}</span><small>${L.length}</small></summary><div class="grid">${L.map(card).join('')}</div></details>`;
+  $('grid').innerHTML = '<button type="button" id="tudo"></button>' + temas.map(k => bloco(k, ASSUNTOS[k].nome, grupo(k, lista))).join('') + (soltos.length ? bloco('outros', 'Outros', soltos) : '');
+  rotTudo();
+}
+
+/* ---------- assuntos abertos: a página lembra quais, para a volta de um simulador ---------- */
+const ABERTOS = new Set();
+try { JSON.parse(localStorage.getItem('sim-assuntos') || '[]').forEach(k => ABERTOS.add(k)); } catch (e) {}
+const blocos = () => [...document.querySelectorAll('.temas details')];
+function rotTudo() { const b = $('tudo'); if (b) b.textContent = blocos().every(d => d.open) ? 'recolher tudo' : 'expandir tudo'; }
+$('grid').addEventListener('toggle', e => {
+  const k = e.target.dataset.as; if (!k || !e.target.isConnected) return;
+  ABERTOS[e.target.open ? 'add' : 'delete'](k); rotTudo();
+  try { localStorage.setItem('sim-assuntos', JSON.stringify([...ABERTOS])); } catch (err) {}
+}, true);
+$('grid').addEventListener('click', e => {
+  if (e.target.id !== 'tudo') return;
+  const abrir = !blocos().every(d => d.open); blocos().forEach(d => d.open = abrir);
+});
+function irAoAssunto() {
+  const { assunto } = rota(); if (!assunto) return;
+  const d = document.querySelector(`.temas [data-as="${assunto}"]`); if (d) { d.open = true; d.scrollIntoView(); }
+}
+
+$('filtro').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const k = b.dataset.uc;
+  history.replaceState(null, '', k ? '#' + k.toLowerCase() : location.pathname + location.search);
+  desenhar();
+});
+$('vistas').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const uc = rota().uc.toLowerCase();
+  history.replaceState(null, '', '#' + uc + (b.dataset.v === 'cronograma' ? '/cronograma' : ''));
+  desenhar();
+});
+window.addEventListener('hashchange', () => { desenhar(); irAoAssunto(); });
+desenhar(); irAoAssunto();
+
+/* planejados: se o arquivo já está no site, o card vira link (só em http/https) */
+if (/^https?:$/.test(location.protocol)) {
+  SIMULADORES.filter(s => s.pronto === false).forEach(s => {
+    fetch(encodeURI(s.arquivo), { method: 'HEAD', cache: 'no-store' })
+      .then(r => { if (r.ok) { s.pronto = true; desenhar(); } })
+      .catch(() => {});
+  });
+}
+
+const btn = document.getElementById('tema');
+function aplicaTema(f){
+  document.documentElement.className = f ? 'fosforo' : 'papel';
+  btn.textContent = f ? 'papel' : 'fósforo';
+}
+try { aplicaTema(localStorage.getItem('sim-tema') === 'fosforo'); } catch(e) {}
+
+btn.addEventListener('click', () => {
+  const f = !document.documentElement.classList.contains('fosforo');
+  aplicaTema(f);
+  try { localStorage.setItem('sim-tema', f ? 'fosforo' : 'papel'); } catch(e) {}
+});
+</script>
+</body>
+</html>
