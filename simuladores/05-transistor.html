@@ -248,7 +248,7 @@ function si(v,u){if(!isFinite(v))return '—';const a=Math.abs(v);const P=[[1e6,
   let m=[1,''];if(a>0)m=P.find(p=>a>=p[0]*.99995)||P[P.length-1];return sig3(v/m[0],3)+' '+m[1]+u;}
 const fV=v=>!isFinite(v)?'—':vir(Math.abs(v)<10?v.toFixed(2):Math.abs(v)<100?v.toFixed(1):v.toFixed(0))+' V',fI=v=>si(v,'A'),fP=v=>si(v,'W');
 const fR=r=>r===Infinity?'sem':r===0?'0 Ω':si(r,'Ω');
-function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'').replace(/−/g,'-');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
 const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'W':1,'mW':1e-3};
 const E12=[10,12,15,18,22,27,33,39,47,56,68,82],RLIST=[1,10,100,1000,10000,100000].flatMap(d=>E12.map(m=>m*d)).concat([1e6]);
 const abaixo=x=>[...RLIST].reverse().find(r=>r<=x*1.00001)||RLIST[0],acima=x=>RLIST.find(r=>r>=x*.99999)||RLIST[RLIST.length-1];
@@ -982,6 +982,7 @@ function desenhaDes(){$('#des-c').innerHTML=desHTML();}
 
 /* ---------- laço principal ---------- */
 /* ---------- passo a passo de dimensionamento ---------- */
+const cenaPP=()=>S.cena+(S.cena==='pnp'?'-'+P.modo:S.cena==='teste'?'-'+X.type:'');
 // os números ficam congelados no início, com o circuito que estava aberto
 let PP=null;
 const opcoesR=R=>{const ix=RLIST.indexOf(abaixo(R));return [ix-1,ix,ix+1,ix+2].filter(i=>i>=0&&i<RLIST.length).map(i=>RLIST[i]);};
@@ -1058,16 +1059,17 @@ function roteiro(){const pb=(q,IC)=>[
     {t:'Leia B → C',tx:'O que o display mostra?',sel:LJ,ans:()=>jl(1,0),ex:'Costuma ser um pouco menor que a B-E.'},
     {t:'Coletor-emissor',tx:'Meça entre 1 e 3 nos dois sentidos.',ok:()=>X.seen['0-2']!==undefined&&X.seen['2-0']!==undefined,ex:'Entre C e E não há junção: um transistor bom dá OL nos dois sentidos.'},
     {t:'Diagnóstico',tx:'Compare as leituras com a tabela ao lado da cena.',sel:['bom','junção em curto','junção aberta','fuga ou curto C-E'],ans:()=>['bom','becurto','bcaberta','cefuga'].indexOf(X.def),ex:'Diagnóstico feito.'}]};}
-function passoInicia(){const R=roteiro();if(R.inicio)R.inicio();PP={cena:S.cena,nome:R.nome,passos:R.passos,i:0,errs:0,fb:null,done:false};atualiza();}
+function passoInicia(){const R=roteiro();if(R.inicio)R.inicio();PP={cena:cenaPP(),nome:R.nome,passos:R.passos,i:0,errs:0,fb:null,done:false};atualiza();}
 const passoAtual=()=>PP&&!PP.done?PP.passos[PP.i]:null;
 function passoAvanca(ex){PP.fb={ok:true,t:ex||'Certo.'};PP.i++;if(PP.i>=PP.passos.length)PP.done=true;}
-function passoTick(){const p=passoAtual();if(!p||PP.cena!==S.cena)return;if(p.ok&&!p.acao&&p.ok()){passoAvanca(p.ex);desenhaPasso();}}
-function passoConfere(){const p=passoAtual();if(!p)return;
+function passoTick(){const p=passoAtual();if(!p||travadoDes()||PP.cena!==cenaPP())return;if(p.ok&&!p.acao&&p.ok()){passoAvanca(p.ex);desenhaPasso();}}
+function passoConfere(){const p=passoAtual();if(!p||travadoDes())return;
   if(p.num!==undefined){const v=parseNum($('#pp-v').value)*UM[$('#pp-u').value];if(isFinite(v)&&Math.abs(v-p.num)<=Math.abs(p.num)*.03)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Confira a conta e a unidade.'};}}
   else if(p.sel){const a=typeof p.ans==='function'?p.ans():p.ans,v=$('#pp-s').value;if(v!==''&&+v===a)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Não é essa. Releia o passo.'};}}
   else if(p.acao){p.run();atualiza();if(p.ok())passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'O circuito não ficou como esperado: confira os valores.'};}}
   desenhaPasso();}
-function passoHTML(){if(!PP||PP.cena!==S.cena)return `<p class="task">O passo a passo dimensiona o circuito que está aberto agora, uma conta de cada vez, e no fim aplica os valores. Para outro circuito, escolha-o na cena antes de começar.</p><button class="bt" data-a="ppNovo">começar com este circuito</button>`;
+function passoHTML(){if(travadoDes())return '<p class="task">Há uma tarefa do desafio aberta. Confira ou saia do desafio para usar o passo a passo.</p>';
+  if(!PP||PP.cena!==cenaPP())return `<p class="task">O passo a passo dimensiona o circuito que está aberto agora, uma conta de cada vez, e no fim aplica os valores. Para outro circuito, escolha-o na cena antes de começar.</p><button class="bt" data-a="ppNovo">começar com este circuito</button>`;
   let h=`<p class="nota">${PP.nome} · erros: ${PP.errs}</p><ol class="passos">${PP.passos.map((p,i)=>`<li class="${PP.done||i<PP.i?'feito':i===PP.i?'agora':''}">${p.t}</li>`).join('')}</ol>`;
   if(PP.fb)h+=`<p class="fb ${PP.fb.ok?'ok':'no'}">${PP.fb.t}</p>`;
   if(PP.done)return h+`<p class="task">Dimensionamento concluído com ${PP.errs} erro${PP.errs===1?'':'s'}.</p><button class="bt" data-a="ppNovo">recomeçar</button>`;

@@ -264,7 +264,7 @@ const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v
 const fR=r=>r===Infinity?'sem':si(r,'Ω');
 const fE=v=>vir(+v.toFixed(1))+' V';
 const pct=x=>vir(Math.round(x*100))+'%';
-function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'').replace(/−/g,'-');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
 const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'mΩ':1e-3,'MΩ':1e6,'(número)':1,'ns':1e-9,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
   'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3,'°C':1,'LSB':1,'dB':1,'código':1,'níveis':1,'%':.01,'°':1,'dB':1,'(sem unidade)':1,'°C':1,'m/s':1,'cm':.01,'rpm':1,'bytes':1,'m':1,'km':1e3,'dBm':1,'dias':1,'chips':1};
 const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
@@ -346,7 +346,8 @@ function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas
   if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
   const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
   const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
-const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+// controles que a tarefa do desafio mantém parados (t.fixo)
+const fixo=k=>{const t=S.des&&!S.des.done&&!S.des.last&&S.des.items[S.des.k];return !!(t&&t.fixo&&t.fixo.test(k));},hit=(k,x,y,w,h)=>{if(!fixo(k))HIT.push({k,x,y,w,h});};
 const casa=(a,r)=>a&&a.k===r.k;
 function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
   g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
@@ -460,7 +461,7 @@ const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v
 /* ---------- controles visíveis na cena (tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
    btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
    btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
-function btn(g,u,k,x,y,w,h,txt,on,dis){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
+function btn(g,u,k,x,y,w,h,txt,on,dis){dis=dis||fixo('b:'+k);u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
   u.T(txt,x+w/2,y+h/2,13,dis?C.dim:on?C.hot:C.ink,'center',C.mono,w-14);if(!dis)hit('b:'+k,x,y,w,h);}
 function pills(g,u,k,x,y,w,ops,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');const n=ops.length,bw=(w-(n-1)*6)/n;ops.forEach(([v,t,on,dis],i)=>btn(g,u,k+'-'+v,x+i*(bw+6),y,bw,28,t,on,dis));}
 function stpDes(g,u,x,y,w,lab,val,k1,k2,d1,d2){u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,30);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,30,15);g.stroke();
@@ -778,7 +779,7 @@ function textos(){avisos.length=0;let h,p;const c=CENA();
   if(oc()){h='tarefa do desafio';p=S.congela?'O gráfico mostra o circuito com um valor escondido. Entre no gráfico e leia com o cursor o que a tarefa pede.':'Responda no painel do desafio. Os valores calculados ficam escondidos até você conferir; as medidas da cena e do gráfico continuam valendo.';}
   else [h,p]=c.textos();
   // tabela (opcional): c.tabela() devolve {t:título, L:[[rótulo, valor, destaque]]}; aparece fechada, como a pergunta de contexto
-  const tb=c.tabela?c.tabela():null,tt=tb?`<details data-k="tab"${tabAberto?' open':''}><summary>${tb.t}</summary><table>${tb.L.filter(Boolean).map(r=>`<tr><td>${r[0]}</td><td${r[2]?' class="h"':''}>${r[1]}</td></tr>`).join('')}</table></details>`:'';
+  const tb=c.tabela&&!esc_()?c.tabela():null,tt=tb?`<details data-k="tab"${tabAberto?' open':''}><summary>${tb.t}</summary><table>${tb.L.filter(Boolean).map(r=>`<tr><td>${r[0]}</td><td${r[2]?' class="h"':''}>${r[1]}</td></tr>`).join('')}</table></details>`:'';
   const ch=tt+`<details data-k="ctx"${ctxAberto?' open':''}><summary>${c.ctx[0]}</summary>${c.ctx[1]}</details>`;
   {const hh=ovT(h),pp=ovT(p);if($('#cap-h').innerHTML!==hh)$('#cap-h').innerHTML=hh;if($('#cap-p').dataset.h!==pp){$('#cap-p').innerHTML=pp;$('#cap-p').dataset.h=pp;}}
   const ah=ovH((oc()?[]:avisos).map(([q,t])=>`<li class="${q}">${t}</li>`).join(''));if($('#av').innerHTML!==ah)$('#av').innerHTML=ah;
@@ -853,7 +854,7 @@ const TAREFAS={
   vc(){const U=pick([127,220]),RA=pick([15,20,35,45,95]),I=U/(RA+5),V=I*RA;return {title:'A carcaça durante a falha',tab:'at',setup(){Object.assign(AT,{e:'tt',dr:false,U:220,RA:50});zeraAT();},text:`Um aparelho ligado em ${U} V tem haste própria de ${RA} Ω, e o aterramento da entrada tem 5 Ω. A fase encosta na carcaça. Qual é a corrente da falha, e com que tensão a carcaça fica?`,fields:[{label:'corrente',units:['A','mA']},{label:'tensão',units:['V']}],check:a=>[cr('corrente',dentro_(a[0],I,.02),'A corrente passa pelas duas resistências em série.'),cr('tensão',dentro_(a[1],V,.02),'Corrente × resistência da haste.')],sol:[I,V],ans:()=>`${U} ÷ ${RA+5} = ${si(I,'A',3)}; ${nf(V,0)} V na carcaça.`};},
   qm(){const [t,r]=pick([['Uma máquina de lavar sem fio terra dá choque em quem encosta nela, descalço.',1],['Um forno, um ferro e um aquecedor ligados na mesma tomada puxam 35 A em um circuito de 20 A.',0],['Os fios de um abajur se encostam dentro do plugue.',0],['Alguém, sobre um tapete isolante, segura um fio da fase com uma mão e o neutro com a outra.',2],['A resistência de um chuveiro aterrado trinca e deixa fugir 60 mA para a terra.',1],['Um eletricista ligou o neutro no fio terra dentro de uma tomada, em circuito com DR.',1]]);return {title:'Quem desliga?',tab:'si',setup:()=>Object.assign(QD,{k:'cs',pal:null}),text:`${t} O circuito tem disjuntor de 20 A e DR de 30 mA. Quem desliga?`,fields:[{label:'quem desliga',sel:['o disjuntor','o DR','nenhum dos dois']}],check:a=>[cr('quem desliga',a[0]===r,'O disjuntor olha o tamanho da corrente; o DR, a diferença entre ida e volta.')],sol:[r],ans:()=>['O disjuntor.','O DR.','Nenhum dos dois.'][r]};},
   so_(){const n=pick([3,4,5,6,7,8]),f=pick([2,2.5,3,3.5]),T=n*f,ok=T<15;return {title:'Somar as fugas',tab:'dr',setup:()=>Object.assign(DR,{dn:30,Ic:5,If:0,on:true,tv:0,te:0,ult:null}),text:`Em um circuito com DR de 30 mA há ${n} aparelhos, e cada um deixa escapar ${vir(f)} mA para a terra em uso normal. Quanto dá a soma, e o DR pode desligar sem haver defeito?`,fields:[{label:'soma',units:['mA']},{label:'pode desligar?',sel:['pode','não pode']}],check:a=>[cr('soma',dentro_(a[0],T*1e-3,.02),'Some as fugas de todos.'),cr('pode desligar?',a[1]===(ok?1:0),'A partir de metade da sensibilidade, 15 mA, ele já pode desligar.')],sol:[T*1e-3,ok?1:0],ans:()=>`${n} × ${vir(f)} = ${vir(T)} mA: ${ok?'abaixo de 15 mA, não pode':'a partir de 15 mA, já pode'}.`};},
-  or(){const m=pick(['an','ac']),N=CARTAS[m].length,k=1+Math.floor(Math.random()*(N-1));return {title:'Na ordem certa',tab:'so',livre:true,setup:()=>poeSO(m),prep(){SO.n=N;},text:`Monte na cena a sequência ${m==='an'?'de segurança antes de mexer em um circuito':'de socorro depois de um choque'}. Em que posição fica o passo “${CARTAS[m][k][0].toLowerCase()}”?`,fields:[{label:'posição',units:['(número)']}],check:a=>[cr('sequência montada',SO.n===N,'Complete todos os passos na cena.'),cr('posição',a[0]===k+1,'Conte na lista da direita.')],sol:[k+1],ans:()=>`${k+1}ª posição.`};}
+  or(){const m=pick(['an','ac']),N=CARTAS[m].length,k=1+Math.floor(Math.random()*(N-1));return {title:'Na ordem certa',tab:'so',livre:true,fixo:/^b:m-/,setup:()=>poeSO(m),prep(){SO.n=N;},text:`Monte na cena a sequência ${m==='an'?'de segurança antes de mexer em um circuito':'de socorro depois de um choque'}. Em que posição fica o passo “${CARTAS[m][k][0].toLowerCase()}”?`,fields:[{label:'posição',units:['(número)']}],check:a=>[cr('sequência montada',SO.n===N,'Complete todos os passos na cena.'),cr('posição',a[0]===k+1,'Conte na lista da direita.')],sol:[k+1],ans:()=>`${k+1}ª posição.`};}
 };
 const ORDEM=['oh','ca','dr','so_','ra','vc','qm','or'];
 const DES_INTRO='Oito tarefas por rodada: calcular a corrente no corpo, comparar caminhos, dizer se o DR desliga, somar fugas, achar a resistência da haste, prever a tensão na carcaça, escolher quem desliga e montar uma sequência de segurança. Na última, a cena fica livre.';
@@ -876,9 +877,9 @@ function subtabs(){const el=$('#subtabs'),c=CENA(),t=travado();let h='';
   if(!t&&c.sub)h=c.sub().map(x=>x==='|'?'<span class="sep"></span>':`<button data-s="${x[0]}" data-v="${x[1]}" aria-pressed="${!!x[3]}">${x[2]}</button>`).join('');
   el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
 function dicas(){const c=CENA(),t=travado();let hb='';
-  if(!t&&c.dicas)hb=c.dicas();
+  if(!oc()&&c.dicas)hb=c.dicas();
   if(!c.estatico&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
-  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':hb?'atalhos:':''}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':hb?'atalhos:':oc()?'tarefa prática: use os controles da cena e responda no painel do desafio':''}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
 function atualiza(){C=cores();subtabs();cena();grafico();textos();dicas();
   document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
   passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}

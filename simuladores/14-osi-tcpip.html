@@ -266,7 +266,7 @@ const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v
 const fR=r=>r===Infinity?'sem':si(r,'Ω');
 const fE=v=>vir(+v.toFixed(1))+' V';
 const pct=x=>vir(Math.round(x*100))+'%';
-function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'').replace(/−/g,'-');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
 const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
   'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3,'°C':1,'LSB':1,'dB':1,'código':1,'níveis':1,'%':.01};
 const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
@@ -323,7 +323,8 @@ function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas
   if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
   const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
   const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
-const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+// controles que a tarefa do desafio mantém parados (t.fixo)
+const fixo=k=>{const t=S.des&&!S.des.done&&!S.des.last&&S.des.items[S.des.k];return !!(t&&t.fixo&&t.fixo.test(k));},hit=(k,x,y,w,h)=>{if(!fixo(k))HIT.push({k,x,y,w,h});};
 const casa=(a,r)=>a&&a.k===r.k;
 function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
   g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
@@ -434,10 +435,10 @@ const nota=t=>`<p class="nota">${t}</p>`;
 function lst(k,l){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);return row(l,`<div class="stp"><button data-a="ld" data-k="${k}" data-d="-1" aria-label="menos"${i<=0?' disabled':''}>−</button><b>${fm(o[f])}</b><button data-a="ld" data-k="${k}" data-d="1" aria-label="mais"${i>=L.length-1?' disabled':''}>+</button></div>`)
   +row('',`<input type="range" data-a="lv" data-k="${k}" min="0" max="${L.length-1}" value="${i}" aria-label="${l}">`);}
 const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v=>bt('set',v,fm(v),near(o[f],v),` data-k="${k}"`)).join('')}</div>`;};
-/* ---------- controles visíveis na cena (Paulo: tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
+/* ---------- controles visíveis na cena (tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
    btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
    btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
-function btn(g,u,k,x,y,w,h,txt,on,dis){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
+function btn(g,u,k,x,y,w,h,txt,on,dis){dis=dis||fixo('b:'+k);u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
   u.T(txt,x+w/2,y+h/2,13,dis?C.dim:on?C.hot:C.ink,'center',C.mono,w-14);if(!dis)hit('b:'+k,x,y,w,h);}
 function pills(g,u,k,x,y,w,ops,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');const n=ops.length,bw=(w-(n-1)*6)/n;ops.forEach(([v,t,on,dis],i)=>btn(g,u,k+'-'+v,x+i*(bw+6),y,bw,28,t,on,dis));}
 function stpDes(g,u,x,y,w,lab,val,k1,k2,d1,d2){u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,30);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,30,15);g.stroke();
@@ -1184,7 +1185,7 @@ const passoAtual=()=>PP&&!PP.done?PP.passos[PP.i]:null;
 function passoAvanca(ex){PP.fb={ok:true,t:ex||'Certo.'};PP.i++;if(PP.i>=PP.passos.length)PP.done=true;}
 function passoTick(){const p=passoAtual();if(!p||PP.cena!==cenaPP())return;if(p.ok&&p.ok()){passoAvanca(p.ex);if(!$('#passp').hidden)desenhaPasso();}}
 function passoConfere(){const p=passoAtual();if(!p)return;
-  if(p.num!==undefined){const v=parseNum($('#pp-v').value)*UM[$('#pp-u').value];if(isFinite(v)&&Math.abs(v-p.num)<=Math.abs(p.num)*.03)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Confira a conta, as unidades e os prefixos.'};}}
+  if(p.num!==undefined){const v=parseNum($('#pp-v').value)*UM[$('#pp-u').value];if(isFinite(v)&&Math.abs(v-p.num)<=(p.un[0]==='nº'||p.un[0]==='(número)'?.01:Math.abs(p.num)*.03))passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Confira a conta, as unidades e os prefixos.'};}}
   else if(p.sel){const v=$('#pp-s').value;if(v!==''&&+v===p.ans)passoAvanca(p.ex);else{PP.errs++;PP.fb={ok:false,t:'Não é essa. Releia o passo.'};}}
   desenhaPasso();}
 function passoHTML(){if(!PP||PP.cena!==cenaPP())return `<p class="task">O passo a passo resolve o circuito que está aberto, uma conta de cada vez, e pede as manobras na cena. Ele começa com valores próprios. Para outro circuito, escolha-o na cena antes de começar.</p><button class="bt" data-a="ppNovo">começar com este circuito</button>`;
@@ -1229,12 +1230,12 @@ const TAREFAS={
       fields:[{label:'enchimento',units:['bytes']},{label:'quadro com FCS',units:['bytes']}],
       check(a){return [{name:'enchimento',ok:exato(a[0],pad),msg:'Enchimento = 60 − tamanho, se faltar; senão, 0.'},{name:'quadro',ok:exato(a[1],tot),msg:'Some o FCS de 4 bytes.'}];},
       sol:[pad,tot],ans:()=>`${pad} bytes de enchimento; ${tot} bytes com o FCS.`};},
-  rede(){if(Math.random()<.5){const OP=['198.51.100.200, o IP público da casa','192.168.0.15, o IP do notebook','192.168.0.1, o IP do roteador na rede de casa','203.0.113.10, o IP do servidor'];
+  rede(){if(Math.random()<.5){const OP=['198.51.100.200, o IP público da casa','192.168.0.15, o IP do notebook','192.168.0.1, o IP do roteador na rede de casa','203.0.113.10, o IP do servidor'].sort(()=>Math.random()-.5),c=OP.findIndex(x=>/^198/.test(x));
       return {title:'NAT',tab:'mod',setup:()=>{M.sel=null;},text:'O notebook (192.168.0.15) abre www.exemplo.com (203.0.113.10). A operadora deu à casa o IP público 198.51.100.200. Depois que o pacote passa pelo roteador, que IP de origem o servidor vê?',
-        fields:[{label:'IP de origem',sel:OP}],check(a){return [{name:'NAT',ok:a[0]===0,msg:'IPs 192.168.… são privados e não valem na internet: o roteador troca a origem pelo IP público.'}];},sol:[0],ans:()=>'198.51.100.200: o roteador troca o IP e a porta de origem (NAT).'};}
-    const x=1+Math.floor(rnd(0,9)),OP=[`01:00:5e:01:01:0${x}`,'ff:ff:ff:ff:ff:ff','o MAC do decodificador de TV','o MAC do roteador'];
+        fields:[{label:'IP de origem',sel:OP}],check(a){return [{name:'NAT',ok:a[0]===c,msg:'IPs 192.168.… são privados e não valem na internet: o roteador troca a origem pelo IP público.'}];},sol:[c],ans:()=>'198.51.100.200: o roteador troca o IP e a porta de origem (NAT).'};}
+    const x=1+Math.floor(rnd(0,9)),OP=[`01:00:5e:01:01:0${x}`,'ff:ff:ff:ff:ff:ff','o MAC do decodificador de TV','o MAC do roteador'].sort(()=>Math.random()-.5),c=OP.findIndex(x=>/^01:00/.test(x));
     return {title:'TV por IP',tab:'mod',setup:()=>{M.sel=null;},text:`O canal de TV é enviado para o grupo multicast 239.1.1.${x}. Qual é o MAC de destino dos quadros desse canal na rede de casa?`,
-      fields:[{label:'MAC de destino',sel:OP}],check(a){return [{name:'multicast',ok:a[0]===0,msg:'Um grupo multicast vira um MAC que começa com 01:00:5e, seguido dos últimos 23 bits do IP do grupo.'}];},sol:[0],ans:()=>`01:00:5e:01:01:0${x}: 01:00:5e + os últimos 23 bits de 239.1.1.${x}.`};},
+      fields:[{label:'MAC de destino',sel:OP}],check(a){return [{name:'multicast',ok:a[0]===c,msg:'Um grupo multicast vira um MAC que começa com 01:00:5e, seguido dos últimos 23 bits do IP do grupo.'}];},sol:[c],ans:()=>`01:00:5e:01:01:0${x}: 01:00:5e + os últimos 23 bits de 239.1.1.${x}.`};},
   thing(){const OP=['gravou no canal','chegou, mas cedo demais (menos de 15 s)','chave errada ou de leitura','não chegou ao servidor (sem rede)'],[m,a]=pick([[`200 ${57+Math.floor(rnd(0,300))}`,0],['200 0',1],['400',2],['−1',3]]);
     return {title:'Leia a resposta',tab:'tcp',setup:()=>{TC.sit='ts';TC.perde=false;zeraTC();},
       text:`O ESP32 imprime o código e a resposta de cada envio ao ThingSpeak. O monitor serial mostrou “${m}”. O que aconteceu?`,
@@ -1262,9 +1263,9 @@ function subtabs(){const el=$('#subtabs'),c=CENA(),t=travado();let h='';
   if(!t&&c.sub)h=c.sub().map(x=>x==='|'?'<span class="sep"></span>':`<button data-s="${x[0]}" data-v="${x[1]}" aria-pressed="${!!x[3]}">${x[2]}</button>`).join('');
   el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
 function dicas(){const c=CENA(),t=travado();let hb='';
-  if(!t&&c.dicas)hb=c.dicas();
+  if(!oc()&&c.dicas)hb=c.dicas();
   if(!c.estatico&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
-  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':'atalhos:'}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':hb?'atalhos:':oc()?'tarefa prática: use os controles da cena e responda no painel do desafio':''}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
 function atualiza(){C=cores();$('.workspace').classList.toggle('largo',!!CENA().largo);subtabs();cena();grafico();textos();dicas();
   document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
   passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}

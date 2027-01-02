@@ -260,7 +260,7 @@ const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v
 const fR=r=>r===Infinity?'sem':si(r,'Ω');
 const fE=v=>vir(+v.toFixed(1))+' V';
 const pct=x=>vir(Math.round(x*100))+'%';
-function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'').replace(/−/g,'-');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
 const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'mΩ':1e-3,'MΩ':1e6,'(número)':1,'ns':1e-9,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
   'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3,'°C':1,'LSB':1,'dB':1,'código':1,'níveis':1,'%':.01};
 const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
@@ -339,7 +339,8 @@ function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas
   if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
   const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
   const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
-const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+// controles que a tarefa do desafio mantém parados (t.fixo)
+const fixo=k=>{const t=S.des&&!S.des.done&&!S.des.last&&S.des.items[S.des.k];return !!(t&&t.fixo&&t.fixo.test(k));},hit=(k,x,y,w,h)=>{if(!fixo(k))HIT.push({k,x,y,w,h});};
 const casa=(a,r)=>a&&a.k===r.k;
 function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
   g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
@@ -450,10 +451,10 @@ const nota=t=>`<p class="nota">${t}</p>`;
 function lst(k,l){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);return row(l,`<div class="stp"><button data-a="ld" data-k="${k}" data-d="-1" aria-label="menos"${i<=0?' disabled':''}>−</button><b>${fm(o[f])}</b><button data-a="ld" data-k="${k}" data-d="1" aria-label="mais"${i>=L.length-1?' disabled':''}>+</button></div>`)
   +row('',`<input type="range" data-a="lv" data-k="${k}" min="0" max="${L.length-1}" value="${i}" aria-label="${l}">`);}
 const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v=>bt('set',v,fm(v),near(o[f],v),` data-k="${k}"`)).join('')}</div>`;};
-/* ---------- controles visíveis na cena (Paulo: tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
+/* ---------- controles visíveis na cena (tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
    btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
    btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
-function btn(g,u,k,x,y,w,h,txt,on,dis){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
+function btn(g,u,k,x,y,w,h,txt,on,dis){dis=dis||fixo('b:'+k);u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
   u.T(txt,x+w/2,y+h/2,13,dis?C.dim:on?C.hot:C.ink,'center',C.mono,w-14);if(!dis)hit('b:'+k,x,y,w,h);}
 function pills(g,u,k,x,y,w,ops,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');const n=ops.length,bw=(w-(n-1)*6)/n;ops.forEach(([v,t,on,dis],i)=>btn(g,u,k+'-'+v,x+i*(bw+6),y,bw,28,t,on,dis));}
 function stpDes(g,u,x,y,w,lab,val,k1,k2,d1,d2){u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,30);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,30,15);g.stroke();
@@ -512,7 +513,7 @@ function cenaConv(t){const VH=470,g=prepCena($('#cir'),VW,VH),u=mk(g),p=P[t],r=s
     bateria(g,u,xE,ym,nf(p.VE,1)+' V');chave(g,u,200,yT,on);bobV(g,u,320,ym-45,ym+45);u.T('L '+fL(p.L),336,ym,11,C.mute,'left');dio(g,u,400,yT,Math.PI);u.T('D',400,yT-22,11,C.mute);u.T('saída negativa',xR,yT-24,11,C.hot);}
   u.L([[xC,yT],[xC,ym-8]],C.ink);u.L([[xC,ym+8],[xC,yB]],C.ink);capVv(g,u,xC,ym);u.T('C '+fC(p.C),xC-24,ym,11,C.mute,'right');
   resV(g,u,xR,ym,0);u.T('R '+fR(p.R),xR+18,ym,11,C.mute,'left');[[xC,yT],[xC,yB],[t==='buck'?300:320,yT],[t==='buck'?300:320,yB]].forEach(([x,y])=>u.P(x,y,3.2,C.ink));
-  leituras(u,660,60,220,[['período T',fT(1/p.f)],['ton = D · T',fT(p.D/p.f)],['VS pela fórmula',q(fV(r.Vi))],['VS simulada',q(fV(r.vavg)),1],['ondulação',q(fV(r.vr))],['corrente na carga',q(fI(r.Iout))],['corrente de entrada',q(fI(r.Iin))],['no indutor',r.dcm?'descontínua':'contínua',r.dcm]]);
+  leituras(u,660,60,220,[['período T',q(fT(1/p.f))],['ton = D · T',q(fT(p.D/p.f))],['VS pela fórmula',q(fV(r.Vi))],['VS simulada',q(fV(r.vavg)),1],['ondulação',q(fV(r.vr))],['corrente na carga',q(fI(r.Iout))],['corrente de entrada',q(fI(r.Iin))],['no indutor',r.dcm?'descontínua':'contínua',r.dcm]]);
   if(!hid){stp(g,u,'VE',20,330,200,'entrada VE',nf(p.VE,1)+' V');stp(g,u,'D',240,330,200,'ciclo de trabalho D',nf(p.D*100,0)+' %');
     btnPop(g,u,'f',460,330,200,fHz(p.f),'frequência');btnPop(g,u,'L',680,330,200,fL(p.L),'indutor L');
     btnPop(g,u,'C',20,396,200,fC(p.C),'capacitor C');btnPop(g,u,'R',240,396,200,fR(p.R),'carga R');
@@ -551,16 +552,17 @@ function calcConv(t){const p=P[t],r=sim(t),T_=1/p.f;const L=[ln('T = 1 ÷ f',`1 
 function tabConv(t){const p=P[t],r=sim(t);return {t:'Valores do conversor',L:[['entrada VE',nf(p.VE,1)+' V'],['D',nf(p.D*100,0)+' %'],['f · T',`${fHz(p.f)} · ${fT(1/p.f)}`],['L · C · R',`${fL(p.L)} · ${fC(p.C)} · ${fR(p.R)}`],['VS simulada',q(fV(r.vavg)),1],['iL média · mín · máx',q(`${fI(r.iLavg)} · ${fI(r.iLmin)} · ${fI(r.iLmax)}`)],['potência de entrada · saída',q(`${fP(r.Pin)} · ${fP(r.Pout)}`)]]};}
 
 /* ---------- linear × chaveada ---------- */
-function cenaEta(){const VH=470,g=prepCena($('#cir'),VW,VH),u=mk(g),e=ETA,Po=e.VS*e.I,lin=(e.VE-e.VS)*e.I,Pe=Po/e.eta,hid=oc();HIT=[];
-  const bars=[['potência na carga',Po,C.ink],['perdida na linear',lin,C.hot],['perdida na chaveada',Pe-Po,C.hot],['entrada da linear',e.VE*e.I,C.mute],['entrada da chaveada',Pe,C.mute]],mx=Math.max(...bars.map(b=>b[1]))*1.15;
-  bars.forEach((b,i)=>{const y=30+i*50,w=b[1]/mx*480;u.T(b[0],20,y+14,12.5,C.ink,'left');g.fillStyle=b[2];g.globalAlpha=.8;g.fillRect(210,y,Math.max(2,w),28);g.globalAlpha=1;u.T(i?q(fP(b[1])):fP(b[1]),220+w,y+14,13,C.ink,'left');});
-  leituras(u,20,300,400,[['rendimento da linear ≈ VS ÷ VE',q(nf(e.VS/e.VE*100,0)+' %')],['rendimento da chaveada',nf(e.eta*100,0)+' %'],['corrente de entrada: linear',fI(e.I)],['corrente de entrada: chaveada',q(fI(Pe/e.VE)),1]]);
+function cenaEta(){const VH=470,g=prepCena($('#cir'),VW,VH),u=mk(g),e=ETA,Po=e.VS*e.I,up=e.VS>e.VE,lin=Math.max(0,e.VE-e.VS)*e.I,Pe=Po/e.eta,hid=oc();HIT=[];   // saída maior que a entrada: a linear não serve
+  const bars=[['potência na carga',Po,C.ink],['perdida na linear',lin,C.hot],['perdida na chaveada',Pe-Po,C.hot],['entrada da linear',up?0:e.VE*e.I,C.mute],['entrada da chaveada',Pe,C.mute]],mx=Math.max(...bars.map(b=>b[1]))*1.15;
+  bars.forEach((b,i)=>{const y=30+i*50,w=hid&&i?0:b[1]/mx*480;u.T(b[0],20,y+14,12.5,C.ink,'left');g.fillStyle=b[2];g.globalAlpha=.8;g.fillRect(210,y,Math.max(2,w),28);g.globalAlpha=1;u.T(i?q(up&&i%2?'não serve: a linear só abaixa':fP(b[1])):fP(b[1]),220+w,y+14,13,C.ink,'left');});
+  leituras(u,20,300,400,[['rendimento da linear ≈ VS ÷ VE',q(up?'—':nf(e.VS/e.VE*100,0)+' %')],['rendimento da chaveada',nf(e.eta*100,0)+' %'],['corrente de entrada: linear',q(up?'—':fI(e.I))],['corrente de entrada: chaveada',q(fI(Pe/e.VE)),1]]);
   if(!hid){stp(g,u,'eVE',480,320,190,'entrada VE',nf(e.VE,0)+' V');stp(g,u,'eVS',690,320,190,'tensão na carga',nf(e.VS,1)+' V');stp(g,u,'eI',480,390,190,'corrente na carga',nf(e.I,1)+' A');stp(g,u,'eeta',690,390,190,'rendimento η',nf(e.eta*100,0)+' %');}
   desenhaSel(g);}
 function botaoEta(k){const e=ETA,m=k.slice(-1)==='+'?1:-1,n=k.slice(0,-1);
   if(n==='eVE')e.VE=Math.max(6,Math.min(48,e.VE+m));else if(n==='eVS')e.VS=Math.max(1,Math.min(e.VE-.5,e.VS+.5*m));else if(n==='eI')e.I=Math.max(.1,Math.min(5,+(e.I+.1*m).toFixed(1)));else if(n==='eeta')e.eta=Math.max(.7,Math.min(.95,+(e.eta+.01*m).toFixed(2)));
   if(e.VS>e.VE-.5)e.VS=e.VE-.5;}
 function textoEta(){const e=ETA,Po=e.VS*e.I,Pe=Po/e.eta;if(oc())return ['linear × chaveada','PE = PS ÷ η e IE = PE ÷ VE.'];
+  if(e.VS>e.VE)return ['só a chaveada serve',`A linear apenas abaixa a tensão. Para ir de ${fV(e.VE)} a ${fV(e.VS)}, só um conversor elevador: com rendimento de ${nf(e.eta*100,0)} %, ele puxa ${fI(Pe/e.VE)} da entrada.`];
   return [`linear perde ${fP((e.VE-e.VS)*e.I)} · chaveada, ${fP(Pe-Po)}`,`A linear entrega ${fV(e.VS)} jogando a diferença de tensão em calor: perde (VE − VS) · I, e a corrente de entrada é a mesma da carga. A chaveada transfere a energia em pulsos: com rendimento de ${nf(e.eta*100,0)} %, puxa da entrada só PE = PS ÷ η = ${fP(Pe)}, com ${fI(Pe/e.VE)}.`];}
 
 /* ===================== REGISTRO DAS CENAS ===================== */
@@ -590,10 +592,10 @@ const conv=t=>({desenha:()=>cenaConv(t),estatico:true,anima:()=>true,grafs:[['on
   dicas:()=>oc()?'':'<button data-a="Dp">D + 10 %</button><button data-a="Dm">D − 10 %</button>',acao:a=>botaoConv(t,a),calc:()=>calcConv(t),roteiro:ROT[t]});
 const CENAS={buck:conv('buck'),boost:conv('boost'),bb:conv('bb'),
   eta:{desenha:cenaEta,estatico:true,botao:botaoEta,popHTML:()=>'',textos:textoEta,
-    tabela(){const e=ETA,Po=e.VS*e.I,Pe=Po/e.eta;return {t:'Valores',L:[['carga',`${nf(e.VS,1)} V · ${nf(e.I,1)} A · ${fP(Po)}`],['perdida na linear',q(fP((e.VE-e.VS)*e.I))],['entrada da chaveada',q(fP(Pe))],['perdida na chaveada',q(fP(Pe-Po))],['IE da chaveada',q(fI(Pe/e.VE)),1]]};},
+    tabela(){const e=ETA,Po=e.VS*e.I,Pe=Po/e.eta;return {t:'Valores',L:[['carga',`${nf(e.VS,1)} V · ${nf(e.I,1)} A · ${fP(Po)}`],['perdida na linear',q(e.VS>e.VE?'não serve':fP((e.VE-e.VS)*e.I))],['entrada da chaveada',q(fP(Pe))],['perdida na chaveada',q(fP(Pe-Po))],['IE da chaveada',q(fI(Pe/e.VE)),1]]};},
     ctx:['Quando a fonte linear ainda vale a pena?','Quando o que importa é ruído baixo e a diferença entre entrada e saída é pequena: instrumentação, áudio e fontes de bancada. A chaveada ganha em rendimento, tamanho e faixa de entrada, mas tem ondulação e ruído de alta frequência.'],
     dicas:()=>'<button data-a="ex">exemplo: 24 V → 5 V, 2 A, 85 %</button>',acao(a){if(a==='ex')Object.assign(ETA,{VE:24,VS:5,I:2,eta:.85});},
-    calc(){const e=ETA,Po=e.VS*e.I,Pe=Po/e.eta;return {t:'Rendimento',L:[ln('linear: P perdida = (VE − VS) · I',`(${nf(e.VE,0)} − ${nf(e.VS,1)}) × ${nf(e.I,1)} = ${H(fP((e.VE-e.VS)*e.I))}`),ln('chaveada: PE = PS ÷ η',`${fP(Po)} ÷ ${nf(e.eta,2)} = ${H(fP(Pe))}`),ln('P perdida = PE − PS',H(fP(Pe-Po))),ln('IE = PE ÷ VE',H(fI(Pe/e.VE)))],p:'Na linear, a corrente de entrada é a da carga. Na chaveada, a potência se conserva (menos as perdas): com mais tensão na entrada, menos corrente.'};},
+    calc(){const e=ETA,Po=e.VS*e.I,Pe=Po/e.eta;return {t:'Rendimento',L:[e.VS>e.VE?ln('linear','não serve: só abaixa'):ln('linear: P perdida = (VE − VS) · I',`(${nf(e.VE,0)} − ${nf(e.VS,1)}) × ${nf(e.I,1)} = ${H(fP((e.VE-e.VS)*e.I))}`),ln('chaveada: PE = PS ÷ η',`${fP(Po)} ÷ ${nf(e.eta,2)} = ${H(fP(Pe))}`),ln('P perdida = PE − PS',H(fP(Pe-Po))),ln('IE = PE ÷ VE',H(fI(Pe/e.VE)))],p:'Na linear, a corrente de entrada é a da carga. Na chaveada, a potência se conserva (menos as perdas): com mais tensão na entrada, menos corrente.'};},
     roteiro(){return {nome:'24 V para 5 V com 2 A',inicio(){Object.assign(ETA,{VE:24,VS:5,I:2,eta:.85});},passos:[
       {t:'Perda na linear',tx:'Carga de 5 V e 2 A alimentada por 24 V. Quanto o regulador linear dissipa?',num:38,un:['W'],ex:'(24 − 5) × 2 = 38 W.'},
       {t:'Entrada da chaveada',tx:'Com um buck de rendimento 85 %, quanto ele puxa da entrada?',num:10/.85,un:['W'],ex:'10 ÷ 0,85 = 11,8 W.'},
@@ -688,11 +690,12 @@ const cr=(name,ok,msg)=>({name,ok:!!ok,msg});
 function tarefaD(){const t=pick(['buck','boost','bb']);let VE,VS;
   if(t==='buck'){VE=pick([12,15,24,36]);VS=pick([3.3,5,9,12].filter(v=>v<VE*.8));}else if(t==='boost'){VE=pick([3.7,5,9,12]);VS=pick([5,9,12,15,24].filter(v=>v>VE*1.3&&v<VE*5));}else{VE=pick([5,9,12]);VS=-pick([5,9,12,15].filter(v=>v!==VE));}
   const D=t==='buck'?VS/VE:t==='boost'?1-VE/VS:(-VS)/(VE-VS);
+  const tol=Math.max(.02,Math.ceil(Math.abs(ideal(t,VE,D+.01)/VS-1)*100+.5)/100);   // 1 ponto percentual em D pesa mais na saída quando D é alto
   return {title:'Ajustar o ciclo de trabalho',tab:t,setup:()=>Object.assign(P[t],{VE,D:.5,f:150e3,L:220e-6,C:220e-6,R:22}),
     text:`Conversor ${NOME[t]} com entrada de ${nf(VE,1)} V. Calcule o ciclo de trabalho para obter ${nf(VS,1)} V na saída. Na correção, o conversor roda com o seu D.`,
     fields:[{label:'D',units:['%']}],
     check(a){const d=a[0];let s=NaN;if(isFinite(d)&&d>0&&d<.97){P[t].D=d;s=sim(t).vavg;}
-      return [cr('ciclo de trabalho',Math.abs(d-D)<=.01,t==='buck'?'Buck: D = VS ÷ VE.':t==='boost'?'Boost: D = 1 − VE ÷ VS.':'Buck-boost: D = |VS| ÷ (VE + |VS|).'),cr('saída obtida',isFinite(s)&&Math.abs(s/VS-1)<=.02,`Com o seu D, a saída simulada é ${fV(s)}; deve ficar a até 2 % de ${nf(VS,1)} V.`)];},
+      return [cr('ciclo de trabalho',Math.abs(d-D)<=.01,t==='buck'?'Buck: D = VS ÷ VE.':t==='boost'?'Boost: D = 1 − VE ÷ VS.':'Buck-boost: D = |VS| ÷ (VE + |VS|).'),cr('saída obtida',isFinite(s)&&Math.abs(s/VS-1)<=tol,`Com o seu D, a saída simulada é ${fV(s)}; deve ficar a até ${nf(tol*100,0)} % de ${nf(VS,1)} V.`)];},
     sol:[D],ans:()=>`D = ${nf(D*100,1)} % → VS = ${fV(ideal(t,VE,D))}.`};}
 const TAREFAS={
   pwm(){const f=pick([20e3,50e3,100e3]),D=pick([.2,.25,.3,.4,.6,.75]),T=1/f;
@@ -701,7 +704,7 @@ const TAREFAS={
       check(a){return [cr('período',dentro_(a[0],T,.02),'T = 1 ÷ f.'),cr('tempo ligado',dentro_(a[1],D*T,.02),'ton = D · T.')];},sol:[T,D*T],ans:()=>`T = ${fT(T)}; ton = ${fT(D*T)}.`};},
   duty:tarefaD,duty2:tarefaD,
   escolha(){const VE=pick([12,24,48]),up=Math.random()<.4,VS=up?pick([60,72].filter(v=>v>VE)):pick([3.3,5,12].filter(v=>v<VE)),I=pick([.5,1,2,3]),eta=pick([.8,.85,.9]),Pe=VS*I/eta,IE=Pe/VE;
-    return {title:'Escolher o conversor',tab:'eta',setup:()=>Object.assign(ETA,{VE,VS:Math.min(VS,VE-.5),I,eta}),
+    return {title:'Escolher o conversor',tab:'eta',setup:()=>Object.assign(ETA,{VE,VS,I,eta}),
       text:`Uma carga de ${nf(VS,1)} V e ${nf(I,1)} A será alimentada por ${VE} V. Qual conversor usar? Com rendimento de ${nf(eta*100,0)} %, qual a corrente de entrada?`,
       fields:[{label:'conversor',sel:['buck (abaixador)','boost (elevador)']},{label:'IE',units:['A','mA']}],
       check(a){return [cr('conversor',a[0]===(up?1:0),'Buck para saída menor que a entrada; boost para maior.'),cr('corrente de entrada',dentro_(a[1],IE,.02),'PE = PS ÷ η e IE = PE ÷ VE.')];},sol:[up?1:0,IE],ans:()=>`${up?'Boost':'Buck'}; PE = ${fP(Pe)}; IE = ${fI(IE)}.`};},
@@ -731,9 +734,9 @@ function subtabs(){const el=$('#subtabs'),c=CENA(),t=travado();let h='';
   if(!t&&c.sub)h=c.sub().map(x=>x==='|'?'<span class="sep"></span>':`<button data-s="${x[0]}" data-v="${x[1]}" aria-pressed="${!!x[3]}">${x[2]}</button>`).join('');
   el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
 function dicas(){const c=CENA(),t=travado();let hb='';
-  if(!t&&c.dicas)hb=c.dicas();
+  if(!oc()&&c.dicas)hb=c.dicas();
   if(!c.estatico&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
-  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':'atalhos:'}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':hb?'atalhos:':oc()?'tarefa prática: use os controles da cena e responda no painel do desafio':''}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
 function atualiza(){C=cores();subtabs();cena();grafico();textos();dicas();
   document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
   passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}

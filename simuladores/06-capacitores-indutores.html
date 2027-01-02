@@ -263,7 +263,7 @@ const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v
 const fR=r=>r===Infinity?'sem':si(r,'Ω');
 const fE=v=>vir(+v.toFixed(1))+' V';
 const pct=x=>vir(Math.round(x*100))+'%';
-function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'').replace(/−/g,'-');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
 const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
   'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3};
 const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
@@ -428,7 +428,8 @@ function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas
   if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
   const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
   const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
-const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+// controles que a tarefa do desafio mantém parados (t.fixo)
+const fixo=k=>{const t=S.des&&!S.des.done&&!S.des.last&&S.des.items[S.des.k];return !!(t&&t.fixo&&t.fixo.test(k));},hit=(k,x,y,w,h)=>{if(!fixo(k))HIT.push({k,x,y,w,h});};
 const casa=(a,r)=>a&&a.k===r.k;
 function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
   g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
@@ -709,7 +710,7 @@ function gPWf(){const o=PW,fc=fcPW(),g=quadroG(),u=mk(g),lo=Math.floor(Math.log1
   const pts=[];for(let k=0;k<=300;k++){const f=10**(lo+(hi-lo)*k/300);pts.push([X(f),Y(H(f))]);}u.L(pts,C.ink,GB.det?2:1.7);
   u.L([[X(fc),GB.yT],[X(fc),GB.yB]],C.mute,1,[3,4]);u.P(X(fc),Y(-3),GB.det?4.5:3.4,C.ink);
   const gp=H(o.f);u.L([[X(o.f),GB.yT],[X(o.f),GB.yB]],C.hot,1,[3,4]);u.P(X(o.f),Y(gp),GB.det?5:4,C.hot);g.restore();
-  etiqueta(g,u,`fc ${fHz(fc)} · −3 dB`,X(fc)+6,Y(-3)-12,'left',C.ink);etiqueta(g,u,`PWM ${fHz(o.f)} · ${vir(gp.toFixed(1))} dB`,Math.min(X(o.f)+6,GB.x1-4),Y(gp)+16,X(o.f)>GB.x1-150?'right':'left',C.hot);
+  etiqueta(g,u,`fc ${oc()?'?':fHz(fc)} · −3 dB`,X(fc)+6,Y(-3)-12,'left',C.ink);etiqueta(g,u,`PWM ${fHz(o.f)} · ${vir(gp.toFixed(1))} dB`,Math.min(X(o.f)+6,GB.x1-4),Y(gp)+16,X(o.f)>GB.x1-150?'right':'left',C.hot);
   if(dentroX()){const f=10**(lo+(GB.mx-GB.x0)/(GB.x1-GB.x0)*(hi-lo));u.L([[GB.mx,GB.yT],[GB.mx,GB.yB]],C.mute,1);caixa(g,u,[`f = ${fHz(f)}`,{t:`ganho = ${vir(H(f).toFixed(1))} dB`,c:C.hot},`= ${sig3(10**(H(f)/20),3)} ×`],GB.mx,GB.my);}
   const at=10**(-gp/20);leg(`Abaixo de fc o sinal passa; acima, o ganho cai 20 dB por década (10 vezes a cada década). A média do PWM, em 0 Hz, passa inteira; a oscilação, em ${fHz(o.f)}, sai ${sig3(at,3)} vezes menor.`);}
 function rlSerie(ta,tb){const evs=RL.evs||[],at=t=>{let e=null;for(const x of evs){if(x.t0<=t)e=x;else break;}return e?ivRL(e,t-e.t0):[0,RL.E];};

@@ -267,7 +267,7 @@ function si(v,u,n){if(!isFinite(v))return '—';if(Math.abs(v)<1e-13)v=0;const a
 const fI=v=>si(v,'A');
 
 const pct=x=>vir(Math.round(x*100))+'%';
-function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'').replace(/−/g,'-');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
 const UM={'(número)':1};   // unidades das respostas; cada simulador acrescenta as suas
 
 const nice=x=>{const e=10**Math.floor(Math.log10(x)),m=x/e;return (m<=1?1:m<=2?2:m<=5?5:10)*e;};
@@ -305,7 +305,8 @@ function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas
   const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
   const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
 // inf (opcional) descreve o controle para o teclado e o leitor de tela: {n:nome, p:ligado ou não, sl:{v,min,max,t}}
-const hit=(k,x,y,w,h,inf)=>HIT.push({k,x,y,w,h,inf});
+// controles que a tarefa do desafio mantém parados (t.fixo)
+const fixo=k=>{const t=S.des&&!S.des.done&&!S.des.last&&S.des.items[S.des.k];return !!(t&&t.fixo&&t.fixo.test(k));},hit=(k,x,y,w,h,inf)=>{if(!fixo(k))HIT.push({k,x,y,w,h,inf});};
 function desenhaSel(g){HIT.forEach(r=>{if(!HOV||HOV.k!==r.k)return;g.strokeStyle=C.mute;g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
 
 /* ---------- componentes ---------- */
@@ -357,7 +358,7 @@ function valEm(pts,t){if(!pts.length)return NaN;let lo=0,hi=pts.length-1;if(t<pt
    btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
    btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
 // on: true/false para botão que liga e desliga; null para botão de ação. gr: nome do grupo, lido antes do texto
-function btn(g,u,k,x,y,w,h,txt,on,dis,gr){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
+function btn(g,u,k,x,y,w,h,txt,on,dis,gr){dis=dis||fixo('b:'+k);u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
   u.T(txt,x+w/2,y+h/2,13,dis?C.dim:on?C.hot:C.ink,'center',C.mono,w-14);if(!dis)hit('b:'+k,x,y,w,h,{n:(gr?gr+': ':'')+txt,p:on==null?undefined:!!on});}
 function pills(g,u,k,x,y,w,ops,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');const n=ops.length,bw=(w-(n-1)*6)/n;ops.forEach(([v,t,on,dis],i)=>btn(g,u,k+'-'+v,x+i*(bw+6),y,bw,28,t,on===undefined?null:!!on,dis,lab));}
 function stpDes(g,u,x,y,w,lab,val,k1,k2,d1,d2){u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,30);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,30,15);g.stroke();
@@ -970,9 +971,9 @@ function subtabs(){const el=$('#subtabs'),c=CENA(),t=travado();let h='';
   if(!t&&c.sub)h=c.sub().map(x=>x==='|'?'<span class="sep"></span>':`<button data-s="${x[0]}" data-v="${x[1]}" aria-pressed="${!!x[3]}">${x[2]}</button>`).join('');
   el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
 function dicas(){const c=CENA(),t=travado();let hb='';
-  if(!t&&c.dicas)hb=c.dicas();
+  if(!oc()&&c.dicas)hb=c.dicas();
   if(!c.estatico&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
-  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':hb?'atalhos:':''}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':hb?'atalhos:':oc()?'tarefa prática: use os controles da cena e responda no painel do desafio':''}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
 function atualiza(){C=cores();subtabs();cena();grafico();textos();dicas();
   document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
   passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}

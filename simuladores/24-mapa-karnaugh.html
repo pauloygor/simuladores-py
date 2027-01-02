@@ -254,7 +254,7 @@ const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v
 const fR=r=>r===Infinity?'sem':si(r,'Ω');
 const fE=v=>vir(+v.toFixed(1))+' V';
 const pct=x=>vir(Math.round(x*100))+'%';
-function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'').replace(/−/g,'-');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
 const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'mΩ':1e-3,'MΩ':1e6,'(número)':1,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
   'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3,'°C':1,'LSB':1,'dB':1,'código':1,'níveis':1,'%':.01};
 const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
@@ -333,7 +333,8 @@ function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas
   if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
   const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
   const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
-const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+// controles que a tarefa do desafio mantém parados (t.fixo)
+const fixo=k=>{const t=S.des&&!S.des.done&&!S.des.last&&S.des.items[S.des.k];return !!(t&&t.fixo&&t.fixo.test(k));},hit=(k,x,y,w,h)=>{if(!fixo(k))HIT.push({k,x,y,w,h});};
 const casa=(a,r)=>a&&a.k===r.k;
 function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
   g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
@@ -444,10 +445,10 @@ const nota=t=>`<p class="nota">${t}</p>`;
 function lst(k,l){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);return row(l,`<div class="stp"><button data-a="ld" data-k="${k}" data-d="-1" aria-label="menos"${i<=0?' disabled':''}>−</button><b>${fm(o[f])}</b><button data-a="ld" data-k="${k}" data-d="1" aria-label="mais"${i>=L.length-1?' disabled':''}>+</button></div>`)
   +row('',`<input type="range" data-a="lv" data-k="${k}" min="0" max="${L.length-1}" value="${i}" aria-label="${l}">`);}
 const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v=>bt('set',v,fm(v),near(o[f],v),` data-k="${k}"`)).join('')}</div>`;};
-/* ---------- controles visíveis na cena (Paulo: tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
+/* ---------- controles visíveis na cena (tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
    btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
    btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
-function btn(g,u,k,x,y,w,h,txt,on,dis){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
+function btn(g,u,k,x,y,w,h,txt,on,dis){dis=dis||fixo('b:'+k);u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
   u.T(txt,x+w/2,y+h/2,13,dis?C.dim:on?C.hot:C.ink,'center',C.mono,w-14);if(!dis)hit('b:'+k,x,y,w,h);}
 function pills(g,u,k,x,y,w,ops,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');const n=ops.length,bw=(w-(n-1)*6)/n;ops.forEach(([v,t,on,dis],i)=>btn(g,u,k+'-'+v,x+i*(bw+6),y,bw,28,t,on,dis));}
 function stpDes(g,u,x,y,w,lab,val,k1,k2,d1,d2){u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,30);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,30,15);g.stroke();
@@ -570,10 +571,10 @@ const CORG=['#ff3d00','#1f6fd1','#12a03a','#8a2be2','#c98a00','#d1127a'],CORGF=[
 const corG=i=>(C.f?CORGF:CORG)[i%6];
 function mapa(g,u,x0,y0,cw,opt){opt=opt||{};const n=KF.n,e=eixos(n),R=e.rows.length,Cc=e.cols.length;
   u.T(`${e.rv} \\ ${e.cv}`,x0-8,y0-14,Math.max(10,cw*.2),C.mute,'right');
-  e.cols.forEach((c,j)=>u.T(binS(c,e.nc),x0+j*cw+cw/2,y0-14,Math.max(10,cw*.22),C.ink));e.rows.forEach((r,i)=>u.T(binS(r,e.nr),x0-14,y0+i*cw+cw/2,Math.max(10,cw*.22),C.ink,'right'));
-  for(let i=0;i<R;i++)for(let j=0;j<Cc;j++){const m=mDe(e,i,j),v=KF.out[m],x=x0+j*cw,y=y0+i*cw,hl=opt.atual===m;
+  const gr=opt.esc&&S.des.items[S.des.k].gray;e.cols.forEach((c,j)=>u.T(gr?'?':binS(c,e.nc),x0+j*cw+cw/2,y0-14,Math.max(10,cw*.22),C.ink));e.rows.forEach((r,i)=>u.T(gr?'?':binS(r,e.nr),x0-14,y0+i*cw+cw/2,Math.max(10,cw*.22),C.ink,'right'));
+  for(let i=0;i<R;i++)for(let j=0;j<Cc;j++){const m=mDe(e,i,j),v=KF.out[m],x=x0+j*cw,y=y0+i*cw,hl=opt.atual===m&&!opt.esc;
     g.fillStyle=hl?(C.f?'#0f5a28':'#ffe1d6'):C.bg;g.fillRect(x,y,cw,cw);g.strokeStyle=C.ink;g.lineWidth=1.2;g.strokeRect(x,y,cw,cw);
-    u.T(opt.esc?'?':v===2?'X':String(v),x+cw/2,y+cw/2+2,cw*.38,v===1?C.hot:v===2?C.mute:C.ink);if(cw>=40)u.T(String(m),x+cw-6,y+cw-9,Math.max(9,cw*.16),C.mute,'right');
+    u.T(opt.esc?'?':v===2?'X':String(v),x+cw/2,y+cw/2+2,cw*.38,v===1?C.hot:v===2?C.mute:C.ink);if(cw>=40&&!opt.esc)u.T(String(m),x+cw-6,y+cw-9,Math.max(9,cw*.16),C.mute,'right');
     if(opt.clic)hit('b:cel-'+m,x,y,cw,cw);}
   if(opt.grupos)opt.grupos.forEach((c,gi)=>grupo(g,x0,y0,cw,e,c,gi,opt.sel===gi));
   return e;}
@@ -591,9 +592,9 @@ function presetsUI(g,u,y){pills(g,u,'pr',20,y,820,Object.keys(PRESETS).map(k=>[k
 function cenaMp(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),n=KF.n,N=nM(),at=KF.in.slice(0,n).reduce((s,b)=>s*2+b,0);HIT=[];
   if(!esc){pills(g,u,'n',20,14,300,[[2,'2 variáveis',n===2],[3,'3 variáveis',n===3],[4,'4 variáveis',n===4]],'');btn(g,u,'zera',340,14,140,28,'zerar',false);presetsUI(g,u,68);}
   // tabela-verdade
-  const tx=20,ty=128,rh=n===4?22:28,cw=34;VARS.slice(0,n).concat(['S','m']).forEach((c,j)=>u.T(c,tx+j*cw+cw/2,ty,12.5,c==='S'?C.hot:C.mute));u.L([[tx,ty+11],[tx+(n+2)*cw,ty+11]],C.dim,1);
-  for(let m=0;m<N;m++){const y=ty+26+m*rh,b=bitsM(m,n),v=KF.out[m];if(m===at){g.fillStyle=C.f?'#0f5a28':'#ffe1d6';g.fillRect(tx-4,y-rh/2,(n+2)*cw+8,rh);}
-    b.forEach((x,j)=>u.T(String(x),tx+j*cw+cw/2,y,13,C.ink));u.T(esc?'?':v===2?'X':String(v),tx+n*cw+cw/2,y,14,v===1?C.hot:C.mute);u.T(String(m),tx+(n+1)*cw+cw/2,y,11,C.mute);if(!esc)hit('b:cel-'+m,tx,y-rh/2,(n+2)*cw,rh);}
+  const tx=20,ty=128,rh=n===4?22:28,cw=34;VARS.slice(0,n).concat(esc?['S']:['S','m']).forEach((c,j)=>u.T(c,tx+j*cw+cw/2,ty,12.5,c==='S'?C.hot:C.mute));u.L([[tx,ty+11],[tx+(n+2)*cw,ty+11]],C.dim,1);
+  for(let m=0;m<N;m++){const y=ty+26+m*rh,b=bitsM(m,n),v=KF.out[m];if(m===at&&!esc){g.fillStyle=C.f?'#0f5a28':'#ffe1d6';g.fillRect(tx-4,y-rh/2,(n+2)*cw+8,rh);}
+    b.forEach((x,j)=>u.T(String(x),tx+j*cw+cw/2,y,13,C.ink));u.T(esc?'?':v===2?'X':String(v),tx+n*cw+cw/2,y,14,v===1?C.hot:C.mute);if(!esc)u.T(String(m),tx+(n+1)*cw+cw/2,y,11,C.mute);if(!esc)hit('b:cel-'+m,tx,y-rh/2,(n+2)*cw,rh);}
   // mapa
   const cwm=n===4?66:78,x0=n===2?520:470,y0=150;mapa(g,u,x0,y0,cwm,{clic:!esc,esc,atual:at});
   const e=eixos(n);u.T('linhas e colunas em código Gray: de uma para a vizinha, só um bit muda',x0-40,y0+e.rows.length*cwm+28,11.5,C.mute,'left',C.mono,440);
@@ -623,21 +624,22 @@ function gCusto(){const g=quadroG(),u=mk(g),n=KF.n,r=minimiza(KF.out,n,false),ca
 
 /* ===================== ABA 3: CIRCUITO ===================== */
 function cenaCi(){const VH=520,g=prepCena($('#cir'),VW,VH),u=mk(g),esc=esc_(),n=KF.n,r=minimiza(KF.out,n,false),T=r.termos,inp=KF.in.slice(0,n),at=inp.reduce((s,b)=>s*2+b,0),val=c=>cobre(c,at)?1:0,S=r.const!==null?r.const:T.some(c=>cobre(c,at))?1:0;HIT=[];
+  const cv=b=>corV(esc?0:b);
   if(!esc)presetsUI(g,u,14);
   // entradas e trilhos (variável e complemento)
   const bx=k=>110+k*70,xc=[],yTop=126,yBot=470;
-  VARS.slice(0,n).forEach((v,k)=>{const x=bx(k),b=inp[k];chave(g,u,'in-'+k,x,76,v,b,esc);u.L([[x,104],[x,yBot]],corV(b),1.4);u.P(x,yTop,3,corV(b));
-    const ri=portaSim(g,u,'NOT',x+12,yTop,18,1,false,corV(1-b));u.L([[x,yTop],[ri.ins[0][0],yTop]],corV(b),1.2);xc[k]=ri.out[0]+6;u.L([[ri.out[0],yTop],[xc[k],yTop],[xc[k],yBot]],corV(1-b),1.4);
+  VARS.slice(0,n).forEach((v,k)=>{const x=bx(k),b=inp[k];chave(g,u,'in-'+k,x,76,v,b,esc);u.L([[x,104],[x,yBot]],cv(b),1.4);u.P(x,yTop,3,cv(b));
+    const ri=portaSim(g,u,'NOT',x+12,yTop,18,1,false,cv(1-b));u.L([[x,yTop],[ri.ins[0][0],yTop]],cv(b),1.2);xc[k]=ri.out[0]+6;u.L([[ri.out[0],yTop],[xc[k],yTop],[xc[k],yBot]],cv(1-b),1.4);
     u.T(v,x,yBot+12,11,C.mute);exprT(g,u,v+OV,xc[k],yBot+12,11,C.mute,'center');});
   const xa=400,xo=600;
   if(r.const!==null){u.T(`S = ${r.const}: a saída não depende das entradas`,520,260,14,C.ink);}
   else{const nT=T.length,yy=i=>nT===1?300:190+i*(250/(nT-1||1)),outs=[];
     T.forEach((c,i)=>{const lits=[];for(let k=0;k<n;k++){const bb=n-1-k;if((c.m>>bb)&1)lits.push([k,(c.v>>bb)&1]);}const y=yy(i),v=val(c);
-      if(lits.length===1){const [k,um]=lits[0],x=um?bx(k):xc[k];u.L([[x,y],[xa+60,y]],corV(v),1.4);u.P(x,y,3,corV(v));outs.push([xa+60,y,v]);}
-      else{const rG=portaSim(g,u,'AND',xa,y,Math.max(36,lits.length*16),lits.length,false,corV(v));lits.forEach(([k,um],j)=>{const x=um?bx(k):xc[k],[px,py]=rG.ins[j],bv=um?inp[k]:1-inp[k];u.L([[x,py],[px,py]],corV(bv),1.2);u.P(x,py,3,corV(bv));});outs.push([rG.out[0],y,v]);}
+      if(lits.length===1){const [k,um]=lits[0],x=um?bx(k):xc[k];u.L([[x,y],[xa+60,y]],cv(v),1.4);u.P(x,y,3,cv(v));outs.push([xa+60,y,v]);}
+      else{const rG=portaSim(g,u,'AND',xa,y,Math.max(36,lits.length*16),lits.length,false,cv(v));lits.forEach(([k,um],j)=>{const x=um?bx(k):xc[k],[px,py]=rG.ins[j],bv=um?inp[k]:1-inp[k];u.L([[x,py],[px,py]],cv(bv),1.2);u.P(x,py,3,cv(bv));});outs.push([rG.out[0],y,v]);}
       exprT(g,u,termo(c,n,false),xa+30,y-Math.max(36,lits.length*16)/2-8,11,C.mute,'center');});
-    if(nT>1){const rO=portaSim(g,u,'OR',xo,300,Math.max(50,nT*18),nT,false,corV(S));outs.forEach(([x,y,v],i)=>{const [px,py]=rO.ins[i],xm=x+(px-x)*.5;u.L([[x,y],[xm,y],[xm,py],[px,py]],corV(v),1.3);});u.L([[rO.out[0],300],[740,300]],corV(S),1.8);}
-    else u.L([[outs[0][0],outs[0][1]],[740,outs[0][1]]],corV(S),1.8);}
+    if(nT>1){const rO=portaSim(g,u,'OR',xo,300,Math.max(50,nT*18),nT,false,cv(S));outs.forEach(([x,y,v],i)=>{const [px,py]=rO.ins[i],xm=x+(px-x)*.5;u.L([[x,y],[xm,y],[xm,py],[px,py]],cv(v),1.3);});u.L([[rO.out[0],300],[740,300]],cv(S),1.8);}
+    else u.L([[outs[0][0],outs[0][1]],[740,outs[0][1]]],cv(S),1.8);}
   const yl=nTy(r);led(g,u,760,yl,esc?0:S);u.T(`S = ${esc?'?':S}`,790,yl,15,S&&!esc?C.hot:C.ink,'left');
   if(!esc)exprT(g,u,exprMin(r,n,false),450,500,15,C.ink,'center');
   mapa(g,u,760-(n===4?0:0)+(n===2?40:n===3?0:0),360,n===4?24:28,{atual:at,esc});
@@ -706,7 +708,7 @@ function textos(){avisos.length=0;let h,p;const c=CENA();
   if(oc()){h='tarefa do desafio';p=S.congela?'O gráfico mostra o circuito com um valor escondido. Entre no gráfico e leia com o cursor o que a tarefa pede.':'Responda no painel do desafio. Os valores calculados ficam escondidos até você conferir; as medidas da cena e do gráfico continuam valendo.';}
   else [h,p]=c.textos();
   // tabela (opcional): c.tabela() devolve {t:título, L:[[rótulo, valor, destaque]]}; aparece fechada, como a pergunta de contexto
-  const tb=c.tabela?c.tabela():null,tt=tb?`<details data-k="tab"${tabAberto?' open':''}><summary>${tb.t}</summary><table>${tb.L.filter(Boolean).map(r=>`<tr><td>${r[0]}</td><td${r[2]?' class="h"':''}>${r[1]}</td></tr>`).join('')}</table></details>`:'';
+  const tb=c.tabela&&!esc_()?c.tabela():null,tt=tb?`<details data-k="tab"${tabAberto?' open':''}><summary>${tb.t}</summary><table>${tb.L.filter(Boolean).map(r=>`<tr><td>${r[0]}</td><td${r[2]?' class="h"':''}>${r[1]}</td></tr>`).join('')}</table></details>`:'';
   const ch=tt+`<details data-k="ctx"${ctxAberto?' open':''}><summary>${c.ctx[0]}</summary>${c.ctx[1]}</details>`;
   {const hh=ovT(h),pp=ovT(p);if($('#cap-h').innerHTML!==hh)$('#cap-h').innerHTML=hh;if($('#cap-p').dataset.h!==pp){$('#cap-p').innerHTML=pp;$('#cap-p').dataset.h=pp;}}
   const ah=ovH((oc()?[]:avisos).map(([q,t])=>`<li class="${q}">${t}</li>`).join(''));if($('#av').innerHTML!==ah)$('#av').innerHTML=ah;
@@ -797,7 +799,7 @@ const TAREFAS={
       text:`Para ${exprMin(r,n,false).replace(/\u0305/g,"'")}, com A = ${inp[0]}, B = ${inp[1]} e C = ${inp[2]}, quanto vale S? (o apóstrofo indica a barra)`,fields:[{label:'S',sel:['0','1']}],
       check(a){return [{name:'saída',ok:a[0]===out[m],msg:'S = 1 se algum termo vale 1; um termo vale 1 quando todos os seus literais valem 1.'}];},sol:[out[m]],ans:()=>`S = ${out[m]}.`};},
   gray(){const ops=['00, 01, 11, 10','00, 01, 10, 11','00, 10, 01, 11'];
-    return {title:'Ordem das colunas',tab:'mp',esconde:true,setup:()=>{KF.n=4;KF.out=Array(16).fill(0);KF.preset='liv';},
+    return {title:'Ordem das colunas',tab:'mp',esconde:true,gray:true,setup:()=>{KF.n=4;KF.out=Array(16).fill(0);KF.preset='liv';},
       text:'Em que ordem ficam as colunas CD de um mapa de 4 variáveis?',fields:[{label:'ordem',sel:ops}],
       check(a){return [{name:'ordem',ok:a[0]===0,msg:'Código Gray: de uma coluna para a vizinha, só um bit muda.'}];},sol:[0],ans:()=>'00, 01, 11, 10 (código Gray).'};}};
 const ORDEM=['expr','ntermos','cel','elim','val','gray'];
@@ -821,9 +823,9 @@ function subtabs(){const el=$('#subtabs'),c=CENA(),t=travado();let h='';
   if(!t&&c.sub)h=c.sub().map(x=>x==='|'?'<span class="sep"></span>':`<button data-s="${x[0]}" data-v="${x[1]}" aria-pressed="${!!x[3]}">${x[2]}</button>`).join('');
   el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
 function dicas(){const c=CENA(),t=travado();let hb='';
-  if(!t&&c.dicas)hb=c.dicas();
+  if(!oc()&&c.dicas)hb=c.dicas();
   if(!c.estatico&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
-  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':'atalhos:'}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':hb?'atalhos:':oc()?'tarefa prática: use os controles da cena e responda no painel do desafio':''}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
 function atualiza(){C=cores();subtabs();cena();grafico();textos();dicas();
   document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
   passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}

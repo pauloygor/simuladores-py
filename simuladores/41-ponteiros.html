@@ -260,7 +260,7 @@ const fI=v=>si(v,'A'),fP=v=>si(v,'W'),fT=v=>si(v,'s'),fC=v=>si(v,'F'),fL=v=>si(v
 const fR=r=>r===Infinity?'sem':si(r,'Ω');
 const fE=v=>vir(+v.toFixed(1))+' V';
 const pct=x=>vir(Math.round(x*100))+'%';
-function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'').replace(/−/g,'-');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s);}
 const UM={'V':1,'mV':1e-3,'A':1,'mA':1e-3,'µA':1e-6,'Ω':1,'kΩ':1e3,'mΩ':1e-3,'MΩ':1e6,'(número)':1,'ns':1e-9,'W':1,'mW':1e-3,'s':1,'ms':1e-3,'µs':1e-6,'F':1,'mF':1e-3,'µF':1e-6,'nF':1e-9,'pF':1e-12,
   'C':1,'mC':1e-3,'µC':1e-6,'J':1,'mJ':1e-3,'µJ':1e-6,'H':1,'mH':1e-3,'Hz':1,'kHz':1e3,'°C':1,'LSB':1,'dB':1,'código':1,'níveis':1,'%':.01,'°':1,'dB':1,'(sem unidade)':1,'°C':1,'m/s':1,'cm':.01,'rpm':1,'bytes':1};
 const near=(a,b)=>Math.abs(a-b)<=Math.abs(b)*1e-6;
@@ -339,7 +339,8 @@ function prepCena(cv,vw,vh){const st=$('#stage'),sub=$('#subtabs'),tp=($('#cenas
   if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
   const top=tp,k=Math.min(W/vw,(H-top-30)/vh,1.6),ox=(W-vw*k)/2,oy=top+Math.max(0,(H-top-30-vh*k)/2);TR={k,ox,oy};
   const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.setTransform(d*k,0,0,d*k,ox*d,oy*d);return g;}
-const hit=(k,x,y,w,h)=>HIT.push({k,x,y,w,h});
+// controles que a tarefa do desafio mantém parados (t.fixo)
+const fixo=k=>{const t=S.des&&!S.des.done&&!S.des.last&&S.des.items[S.des.k];return !!(t&&t.fixo&&t.fixo.test(k));},hit=(k,x,y,w,h)=>{if(!fixo(k))HIT.push({k,x,y,w,h});};
 const casa=(a,r)=>a&&a.k===r.k;
 function desenhaSel(g){HIT.forEach(r=>{const sel=casa(SEL,r),hov=!sel&&casa(HOV,r);if(!sel&&!hov)return;g.strokeStyle=sel?C.hot:C.mute;g.lineWidth=sel?1.4:1;g.setLineDash(sel?[]:[3,3]);
   g.beginPath();g.roundRect(r.x-4,r.y-4,r.w+8,r.h+8,8);g.stroke();g.setLineDash([]);});}
@@ -450,10 +451,10 @@ const nota=t=>`<p class="nota">${t}</p>`;
 function lst(k,l){const [o,f,L,fm]=PK[k],i=ix(L,o[f]);return row(l,`<div class="stp"><button data-a="ld" data-k="${k}" data-d="-1" aria-label="menos"${i<=0?' disabled':''}>−</button><b>${fm(o[f])}</b><button data-a="ld" data-k="${k}" data-d="1" aria-label="mais"${i>=L.length-1?' disabled':''}>+</button></div>`)
   +row('',`<input type="range" data-a="lv" data-k="${k}" min="0" max="${L.length-1}" value="${i}" aria-label="${l}">`);}
 const pre=(k,vals)=>{const [o,f,,fm]=PK[k];return `<div class="pre">${vals.map(v=>bt('set',v,fm(v),near(o[f],v),` data-k="${k}"`)).join('')}</div>`;};
-/* ---------- controles visíveis na cena (Paulo: tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
+/* ---------- controles visíveis na cena (tudo o que se ajusta aparece como botão; nada de clique escondido no componente) ----------
    btn: botão ou chave liga/desliga (on = aceso) · pills: grupo com um aceso · stp: − valor + com ação própria · stpPK: − valor + que anda na lista do PK
    btnPop: botão com ▾ que abre o popover popHTML(k), para listas longas · chaves: 'b:nome' → CENA().botao(nome); 'pk:CHAVE:±1' → lista do PK + refaz */
-function btn(g,u,k,x,y,w,h,txt,on,dis){u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
+function btn(g,u,k,x,y,w,h,txt,on,dis){dis=dis||fixo('b:'+k);u.B(x,y,w,h);g.strokeStyle=dis?C.dim:on?C.hot:C.mute;g.lineWidth=on?1.8:1;g.beginPath();g.roundRect(x,y,w,h,h/2);g.stroke();
   u.T(txt,x+w/2,y+h/2,13,dis?C.dim:on?C.hot:C.ink,'center',C.mono,w-14);if(!dis)hit('b:'+k,x,y,w,h);}
 function pills(g,u,k,x,y,w,ops,lab){if(lab)u.T(lab,x+4,y-11,11.5,C.mute,'left');const n=ops.length,bw=(w-(n-1)*6)/n;ops.forEach(([v,t,on,dis],i)=>btn(g,u,k+'-'+v,x+i*(bw+6),y,bw,28,t,on,dis));}
 function stpDes(g,u,x,y,w,lab,val,k1,k2,d1,d2){u.T(lab,x+4,y-11,11.5,C.mute,'left');u.B(x,y,w,30);g.strokeStyle=C.mute;g.lineWidth=1;g.beginPath();g.roundRect(x,y,w,30,15);g.stroke();
@@ -565,10 +566,10 @@ function poeP(k){V2.k=Math.max(-1,Math.min(V2.n+1,k));V2.m.s('p',aI(V2.k));}
 function anVT(dt){const r=V2.run;if(!r)return true;r.t+=dt;if(r.t<.55)return true;r.t=0;const fim=V2.t==='char'?V2.m.rd('char',aP())===0||V2.k>=V2.n:V2.k>=V2.n;if(fim){V2.run=null;V2.msg=['percurso completo',V2.t==='char'?'O laço while (*p) para sozinho no \'\\0\', o byte zero que termina todo texto em C. Por isso “SENAI” ocupa 6 bytes.':`p parou logo depois do último elemento, em v + ${V2.n}. O laço usa essa posição só para comparar; não pode ler nem escrever ali.`];return true;}
   const v=V2.m.rd(V2.t,aP());V2.out+=V2.t==='char'?(v>=32&&v<127?String.fromCharCode(v):'?'):(V2.out?' ':'')+vtx(V2.t,v);poeP(V2.k+1);return true;}
 function cenaVT(){const VH=500,g=prepCena($('#cir'),VW,VH),u=mk(g),m=V2.m,t=V2.t,z=tamT(t),h=esc_(),{w,x0}=GX(),y=84,hh=56;HIT=[];const cx=k=>x0+(k+.5)*w;
-  const dec=t==='char'&&VT.char.length===V2.n&&!S.des?'char v[] = "SENAI";':`${t} v[${V2.n}];`;u.T(dec,20,20,13.5,C.ink,'left');u.T(`${t} led;`,20+dec.length*8.3+20,20,13.5,C.mute,'left');u.T(`cada elemento ocupa ${z} byte${z>1?'s':''}`,880,20,12,C.mute,'right');
+  const dec=t==='char'&&VT.char.length===V2.n&&!S.des?'char v[] = "SENAI";':`${t} v[${V2.n}];`;u.T(dec,20,20,13.5,C.ink,'left');u.T(`${t} led;`,20+dec.length*8.3+20,20,13.5,C.mute,'left');if(!h)u.T(`cada elemento ocupa ${z} byte${z>1?'s':''}`,880,20,12,C.mute,'right');
   for(let k=-1;k<=V2.n+1;k++){const x=x0+k*w,no=k>=0&&k<V2.n,ld=k===V2.n,on=k===V2.k,of=!h&&V2.k+V2.i===k&&V2.i!==0;g.fillStyle=on?C.band:C.bg;g.strokeStyle=on?C.hot:no?C.ink:C.dim;g.lineWidth=on?2.4:1.4;if(!no&&!on)g.setLineDash([4,4]);g.beginPath();g.rect(x+1,y,w-2,hh);g.fill();g.stroke();g.setLineDash([]);
     const val=no||ld?vtx(t,m.rd(t,aI(k))):'?';u.T(no?`v[${k}]`:ld?'led':'',x+w/2,y-12,12,on?C.hot:C.mute);u.T(h&&livreT()?'?':val,x+w/2,y+(t==='char'&&(no||ld)?22:28),17,on||of?C.hot:no?C.ink:C.mute);if(t==='char'&&(no||ld))u.T(m.rd(t,aI(k))+'',x+w/2,y+43,11,C.mute);
-    for(let b=1;b<z;b++)u.L([[x+b*w/z,y+hh-7],[x+b*w/z,y+hh]],C.mute,1);if(k>=0&&k<=V2.n)u.T(hx(aI(k)),x+w/2,y+hh+14,PLA==='esp'?10.5:12,on?C.hot:C.mute);}
+    for(let b=1;b<z&&!h;b++)u.L([[x+b*w/z,y+hh-7],[x+b*w/z,y+hh]],C.mute,1);if(k>=0&&k<=V2.n&&!h)u.T(hx(aI(k)),x+w/2,y+hh+14,PLA==='esp'?10.5:12,on?C.hot:C.mute);}
   // p anda por baixo dos elementos
   const px=cx(V2.k),yb=212,bw=PLA==='esp'?104:92,bx=Math.max(8,Math.min(VW-8-bw,px-bw/2));g.fillStyle=C.bg;g.strokeStyle=C.hot;g.lineWidth=2;g.beginPath();g.rect(bx,yb,bw,48);g.fill();g.stroke();u.T('p',bx+8,yb+13,13,C.hot,'left');u.T(t+' *',bx+bw-7,yb+13,10.5,C.mute,'right');u.T(h?'?':hx(aP()),bx+bw/2,yb+33,PLA==='esp'?13:15,C.ink);setaP(g,[[px,yb],[px,y+hh+24]],C.hot);hit('arr:pv',bx,yb,bw,48);
   if(!h){const k2=V2.k+V2.i;if(V2.i!==0&&k2>=-1&&k2<=V2.n+1){const x2=cx(k2),yy=yb+24;const s=V2.i>0?bx+bw:bx;g.strokeStyle=C.ink;setaP(g,[[s,yy],[x2,yy],[x2,yy-10],[x2,y+hh+24]],C.ink,[5,4]);}
@@ -695,7 +696,7 @@ const CENAS={
       {t:'Dois níveis',tx:'Aponte p para x e ligue int **pp = &p.',ok:()=>{const a=alvoP();return E1.pp&&!!a&&a.n==='x';}},
       {t:'Quem é *pp',tx:'*pp é o mesmo que…',sel:['p','x','&pp'],ans:0}]};}},
   vet:{desenha:cenaVT,estatico:true,anima:dt=>anVT(dt),grafs:[['by','bytes na memória']],gdraw:{by:()=>gBytes(V2.m,aP())},botao:botaoVT,arrasta:arrastaVT,popHTML:()=>'',textos:textoVT,
-    tabela:()=>tb('Valores',[['sizeof('+V2.t+')',tamT(V2.t)+' bytes'],['sizeof(v)',V2.n*tamT(V2.t)+' bytes'],['sizeof(p)',tamT('int *')+' bytes'],['p − v',esc_()?'?':V2.k+' elementos',1],['número de elementos','sizeof(v) ÷ sizeof(v[0]) = '+V2.n]]),
+    tabela:()=>tb('Valores',[['sizeof('+V2.t+')',oc()?'?':tamT(V2.t)+' bytes'],['sizeof(v)',oc()?'?':V2.n*tamT(V2.t)+' bytes'],['sizeof(p)',tamT('int *')+' bytes'],['p − v',esc_()?'?':V2.k+' elementos',1],['número de elementos','sizeof(v) ÷ sizeof(v[0]) = '+V2.n]]),
     ctx:['Por que sizeof não funciona dentro da função?','Quando um vetor é passado para uma função, chega só o endereço do primeiro elemento. Lá dentro, sizeof(v) dá o tamanho do ponteiro (2 bytes no Uno), não o do vetor. Por isso as funções recebem também o número de elementos.'],
     dicas:()=>'',calc:()=>{const z=tamT(V2.t);return {t:'Aritmética de ponteiros',L:[ln('endereço de v[i] = v + i × sizeof(tipo)',''),ln(`v[${V2.i<0?0:V2.i}]`,`${hx(aI(0))} + ${Math.max(0,V2.i)} × ${z} = ${H(hx(aI(Math.max(0,V2.i))))}`),ln('p − v',esc_()?'?':`(${hx(aP())} − ${hx(aI(0))}) ÷ ${z} = ${H(V2.k)}`)],p:'Os endereços estão em hexadecimal. A subtração de dois ponteiros dá o número de elementos entre eles, não de bytes.'};},
     roteiro(){return {nome:'Andar por um vetor',inicio(){PLA='uno';novoV2({t:'int'});novoE1({p:'x'});},passos:[
@@ -860,9 +861,9 @@ function subtabs(){const el=$('#subtabs'),c=CENA(),t=travado();let h='';
   if(!t&&c.sub)h=c.sub().map(x=>x==='|'?'<span class="sep"></span>':`<button data-s="${x[0]}" data-v="${x[1]}" aria-pressed="${!!x[3]}">${x[2]}</button>`).join('');
   el.hidden=!h;if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h;}const cn=$('#cenas');el.style.top=(cn.offsetTop+cn.offsetHeight+6)+'px';}
 function dicas(){const c=CENA(),t=travado();let hb='';
-  if(!t&&c.dicas)hb=c.dicas();
+  if(!oc()&&c.dicas)hb=c.dicas();
   if(!c.estatico&&!S.congela){hb+=`<button data-a="pausa">${S.pausa?'continuar':'pausar'}</button>`;if(janela()>=1)hb+=`<button data-a="real">${S.real?'tempo acelerado':'tempo real'}</button>`;}
-  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':hb?'atalhos:':''}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
+  const h=`<span>${t?'durante a tarefa, responda no painel do desafio':hb?'atalhos:':oc()?'tarefa prática: use os controles da cena e responda no painel do desafio':''}</span>${hb}`;if($('#hint').dataset.h!==h){$('#hint').innerHTML=h;$('#hint').dataset.h=h;}}
 function atualiza(){C=cores();subtabs();cena();grafico();textos();dicas();
   document.querySelectorAll('#cenas button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.cena)));
   passoTick();if(!$('#calcp').hidden)calcula();$('#tema').textContent=tema()?'papel':'fósforo';}

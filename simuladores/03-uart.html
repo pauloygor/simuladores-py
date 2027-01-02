@@ -349,12 +349,13 @@ function ui(){const p=PLACA[S.placa],pc=S.dir==='pc';seg('dir',S.dir);seg('placa
   $('#tx-tit').textContent=pc?'Transmissor: computador':`Transmissor: ${p.nome}`;$('#tx-sub').textContent=pc?'o monitor serial manda o que você digitar':'a placa, configurada por Serial.begin';
   $('#rx-tit').textContent=pc?`Receptor: ${p.nome}`:'Receptor: computador';$('#rx-sub').textContent=pc?'a placa, configurada por Serial.begin':'o monitor serial (ou um terminal)';
   $('#term-tit').textContent=pc?'O que a placa leu com Serial.read':'Monitor serial';
-  const t=pc?'texto':S.tipo;$('#lb-valor').textContent={char:'caractere',int:'valor do int',texto:'texto'}[t];const inp=$('#valor');inp.value=S.val[t];inp.maxLength=t==='char'?1:20;inp.inputMode=t==='int'?'numeric':'text';
+  const t=pc?'texto':S.tipo;$('#lb-valor').textContent={char:'caractere',int:'valor do int',texto:'texto'}[t];const inp=$('#valor');inp.value=S.val[t];inp.maxLength=t==='char'?1:20;inp.inputMode='text';   // o teclado numérico de alguns celulares não tem o sinal de menos
+  
   $('#tema').textContent=tema()?'papel':'fósforo';}
 const grp=(id,fn)=>$('#'+id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){fn(b.dataset.v);ui();envia();}});
 grp('dir',v=>{S.dir=v;});grp('placa',v=>{S.placa=v;$('#tx-baud').value=PLACA[v].baud;opcoesBaud();$('#rx-baud').value=PLACA[v].baud;});
 grp('tipo',v=>{S.tipo=v;});grp('ln',v=>{S.ln=v;});
-$('#valor').addEventListener('input',e=>{S.val[S.dir==='pc'?'texto':S.tipo]=e.target.value;});
+$('#valor').addEventListener('input',e=>{S.val[S.dir==='pc'?'texto':S.tipo]=S.dir==='placa'&&S.tipo==='int'?e.target.value.replace('−','-'):e.target.value;});
 $('#valor').addEventListener('keydown',e=>{if(e.key==='Enter'){envia();e.preventDefault();}});
 $('#fim').addEventListener('change',e=>{S.fim=e.target.value;envia();});
 $('#tx-baud').addEventListener('change',()=>{opcoesBaud();envia();});
