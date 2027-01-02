@@ -112,13 +112,34 @@ footer{
   display:flex; justify-content:space-between; gap:12px;
 }
 html.fosforo footer{font-size:1.05rem}
-footer a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 
 .filtro{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:-10px 0 24px;font-size:.84rem;color:var(--mute)}
 .filtro button,.filtro a{color:var(--mute);border-bottom:1px solid transparent;padding:2px 0}
 .filtro button:hover,.filtro a:hover{color:var(--ink)}
 .filtro button[aria-pressed="true"]{color:var(--hot);border-color:var(--hot)}
 html.fosforo .filtro{font-size:1.2rem}
+/* assuntos que abrem e fecham */
+.temas{position:relative}
+.temas details{border-top:1px solid var(--line)}
+.temas details:last-child{border-bottom:1px solid var(--line)}
+.temas summary{display:flex;align-items:center;gap:14px;padding:15px 0;cursor:pointer;list-style:none;font:400 1.9rem/1.1 var(--ft)}
+.temas summary::-webkit-details-marker{display:none}
+.temas summary::before{content:"";flex:none;width:0;height:0;margin:0 4px;border:6px solid transparent;border-left:9px solid var(--ink);border-right:0;transition:transform .16s}
+.temas details[open]>summary::before{transform:rotate(90deg)}
+.temas summary:hover{color:var(--hot)}
+.temas summary:hover::before{border-left-color:var(--hot)}
+.temas summary small{font:400 .84rem var(--fm);color:var(--mute)}
+.temas .grid{padding:6px 0 28px}
+html.fosforo .temas summary{font-size:2.2rem}
+html.fosforo .temas summary small{font-size:1.2rem}
+#tudo{position:absolute;right:0;top:-52px;font-size:.84rem;color:var(--mute);padding:4px 0}
+#tudo:hover{color:var(--ink)}
+html.fosforo #tudo{font-size:1.2rem;top:-56px}
+@media (prefers-reduced-motion:reduce){.temas summary::before{transition:none}}
+.volta{display:block;font-size:.84rem;color:var(--mute);margin-bottom:22px}
+.volta:hover{color:var(--hot)}
+.volta[hidden]{display:none}
+html.fosforo .volta{font-size:1.2rem}
 .meta:empty{display:none}
 .meta span:first-child{white-space:nowrap}
 .meta span:last-child{text-align:right}
@@ -195,13 +216,14 @@ html.fosforo .ctop .big small,html.fosforo .sa h2 .sar{font-size:1.05rem}
 <div class="wrap">
   <header>
     <div>
+      <a class="volta" id="volta" href="https://pauloygor.github.io/" hidden>← início</a>
       <span class="kicker" id="kicker">Eletrônica e sistemas embarcados</span>
       <h1 id="h1">Simuladores</h1>
     </div>
     <button id="tema" title="Alternar tema">fósforo</button>
   </header>
 
-  <nav class="filtro" id="filtro" aria-label="Filtrar por unidade curricular"></nav>
+  <nav class="filtro" id="filtro" aria-label="Filtrar por disciplina"></nav>
 
   <nav class="vistas" id="vistas" aria-label="O que ver desta unidade curricular"></nav>
 
@@ -210,7 +232,7 @@ html.fosforo .ctop .big small,html.fosforo .sa h2 .sar{font-size:1.05rem}
   <section class="crono" id="crono" hidden aria-label="Cronograma de aulas"></section>
 
   <footer>
-    <span>Paulo Y. B. Santos · <a href="https://linktr.ee/pauloygor" target="_blank" rel="noopener">linktr.ee/pauloygor</a></span>
+    <span>Paulo Y. B. Santos</span>
   </footer>
 </div>
 
@@ -224,10 +246,27 @@ const UCS = {
   FDE: { nome: 'Fundamentos da Eletrônica' },
 };
 
-/* Para incluir um simulador, adicione uma linha. Em "ucs", informe as
+/* Assuntos, na ordem da página. Cada simulador fica em um só, na ordem de estudo.
+   A chave também vale no endereço: index.html#digital abre esse assunto
+   ("C" é o Do C ao Silício, que não tem número) */
+const ASSUNTOS = {
+  eletricidade:  { nome: 'Eletricidade', sims: ['61', '60', '17', '16', '33', '06', '55', '56'] },
+  instrumentos:  { nome: 'Instrumentos e bancada', sims: ['15', '32', '31', '10', '57'] },
+  analogica:     { nome: 'Eletrônica analógica', sims: ['58', '19', '20', '02', '05', '36', '21', '35'] },
+  potencia:      { nome: 'Potência e motores', sims: ['18', '34', '54', '62', '63', '64'] },
+  digital:       { nome: 'Eletrônica digital', sims: ['12', '30', '23', '24', '08', '25', '26', '28', '29', '59', '22', '27'] },
+  micro:         { nome: 'Microcontroladores', sims: ['01', '07', '13', '04', '09', '53', 'C'] },
+  sensores:      { nome: 'Sensores e atuadores', sims: ['11', '37', '52', '39', '38'] },
+  comunicacao:   { nome: 'Comunicação', sims: ['03', '43', '44', '45', '46', '47', '48', '49', '14'] },
+  programacao:   { nome: 'Programação e controle', sims: ['41', '42', '40', '51', '50'] },
+};
+
+/* Para incluir um simulador, adicione uma linha aqui e o número no assunto. Em "ucs", informe as
    unidades curriculares que o usam, com a SA e as aulas de cada uma.
+   Os arquivos ficam na pasta simuladores/.
    "pronto: false" marca os planejados: aparecem como "em breve" e,
    no site publicado, viram link sozinhos assim que o arquivo existir. */
+const PASTA = 'simuladores/';
 const SIMULADORES = [
   { n: '01', titulo: 'Entradas e saídas digitais', sub: 'pull-up, pull-down, source/sink e relé',    arquivo: '01-gpio.html',
     ucs: { VEE: { sa: 'SA1',        aulas: 'Aulas 2, 3, 4 e 10' } } },
@@ -297,73 +336,77 @@ const SIMULADORES = [
     ucs: {} },
   { n: '28', titulo: 'Decodificador BCD e display',     sub: '7447 e 7448, apagar zeros, resistores, Karnaugh e varredura', arquivo: '28-decodificador-7seg.html',
     ucs: { FDE: { sa: 'Digital', aulas: 'Aula 19', ordem: 19.2 } } },
-  { n: '29', titulo: 'Flip-flops',                      sub: 'RS, D, JK, T, clock e diagrama de tempo', arquivo: '29-flip-flops.html', pronto: false,
+  { n: '29', titulo: 'Flip-flops',                      sub: 'RS, D, JK, T, clock e diagrama de tempo', arquivo: '29-flip-flops.html',
     ucs: { FDE: { sa: 'Digital', aulas: 'Aula 20' } } },
-  { n: '30', titulo: 'Ponto flutuante',                 sub: 'IEEE 754: sinal, expoente e mantissa em 8, 16 e 32 bits', arquivo: '30-ponto-flutuante.html', pronto: false,
+  { n: '30', titulo: 'Ponto flutuante',                 sub: 'IEEE 754: sinal, expoente e mantissa em 8, 16 e 32 bits', arquivo: '30-ponto-flutuante.html',
     ucs: {} },
-  { n: '31', titulo: 'Fonte de bancada',                sub: 'tensão e corrente constantes, série, paralelo e simétrica', arquivo: '31-fonte-de-bancada.html', pronto: false,
+  { n: '31', titulo: 'Fonte de bancada',                sub: 'tensão e corrente constantes, série, paralelo e simétrica', arquivo: '31-fonte-de-bancada.html',
     ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aula 4' } } },
-  { n: '32', titulo: 'Matriz de contatos',              sub: 'ligações internas, montagem do diagrama e erros de ligação', arquivo: '32-matriz-de-contatos.html', pronto: false,
+  { n: '32', titulo: 'Matriz de contatos',              sub: 'ligações internas, montagem do diagrama e erros de ligação', arquivo: '32-matriz-de-contatos.html',
     ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aula 5', ordem: 5.1 } } },
-  { n: '33', titulo: 'Leis de Kirchhoff',               sub: 'associação de resistores, nós, malhas e ponte de Wheatstone', arquivo: '33-kirchhoff.html', pronto: false,
+  { n: '33', titulo: 'Leis de Kirchhoff',               sub: 'associação de resistores, nós, malhas e ponte de Wheatstone', arquivo: '33-kirchhoff.html',
     ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aulas 5 e 6', ordem: 5.2 } } },
-  { n: '34', titulo: 'Fonte chaveada',                  sub: 'PWM, buck, boost, buck-boost e rendimento', arquivo: '34-fonte-chaveada.html', pronto: false,
+  { n: '34', titulo: 'Fonte chaveada',                  sub: 'PWM, buck, boost, buck-boost e rendimento', arquivo: '34-fonte-chaveada.html',
     ucs: {} },
-  { n: '35', titulo: 'Tiristores',                      sub: 'SCR, TRIAC, DIAC, ângulo de disparo e optoacopladores', arquivo: '35-tiristores.html', pronto: false,
+  { n: '35', titulo: 'Tiristores',                      sub: 'SCR, TRIAC, DIAC, ângulo de disparo e optoacopladores', arquivo: '35-tiristores.html',
     ucs: { FDE: { sa: 'Analógica', aulas: 'Aula 11', ordem: 11.4 } } },
-  { n: '36', titulo: 'Amplificador emissor comum',      sub: 'polarização, ponto Q, ganho, ceifamento e coletor comum', arquivo: '36-emissor-comum.html', pronto: false,
+  { n: '36', titulo: 'Amplificador emissor comum',      sub: 'polarização, ponto Q, ganho, ceifamento e coletor comum', arquivo: '36-emissor-comum.html',
     ucs: { FDE: { sa: 'Analógica', aulas: 'Aula 14' } } },
-  { n: '37', titulo: 'Sensor ultrassônico',             sub: 'trigger, eco, tempo de voo e distância', arquivo: '37-ultrassonico.html', pronto: false,
+  { n: '37', titulo: 'Sensor ultrassônico',             sub: 'trigger, eco, tempo de voo e distância', arquivo: '37-ultrassonico.html',
     ucs: {} },
-  { n: '38', titulo: 'Ponte H',                         sub: 'sentido de giro, PWM, L298N e curto entre transistores', arquivo: '38-ponte-h.html', pronto: false,
+  { n: '38', titulo: 'Ponte H',                         sub: 'sentido de giro, PWM, L298N e curto entre transistores', arquivo: '38-ponte-h.html',
     ucs: {} },
-  { n: '39', titulo: 'Servomotor',                      sub: 'pulso de comando, malha fechada, carga e alimentação', arquivo: '39-servomotor.html', pronto: false,
+  { n: '39', titulo: 'Servomotor',                      sub: 'pulso de comando, malha fechada, carga e alimentação', arquivo: '39-servomotor.html',
     ucs: {} },
-  { n: '40', titulo: 'Máquina de estados',              sub: 'estados, eventos, transições e switch-case', arquivo: '40-maquina-de-estados.html', pronto: false,
+  { n: '40', titulo: 'Máquina de estados',              sub: 'estados, eventos, transições e switch-case', arquivo: '40-maquina-de-estados.html',
     ucs: {} },
-  { n: '41', titulo: 'Ponteiros',                       sub: 'endereço, & e *, aritmética de ponteiros, pilha e heap', arquivo: '41-ponteiros.html', pronto: false,
+  { n: '41', titulo: 'Ponteiros',                       sub: 'endereço, & e *, aritmética de ponteiros, pilha e heap', arquivo: '41-ponteiros.html',
     ucs: {} },
-  { n: '42', titulo: 'Orientação a objetos',            sub: 'classe, construtor, encapsulamento, herança e polimorfismo', arquivo: '42-orientacao-objetos.html', pronto: false,
+  { n: '42', titulo: 'Orientação a objetos',            sub: 'classe, construtor, encapsulamento, herança e polimorfismo', arquivo: '42-orientacao-objetos.html',
     ucs: {} },
-  { n: '43', titulo: 'I2C',                             sub: 'SDA e SCL, endereço, ACK, escrita e leitura', arquivo: '43-i2c.html', pronto: false,
+  { n: '43', titulo: 'I2C',                             sub: 'SDA e SCL, endereço, ACK, escrita e leitura', arquivo: '43-i2c.html',
     ucs: {} },
-  { n: '44', titulo: 'SPI',                             sub: 'MOSI, MISO, SCK, CS e os quatro modos', arquivo: '44-spi.html', pronto: false,
+  { n: '44', titulo: 'SPI',                             sub: 'MOSI, MISO, SCK, CS e os quatro modos', arquivo: '44-spi.html',
     ucs: {} },
-  { n: '45', titulo: 'RS-485',                          sub: 'par diferencial, ruído, terminação e half-duplex', arquivo: '45-rs485.html', pronto: false,
+  { n: '45', titulo: 'RS-485',                          sub: 'par diferencial, ruído, terminação e half-duplex', arquivo: '45-rs485.html',
     ucs: {} },
-  { n: '46', titulo: 'Modbus RTU',                      sub: 'mestre e escravo, funções 03 e 06 e CRC', arquivo: '46-modbus-rtu.html', pronto: false,
+  { n: '46', titulo: 'Modbus RTU',                      sub: 'mestre e escravo, funções 03 e 06 e CRC', arquivo: '46-modbus-rtu.html',
     ucs: {} },
-  { n: '47', titulo: 'Barramento CAN',                  sub: 'quadro, arbitragem, bit stuffing e ACK', arquivo: '47-can.html', pronto: false,
+  { n: '47', titulo: 'Barramento CAN',                  sub: 'quadro, arbitragem, bit stuffing e ACK', arquivo: '47-can.html',
     ucs: {} },
-  { n: '48', titulo: 'MQTT',                            sub: 'broker, tópicos, QoS, mensagem retida e last will', arquivo: '48-mqtt.html', pronto: false,
+  { n: '48', titulo: 'MQTT',                            sub: 'broker, tópicos, QoS, mensagem retida e last will', arquivo: '48-mqtt.html',
     ucs: {} },
-  { n: '49', titulo: 'LoRa',                            sub: 'spreading factor, largura de banda, coding rate e tempo no ar', arquivo: '49-lora.html', pronto: false,
+  { n: '49', titulo: 'LoRa',                            sub: 'spreading factor, largura de banda, coding rate e tempo no ar', arquivo: '49-lora.html',
     ucs: {} },
-  { n: '50', titulo: 'Lógica fuzzy',                    sub: 'conjuntos, regras, inferência e defuzzificação', arquivo: '50-fuzzy.html', pronto: false,
+  { n: '50', titulo: 'Lógica fuzzy',                    sub: 'conjuntos, regras, inferência e defuzzificação', arquivo: '50-fuzzy.html',
     ucs: {} },
-  { n: '51', titulo: 'Redes de Petri',                  sub: 'lugares, transições, fichas, análise e geração de Verilog', arquivo: '51-redes-de-petri.html', pronto: false,
+  { n: '51', titulo: 'Redes de Petri',                  sub: 'lugares, transições, fichas, análise e geração de Verilog', arquivo: '51-redes-de-petri.html',
     ucs: {} },
-  { n: '52', titulo: 'Encoder',                              sub: 'quadratura, código Gray, botão giratório e velocidade', arquivo: '52-encoder.html', pronto: false,
+  { n: '52', titulo: 'Encoder',                              sub: 'quadratura, código Gray, botão giratório e velocidade', arquivo: '52-encoder.html',
     ucs: {} },
-  { n: '53', titulo: 'Display TFT',                          sub: 'pixel, comandos SPI, desenho, texto, orientação e velocidade', arquivo: '53-display-tft.html', pronto: false,
+  { n: '53', titulo: 'Display TFT',                          sub: 'pixel, comandos SPI, desenho, texto, orientação e velocidade', arquivo: '53-display-tft.html',
     ucs: {} },
-  { n: '54', titulo: 'Carregador por dentro',                sub: 'fonte flyback: blocos, defeitos, realimentação e dimensionamento', arquivo: '54-carregador.html', pronto: false,
+  { n: '54', titulo: 'Carregador por dentro',                sub: 'fonte flyback: blocos, defeitos, realimentação e dimensionamento', arquivo: '54-carregador.html',
     ucs: {} },
-  { n: '55', titulo: 'Eletromagnetismo e transformador',     sub: 'campo, força, indução, relação de espiras, ligações e perdas', arquivo: '55-transformador.html', pronto: false,
+  { n: '55', titulo: 'Eletromagnetismo e transformador',     sub: 'campo, força, indução, relação de espiras, ligações e perdas', arquivo: '55-transformador.html',
     ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aula 8', ordem: 8.1 } } },
-  { n: '56', titulo: 'Reatância e potência em CA',           sub: 'senoide, reatância, impedância, wattímetro e fator de potência', arquivo: '56-potencia-ca.html', pronto: false,
+  { n: '56', titulo: 'Reatância e potência em CA',           sub: 'senoide, reatância, impedância, wattímetro e fator de potência', arquivo: '56-potencia-ca.html',
     ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aula 10', ordem: 10.1 } } },
-  { n: '57', titulo: 'Medidor RLC',                          sub: 'R, L e C, série e paralelo, perdas, frequência e garras', arquivo: '57-medidor-rlc.html', pronto: false,
+  { n: '57', titulo: 'Medidor RLC',                          sub: 'R, L e C, série e paralelo, perdas, frequência e garras', arquivo: '57-medidor-rlc.html',
     ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aula 10', ordem: 10.2 } } },
-  { n: '58', titulo: 'Junção PN',                            sub: 'silício, dopagem, depleção, polarização, temperatura e luz', arquivo: '58-juncao-pn.html', pronto: false,
+  { n: '58', titulo: 'Junção PN',                            sub: 'silício, dopagem, depleção, polarização, temperatura e luz', arquivo: '58-juncao-pn.html',
     ucs: { FDE: { sa: 'Analógica', aulas: 'Aula 11', ordem: 11.1 } } },
-  { n: '59', titulo: 'Contadores',                           sub: 'assíncrono, síncrono, módulo, 74HC161, divisor, cascata e anel', arquivo: '59-contadores.html', pronto: false,
+  { n: '59', titulo: 'Contadores',                           sub: 'assíncrono, síncrono, módulo, 74HC161, divisor, cascata e anel', arquivo: '59-contadores.html',
     ucs: { FDE: { sa: 'Digital', aulas: 'Aula 20' } } },
-  { n: '60', titulo: 'Choque elétrico e DR',                 sub: 'corrente no corpo, tempo, DR, aterramento e segurança', arquivo: '60-choque-dr.html', pronto: false,
+  { n: '60', titulo: 'Choque elétrico e DR',                 sub: 'corrente no corpo, tempo, DR, aterramento e segurança', arquivo: '60-choque-dr.html',
     ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aula 2' } } },
-  { n: '61', titulo: 'Eletrostática',                        sub: 'carga, lei de Coulomb, campo, placas, blindagem e descarga', arquivo: '61-eletrostatica.html', pronto: false,
+  { n: '61', titulo: 'Eletrostática',                        sub: 'carga, lei de Coulomb, campo, placas, blindagem e descarga', arquivo: '61-eletrostatica.html',
     ucs: { FDE: { sa: 'Eletricidade', aulas: 'Aula 1' } } },
-  { n: '62', titulo: 'Inversor por dentro',                  sub: 'ponte H, SPWM, filtro, gates, proteção, defeitos e dimensionamento', arquivo: '62-inversor.html', pronto: false,
+  { n: '62', titulo: 'Inversor por dentro',                  sub: 'ponte H, SPWM, filtro, gates, proteção, defeitos e dimensionamento', arquivo: '62-inversor.html',
+    ucs: {} },
+  { n: '63', titulo: 'Motor de indução em 3D',               sub: 'desmontagem, estator, rotor, rolamentos, ventilação e medidas', arquivo: '63-motor-3d.html',
+    ucs: {} },
+  { n: '64', titulo: 'Motor de indução: parte elétrica',     sub: 'campo girante, ligação, placa, carga, partida, rede e V/f', arquivo: '64-motor-parte-eletrica.html',
     ucs: {} },
   { n: '',   titulo: 'Do C ao Silício',            sub: 'compilação, CPU, ALU, portas, CMOS e silício',  arquivo: 'C.html',
     ucs: {} },
@@ -411,7 +454,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 function rota() {
   const [u, v] = decodeURIComponent(location.hash.slice(1)).split('/');
   const uc = UCS[(u || '').toUpperCase()] ? u.toUpperCase() : '';
-  return { uc, vista: uc && CRONO[uc] && v === 'cronograma' ? 'cronograma' : 'simuladores' };
+  return { uc, assunto: !uc && Object.hasOwn(ASSUNTOS, u || '') ? u : '', vista: uc && CRONO[uc] && v === 'cronograma' ? 'cronograma' : 'simuladores' };
 }
 function ucDaUrl() { return rota().uc; }
 
@@ -437,7 +480,7 @@ function cronoHTML(uc) {
       const sec = a.ap.s.map(([s, p, t]) => `<a href="${encodeURI(pg(p))}" target="_blank" rel="noopener" title="${esc(t)}">${s}</a>`)
         .concat(a.ap.a.map(([s, p]) => `<a href="${encodeURI(pg(p))}" target="_blank" rel="noopener" title="Atividade ${s}">ativ. ${s}</a>`))
         .concat(a.ap.p.map(([c, p]) => `<a href="${encodeURI(pg(p))}" target="_blank" rel="noopener" title="Projeto do capítulo ${c}">projeto ${c}</a>`));
-      const sims = a.si.filter(([k]) => simn[k]).map(([k, o]) => `<a href="${encodeURI(simn[k].arquivo)}" title="${esc(simn[k].sub)}">${k} ${esc(simn[k].titulo)}${o && !norm(simn[k].titulo).includes(norm(o)) ? ' · ' + esc(o) : ''}</a>`);
+      const sims = a.si.filter(([k]) => simn[k]).map(([k, o]) => `<a href="${encodeURI(PASTA + simn[k].arquivo)}" title="${esc(simn[k].sub)}">${k} ${esc(simn[k].titulo)}${o && !norm(simn[k].titulo).includes(norm(o)) ? ' · ' + esc(o) : ''}</a>`);
       const txt = norm([a.n, a.t, a.li, a.es, a.cr, a.in, a.ca, a.co, a.re, a.rf, a.ap.s.map(x => x[0] + ' ' + x[2]), a.ap.a.map(x => 'atividade ' + x[0]), a.si.map(([k]) => simn[k] ? k + ' ' + simn[k].titulo : k)].flat(2).join(' '));
       h += `<article class="aula" id="aula-${a.n}" data-txt="${esc(txt)}">
       <div class="an">${pad(a.n)}</div>
@@ -484,6 +527,8 @@ $('crono').addEventListener('click', e => {
   if ('sa' in b.dataset) { CF.sa = b.dataset.sa; filtraCrono(); }
 });
 
+/* a página inicial leva à história; enquanto ela não está no ar, o link fica no filtro */
+let INICIO = false;
 function desenhar() {
   const { uc, vista } = rota();
   $('vistas').innerHTML = uc && CRONO[uc] ? ['simuladores', 'cronograma'].map(v =>
@@ -493,8 +538,7 @@ function desenhar() {
   if (vista === 'cronograma') desenhaCrono(uc);
 
   $('filtro').innerHTML = ['', ...Object.keys(UCS)].map(k =>
-    `<button type="button" data-uc="${k}" aria-pressed="${k === uc}">${k ? esc(k) : 'todos'}</button>`
-  ).join('') + '<a href="historia/">história</a>';
+    `<button type="button" data-uc="${k}" aria-pressed="${k === uc}">${k ? esc(k) : 'todos'}</button>`).join('') + (INICIO ? '' : '<a href="historia/">história</a>');
 
   $('kicker').textContent = uc ? UCS[uc].nome : 'Eletrônica e sistemas embarcados';
   document.title = uc ? `${vista === 'cronograma' ? 'Cronograma' : 'Simuladores'} — ${uc}` : 'Simuladores';
@@ -503,7 +547,9 @@ function desenhar() {
      "ordem" (opcional) desempata os da mesma aula */
   const aula1 = s => s.ucs[uc].ordem || parseInt((s.ucs[uc].aulas.match(/\d+/) || [99])[0], 10);
   const lista = uc ? SIMULADORES.filter(s => s.ucs && s.ucs[uc]).sort((a, b) => aula1(a) - aula1(b)) : SIMULADORES;
-  $('grid').innerHTML = lista.length ? lista.map(s => {
+  const grupo = (k, L) => ASSUNTOS[k].sims.map(n => L.find(s => (s.n || 'C') === n)).filter(Boolean);
+  const temas = Object.keys(ASSUNTOS).filter(k => grupo(k, lista).length);
+  const card = s => {
     const u = uc ? s.ucs[uc] : null;
     const meta = u
       ? `<span>${esc(u.sa)}</span><span>${esc(u.aulas)}</span>`
@@ -521,12 +567,38 @@ function desenhar() {
     <div class="meta">${meta}</div>`;
     return pronto
       ? `
-  <a class="card" href="${encodeURI(s.arquivo)}">${corpo}
+  <a class="card" href="${encodeURI(PASTA + s.arquivo)}">${corpo}
   </a>`
       : `
   <div class="card futuro" aria-disabled="true">${corpo}
   </div>`;
-  }).join('') : '<p class="vazio">Nenhum simulador nesta unidade curricular ainda.</p>';
+  };
+  /* sem disciplina: um título por assunto, que abre e fecha; na disciplina: na ordem das aulas */
+  $('grid').className = uc ? 'grid' : 'temas';
+  if (uc) { $('grid').innerHTML = lista.map(card).join('') || '<p class="vazio">Nenhum simulador nesta disciplina ainda.</p>'; return; }
+  const soltos = lista.filter(s => !temas.some(k => ASSUNTOS[k].sims.includes(s.n || 'C')));
+  const bloco = (k, nome, L) => `<details data-as="${k}"${ABERTOS.has(k) ? ' open' : ''}><summary><span>${esc(nome)}</span><small>${L.length}</small></summary><div class="grid">${L.map(card).join('')}</div></details>`;
+  $('grid').innerHTML = '<button type="button" id="tudo"></button>' + temas.map(k => bloco(k, ASSUNTOS[k].nome, grupo(k, lista))).join('') + (soltos.length ? bloco('outros', 'Outros', soltos) : '');
+  rotTudo();
+}
+
+/* ---------- assuntos abertos: a página lembra quais, para a volta de um simulador ---------- */
+const ABERTOS = new Set();
+try { JSON.parse(localStorage.getItem('sim-assuntos') || '[]').forEach(k => ABERTOS.add(k)); } catch (e) {}
+const blocos = () => [...document.querySelectorAll('.temas details')];
+function rotTudo() { const b = $('tudo'); if (b) b.textContent = blocos().every(d => d.open) ? 'recolher tudo' : 'expandir tudo'; }
+$('grid').addEventListener('toggle', e => {
+  const k = e.target.dataset.as; if (!k || !e.target.isConnected) return;
+  ABERTOS[e.target.open ? 'add' : 'delete'](k); rotTudo();
+  try { localStorage.setItem('sim-assuntos', JSON.stringify([...ABERTOS])); } catch (err) {}
+}, true);
+$('grid').addEventListener('click', e => {
+  if (e.target.id !== 'tudo') return;
+  const abrir = !blocos().every(d => d.open); blocos().forEach(d => d.open = abrir);
+});
+function irAoAssunto() {
+  const { assunto } = rota(); if (!assunto) return;
+  const d = document.querySelector(`.temas [data-as="${assunto}"]`); if (d) { d.open = true; d.scrollIntoView(); }
 }
 
 $('filtro').addEventListener('click', e => {
@@ -543,13 +615,16 @@ $('vistas').addEventListener('click', e => {
   history.replaceState(null, '', '#' + uc + (b.dataset.v === 'cronograma' ? '/cronograma' : ''));
   desenhar();
 });
-window.addEventListener('hashchange', desenhar);
-desenhar();
+window.addEventListener('hashchange', () => { desenhar(); irAoAssunto(); });
+desenhar(); irAoAssunto();
+
+if (/^https?:$/.test(location.protocol)) fetch('/', { method: 'HEAD', cache: 'no-store' })
+  .then(r => { if (r.ok) { INICIO = true; $('volta').hidden = false; desenhar(); } }).catch(() => {});
 
 /* planejados: se o arquivo já está no site, o card vira link (só em http/https) */
 if (/^https?:$/.test(location.protocol)) {
   SIMULADORES.filter(s => s.pronto === false).forEach(s => {
-    fetch(encodeURI(s.arquivo), { method: 'HEAD', cache: 'no-store' })
+    fetch(encodeURI(PASTA + s.arquivo), { method: 'HEAD', cache: 'no-store' })
       .then(r => { if (r.ok) { s.pronto = true; desenhar(); } })
       .catch(() => {});
   });
